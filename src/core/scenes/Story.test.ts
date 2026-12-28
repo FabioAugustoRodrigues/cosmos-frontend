@@ -224,4 +224,23 @@ describe('story', () => {
     await story.enter('house', stage);
     expect(stage.events).toEqual(['go ship start', 'say one', 'say two']);
   });
+
+  it('RF50: turns a character, changes the pose and returns to normal', async () => {
+    const character = 'character_rember';
+    const story = new Story([
+      scene('scene_a', [
+        { do: 'look', character, side: 'up' },
+        { do: 'pose', character, pose: 'candle' },
+        say('one'),
+        { do: 'pose', character },
+      ]),
+    ]);
+
+    expect(await enter(story, 'house')).toEqual([
+      'look character_rember up',
+      'pose character_rember candle',
+      'say one',
+      'pose character_rember normal',
+    ]);
+  });
 });

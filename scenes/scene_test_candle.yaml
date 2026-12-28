@@ -5,4 +5,5 @@ if: fact_test_blackout
 unless: fact_test_candle
 steps:
   - { say: scene_test_candle_1, by: character_rember }
+  - { pose: character_rember, as: candle }
   - remember: fact_test_candle

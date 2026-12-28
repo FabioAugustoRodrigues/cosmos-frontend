@@ -1,4 +1,4 @@
-import type { Line } from '../scenes/script';
+import type { Line, Side } from '../scenes/script';
 
 /**
  * Port: who shows a scene. The core says what happens, and each promise ends when it has happened,
@@ -9,6 +9,10 @@ export interface Stage {
   say(lines: readonly Line[]): Promise<void>;
   /** Takes a character to a spot of the room. */
   walk(character: string, spot: string): Promise<void>;
+  /** Turns a character to one side. */
+  look(character: string, side: Side): void;
+  /** Changes how a character is drawn, until leaving the room. Without a pose, returns to normal. */
+  pose(character: string, pose?: string): void;
   /** Starts a sound, without waiting for it to end. */
   playSound(sound: string): void;
   /** Shows or hides layers of the room, such as light. */

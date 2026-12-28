@@ -1,23 +1,33 @@
 import { GameObjects, type Scene } from 'phaser';
-import { colorNumber, IVORY, LIGHT_SILVER, SMOKE_BLACK } from './colors';
+import type { Side } from '../core/scenes/script';
+import { assetKey } from './assets';
+import { BELOW_FEET, FRAME_HEIGHT, FRAME_WIDTH, frameAt, isWalkSheet } from './people/sheet';
 import type { Position } from './rooms/room';
 
-/**
- * Temporary: a person made of rectangles, 40 pixels high (RN104), until the art of item 2.6. The
- * position is where the feet are.
- */
-export class Figure extends GameObjects.Container {
-  readonly #eyes: GameObjects.Rectangle[];
+/** The drawing of a person, from assets/people. The position is where the feet are. */
+export class Figure extends GameObjects.Image {
+  readonly #id: string;
+  #walks = false;
 
-  constructor(scene: Scene, position: Position) {
-    super(scene);
-    const body = scene.add.rectangle(0, -14, 14, 28, colorNumber(LIGHT_SILVER));
-    const head = scene.add.rectangle(0, -34, 10, 12, colorNumber(IVORY));
-    this.#eyes = [-2, 2].map((x) => scene.add.rectangle(x, -34, 1, 2, colorNumber(SMOKE_BLACK)));
-
-    this.add([body, head, ...this.#eyes]);
+  constructor(scene: Scene, id: string, position: Position) {
+    super(scene, 0, 0, assetKey('people', id));
+    this.#id = id;
+    this.pose();
     this.standAt(position);
     scene.add.existing(this);
+  }
+
+  /** The top of the drawing, a little above the head. */
+  get top(): number {
+    return this.y - this.displayOriginY;
+  }
+
+  /** Changes the image, such as to carry something. Without a pose, returns to normal. */
+  pose(pose?: string): void {
+    this.setTexture(assetKey('people', pose === undefined ? this.#id : `${this.#id}_${pose}`));
+    const { width, height } = this.texture.get('__BASE');
+    this.#walks = isWalkSheet(width, height);
+    this.show('down', 0);
   }
 
   /** Whoever is lower on the screen is closer, and stays in front. */
@@ -26,12 +36,14 @@ export class Figure extends GameObjects.Container {
     this.setPosition(Math.round(x), Math.round(y)).setDepth(y);
   }
 
-  /** Turns the eyes to where the person walks. From behind, there are no eyes. */
-  lookTo({ x, y }: Position): void {
-    if (x === 0 && y === 0) return;
-
-    this.#eyes.forEach((eye, i) => {
-      eye.setX((i === 0 ? -2 : 2) + Math.round(x * 2)).setVisible(y > -0.5);
-    });
+  /** Turns the person and moves the legs. Someone with a single drawing stays the same. */
+  show(side: Side, walked: number): void {
+    if (this.#walks) {
+      const { x, y } = frameAt(side, walked);
+      const name = `${x},${y}`;
+      if (!this.texture.has(name)) this.texture.add(name, 0, x, y, FRAME_WIDTH, FRAME_HEIGHT);
+      this.setFrame(name);
+    }
+    this.setDisplayOrigin(this.width / 2, this.height - BELOW_FEET);
   }
 }

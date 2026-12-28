@@ -1,16 +1,24 @@
 import { describe, expect, it } from 'vitest';
-import { checkAssets } from './checkAssets.ts';
+import { checkAssets, type ImageSize } from './checkAssets.ts';
 
 const texts = { 'pt-BR': { character_seiva: 'Seiva', item_example: 'ave' } };
 
-function problemsOf(paths: string[], fonts: Record<string, string> = {}): string[] {
-  return checkAssets({ paths, fonts, texts }).map(({ path, message }) => `${path} ${message}`);
+function problemsOf(
+  paths: string[],
+  fonts: Record<string, string> = {},
+  people: Record<string, ImageSize> = {},
+): string[] {
+  return checkAssets({ paths, people, fonts, texts }).map(
+    ({ path, message }) => `${path} ${message}`,
+  );
 }
 
 describe('asset checker', () => {
   it('RF51: accepts the portrait and the sound of a character, and a font', () => {
     expect(
       problemsOf([
+        'assets/people/character_seiva.png',
+        'assets/people/character_seiva_candle.png',
         'assets/portraits/character_seiva.png',
         'assets/voices/character_seiva.wav',
         'assets/sounds/power_off.wav',
@@ -21,12 +29,14 @@ describe('asset checker', () => {
     ).toEqual([]);
   });
 
-  it.each(['assets/portraits/character_sevia.png', 'assets/voices/item_example.wav'])(
-    'RF51: refuses %s, which belongs to no character',
-    (path) => {
-      expect(problemsOf([path])).toEqual([expect.stringContaining('does not exist')]);
-    },
-  );
+  it.each([
+    'assets/people/character_sevia_candle.png',
+    'assets/portraits/character_seiva_candle.png',
+    'assets/portraits/character_sevia.png',
+    'assets/voices/item_example.wav',
+  ])('RF51: refuses %s, which belongs to no character', (path) => {
+    expect(problemsOf([path])).toEqual([expect.stringContaining('does not exist')]);
+  });
 
   it.each([
     'assets/portraits/character_seiva.jpg',
@@ -34,6 +44,15 @@ describe('asset checker', () => {
     'assets/other.png',
   ])('RF51: refuses %s, which the game would not find', (path) => {
     expect(problemsOf([path])).toEqual([expect.stringContaining('Must be a font')]);
+  });
+
+  it('RF102: refuses a person drawn in a size that the game would cut wrong', () => {
+    const sized = (width: number, height: number) =>
+      problemsOf([], {}, { 'assets/people/character_seiva.png': { width, height } });
+
+    expect(sized(160, 192)).toEqual([]);
+    expect(sized(32, 67)).toEqual([]);
+    expect(sized(160, 200)).toEqual([expect.stringContaining('Has 160 × 200 pixels')]);
   });
 
   it('RF51: refuses a font without a letter that a text uses', () => {

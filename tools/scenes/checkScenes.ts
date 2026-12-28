@@ -1,5 +1,10 @@
 import { isMap, isSeq, LineCounter, type Node, parseDocument } from 'yaml';
-import type { Condition, SceneScript, Step } from '../../src/core/scenes/script.ts';
+import {
+  type Condition,
+  type SceneScript,
+  SIDES,
+  type Step,
+} from '../../src/core/scenes/script.ts';
 import type { Room } from '../../src/game/rooms/room.ts';
 import type { ContentFile, Problem } from '../content/checkContent.ts';
 
@@ -10,6 +15,8 @@ export interface ScenesToCheck {
   texts: Readonly<Record<string, Readonly<Record<string, string>>>>;
   /** The names of the files in assets/sounds. */
   sounds: ReadonlySet<string>;
+  /** The names of the files in assets/people. */
+  people: ReadonlySet<string>;
 }
 
 export interface CheckedScenes {
@@ -25,6 +32,8 @@ type Fields = Record<string, unknown>;
 const STEPS: Record<string, readonly string[]> = {
   say: ['say', 'by'],
   walk: ['walk', 'to'],
+  look: ['look', 'to'],
+  pose: ['pose', 'as'],
   sound: ['sound'],
   show: ['show'],
   hide: ['hide'],
@@ -41,13 +50,16 @@ const NOT_IN_INTERACTIONS = ['until', 'go'];
 /** Rember is in every room, without a point on the map. */
 const REMBER = 'character_rember';
 
+/** The pose that everybody has. */
+const NORMAL = 'normal';
+
 const FILE_FORMAT = /(?:^|\/)(scene(?:_[a-z0-9]+)+)\.yaml$/;
 /** What can happen, and not a spot. */
 const HAPPENING_FORMAT = /^(fact|scene)_/;
 const FACT_FORMAT = /^fact(?:_[a-z0-9]+)+$/;
 
 /** Checks every scene, so that an error appears before anyone plays it (RF57). */
-export function checkScenes({ files, rooms, texts, sounds }: ScenesToCheck): CheckedScenes {
+export function checkScenes({ files, rooms, texts, sounds, people }: ScenesToCheck): CheckedScenes {
   const scenes: SceneScript[] = [];
   const problems: Problem[] = [];
   const conditions: { id: string; report: Report }[] = [];
@@ -106,7 +118,14 @@ export function checkScenes({ files, rooms, texts, sounds }: ScenesToCheck): Che
       const reportStep = reportAt(item);
       const fields = isMap(item) ? (item.toJS(document) as Fields) : {};
       const condition = readCondition(fields, reportStep, conditions);
-      const step = readStep(fields, { current, rooms, texts, sounds, report: reportStep });
+      const step = readStep(fields, {
+        current,
+        rooms,
+        texts,
+        sounds,
+        people,
+        report: reportStep,
+      });
       if (step === undefined) continue;
 
       const kind = NOT_IN_INTERACTIONS.find((field) => field in fields);
@@ -151,8 +170,15 @@ export function checkScenes({ files, rooms, texts, sounds }: ScenesToCheck): Che
     }
   }
 
+  if (!people.has(REMBER)) {
+    problems.push({ path: 'assets/people', message: `Has no "${REMBER}.png" (RF102).` });
+  }
   for (const [roomId, room] of Object.entries(rooms)) {
     for (const target of targetsOf(room)) {
+      if (target.startsWith('character_') && !people.has(target)) {
+        const message = `There is no assets/people/${target}.png (RF102).`;
+        problems.push({ path: `maps/${roomId}.tmj`, message });
+      }
       if (scenes.some((scene) => scene.room === roomId && scene.with === target)) continue;
       const message = `"${target}" has no interaction in scenes/ (RF52, RN07).`;
       problems.push({ path: `maps/${roomId}.tmj`, message });
@@ -195,7 +221,7 @@ interface StepContext extends Omit<ScenesToCheck, 'files'> {
 }
 
 function readStep(fields: Fields, context: StepContext): Step | undefined {
-  const { current, rooms, texts, sounds, report } = context;
+  const { current, rooms, texts, sounds, people, report } = context;
   const own = Object.keys(fields).filter((field) => !CONDITIONS.includes(field));
   const kind = own.find((field) => field in STEPS);
   const expected = STEPS[kind ?? ''];
@@ -234,6 +260,19 @@ function readStep(fields: Fields, context: StepContext): Step | undefined {
       if (name !== REMBER) needsPoint('character', name);
       needsPoint('spot', String(fields.to));
       return { do: 'walk', character: name, spot: String(fields.to) };
+    case 'look': {
+      if (name !== REMBER) needsPoint('character', name);
+      const side = SIDES.find((s) => s === fields.to);
+      if (side === undefined) report(`"to" must be one of these: ${SIDES.join(', ')}.`);
+      return { do: 'look', character: name, side: side ?? 'down' };
+    }
+    case 'pose': {
+      if (name !== REMBER) needsPoint('character', name);
+      const pose = String(fields.as);
+      if (pose === NORMAL) return { do: 'pose', character: name };
+      if (!people.has(`${name}_${pose}`)) report(`There is no assets/people/${name}_${pose}.png.`);
+      return { do: 'pose', character: name, pose };
+    }
     case 'sound':
       if (!sounds.has(name)) report(`There is no assets/sounds/${name}.wav.`);
       return { do: 'sound', sound: name };

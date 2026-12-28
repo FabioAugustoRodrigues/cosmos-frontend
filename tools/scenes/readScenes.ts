@@ -19,14 +19,15 @@ export function readScenes(root: string): CheckedScenes {
       path: `${SCENES_FOLDER}/${name}`,
       source: readFileSync(join(root, SCENES_FOLDER, name), 'utf8'),
     }));
-  const sounds = readAssets(root).paths.flatMap(
-    (path) => /^assets\/sounds\/(.+)\.wav$/.exec(path)?.[1] ?? [],
-  );
+  const { paths } = readAssets(root);
+  const namesIn = (format: RegExp) =>
+    new Set(paths.flatMap((path) => format.exec(path)?.[1] ?? []));
 
   return checkScenes({
     files,
     rooms,
     texts: Object.fromEntries(languages(root).map((l) => [l, readContent(root, l).texts])),
-    sounds: new Set(sounds),
+    sounds: namesIn(/^assets\/sounds\/(.+)\.wav$/),
+    people: namesIn(/^assets\/people\/(.+)\.png$/),
   });
 }

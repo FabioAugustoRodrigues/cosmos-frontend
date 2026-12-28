@@ -1,5 +1,5 @@
 import type { Stage } from '../../core/ports/Stage';
-import type { Line } from '../../core/scenes/script';
+import type { Line, Side } from '../../core/scenes/script';
 
 /** Shows nothing and keeps a list of what happened, for tests. */
 export class MemoryStage implements Stage {
@@ -11,6 +11,14 @@ export class MemoryStage implements Stage {
 
   async walk(character: string, spot: string): Promise<void> {
     await this.#add('walk', character, spot);
+  }
+
+  look(character: string, side: Side): void {
+    void this.#add('look', character, side);
+  }
+
+  pose(character: string, pose = 'normal'): void {
+    void this.#add('pose', character, pose);
   }
 
   playSound(sound: string): void {

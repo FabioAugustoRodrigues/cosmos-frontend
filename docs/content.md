@@ -23,10 +23,20 @@ The name of a character is the text of its ID, in `characters.yaml`. The rest is
 
 | File                                 | What it is                            | Without it                          |
 | ------------------------------------ | ------------------------------------- | ----------------------------------- |
+| `assets/people/character_<x>.png`    | The person in the room                | The checker shows an error          |
 | `assets/portraits/character_<x>.png` | Portrait of 64 × 64 pixels            | The text uses the whole box         |
 | `assets/voices/character_<x>.wav`    | Sound of each letter, of up to 0.05 s | The lines of the character are mute |
 
 The other sounds of the game are in `assets/sounds/`.
+
+An image in `assets/people/` has one of two formats. In both, the feet are 4 pixels above the bottom, in the middle.
+
+| Who      | Size                | Drawings                                                                                                       |
+| -------- | ------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Walks    | 160 × 192           | Drawings of 32 × 48. Rows: down, up, left, right. Columns: standing, and the four moments of the walk          |
+| Is still | 32 wide, any height | One. Someone sitting has empty space below, because the point on the map is on the floor, in front of the seat |
+
+A pose, such as carrying a candle, is another image with its name after the ID: `character_rember_candle.png` ([scenes.md](scenes.md#steps)). What each character looks like is in the [visual guide](../../cosmos-docs/design/visual-guide.md#people).
 
 The current portraits are temporary, until item 2.6, and so are the sounds.
 

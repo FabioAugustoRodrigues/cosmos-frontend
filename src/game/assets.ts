@@ -1,6 +1,6 @@
 /**
  * The addresses of the files in assets/. A file is found by its name, so replacing it, or giving a
- * portrait or a sound to another character, does not change the code (RN98).
+ * drawing or a sound to another character, does not change the code (RN98).
  */
 const files = import.meta.glob<string>('/assets/*/*.{png,xml,wav}', {
   query: '?url&no-inline',
@@ -8,7 +8,7 @@ const files = import.meta.glob<string>('/assets/*/*.{png,xml,wav}', {
   eager: true,
 });
 
-export type AssetFolder = 'fonts' | 'portraits' | 'sounds' | 'voices';
+export type AssetFolder = 'fonts' | 'people' | 'portraits' | 'sounds' | 'voices';
 
 /** Every file of a folder: the name, without the ending, and the address. */
 export function assetsIn(folder: AssetFolder, ending: string): [string, string][] {

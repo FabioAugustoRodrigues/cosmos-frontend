@@ -139,6 +139,10 @@ async function perform(
   switch (step.do) {
     case 'walk':
       return stage.walk(step.character, step.spot);
+    case 'look':
+      return stage.look(step.character, step.side);
+    case 'pose':
+      return stage.pose(step.character, step.pose);
     case 'sound':
       return stage.playSound(step.sound);
     case 'show':

@@ -24,6 +24,8 @@ The scene starts when Rember is in `room`, and happens only once in each game (R
 | -------------------------------------- | -------------------------------------------------------------------------------------------------- |
 | `say: <text ID>`, `by: <character ID>` | A line in the dialogue box. Lines in a row are one conversation                                    |
 | `walk: <character ID>`, `to: <spot>`   | The person walks to the middle of the spot, around the furniture                                   |
+| `look: <character ID>`, `to: <side>`   | The person turns `up`, `down`, `left` or `right`, such as to face who speaks after a walk          |
+| `pose: <character ID>`, `as: <pose>`   | Changes the drawing to `assets/people/<character ID>_<pose>.png`. `as: normal` changes it back     |
 | `sound: <name>`                        | Plays `assets/sounds/<name>.wav`, without waiting for it to end                                    |
 | `show: <layer>` or `hide: <layer>`     | Shows or hides tile layers of the room, such as light. Also accepts a list                         |
 | `wait: <milliseconds>`                 | Nothing happens for this time                                                                      |
@@ -32,7 +34,7 @@ The scene starts when Rember is in `room`, and happens only once in each game (R
 | `go: <room>/<entrance>`                | Rember goes to another room, and the scene continues there                                         |
 | `remember: <fact>`                     | Keeps that something happened. The name starts with `fact_`                                        |
 
-A spot is a rectangle marked in Tiled ([maps.md](maps.md#special-points)). Layers changed by a scene return to how they are in Tiled when Rember leaves the room.
+A spot is a rectangle marked in Tiled ([maps.md](maps.md#special-points)). Layers return to how they are in Tiled, and poses to normal, when Rember leaves the room.
 
 ## Interactions
 
@@ -70,4 +72,4 @@ What happened is kept only while the page is open, until item 2.8.
 
 ## Checker
 
-`npm run content` shows the file and the line of each problem: a text, character, spot, layer, sound, room or entrance that does not exist, a step written in the wrong way, and a condition that nothing makes happen (RF57). It also finds a person or object without interaction (RF52) and a scene that would wait forever (RN54). The same check stops the build.
+`npm run content` shows the file and the line of each problem: a text, character, spot, layer, pose, sound, room or entrance that does not exist, a step written in the wrong way, and a condition that nothing makes happen (RF57). It also finds a person or object without interaction (RF52) and a scene that would wait forever (RN54). The same check stops the build.

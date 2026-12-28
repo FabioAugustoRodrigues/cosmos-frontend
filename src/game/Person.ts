@@ -1,5 +1,7 @@
 import type { Scene } from 'phaser';
+import type { Side } from '../core/scenes/script';
 import { Figure } from './Figure';
+import { directionOf, sideOf } from './people/sheet';
 import { followPath } from './rooms/path';
 import type { Area, Position, Solid } from './rooms/room';
 import { personSolid } from './rooms/walking';
@@ -9,12 +11,16 @@ export class Person {
   readonly figure: Figure;
   #position: Position;
   #facing: Position = { x: 0, y: 1 };
+  #side: Side = 'down';
+  /** Since the person started to walk. */
+  #walked = 0;
+  #moved = false;
   #path: readonly Position[] = [];
   #arrived: (() => void) | undefined;
 
-  constructor(scene: Scene, { x, y }: Position) {
+  constructor(scene: Scene, id: string, { x, y }: Position) {
     this.#position = { x, y };
-    this.figure = new Figure(scene, this.#position);
+    this.figure = new Figure(scene, id, this.#position);
   }
 
   /** Where the feet are. */
@@ -38,10 +44,30 @@ export class Person {
   }
 
   moveTo(position: Position, direction: Position): void {
+    const { x, y } = this.#position;
+    const distance = Math.hypot(position.x - x, position.y - y);
+    // Against a wall, the legs do not move.
+    if (distance > 0.1) {
+      this.#walked += distance;
+      this.#moved = true;
+    }
+
     this.#position = position;
     if (direction.x !== 0 || direction.y !== 0) this.#facing = direction;
+    this.#side = sideOf(direction, this.#side);
     this.figure.standAt(position);
-    this.figure.lookTo(direction);
+    this.figure.show(this.#side, this.#moved ? this.#walked : 0);
+  }
+
+  /** Turns to one side, without walking. */
+  look(side: Side): void {
+    this.moveTo(this.#position, directionOf(side));
+  }
+
+  /** Changes the drawing, such as to carry something. Without a pose, returns to normal. */
+  pose(pose?: string): void {
+    this.figure.pose(pose);
+    this.figure.show(this.#side, 0);
   }
 
   /** Starts to walk. The promise ends when the person arrives. */
@@ -50,8 +76,14 @@ export class Person {
     return new Promise((resolve) => (this.#arrived = resolve));
   }
 
-  /** Walks this distance along the path, if there is one. Runs in every frame. */
+  /**
+   * Walks this distance along the path, if there is one. Runs in every frame, before anything else
+   * moves the person: whoever does not move again stands still.
+   */
   follow(distance: number): void {
+    if (!this.#moved) this.#walked = 0;
+    this.#moved = false;
+    this.figure.show(this.#side, 0);
     if (this.#arrived === undefined) return;
 
     const { position, points, direction } = followPath(this.#position, this.#path, distance);

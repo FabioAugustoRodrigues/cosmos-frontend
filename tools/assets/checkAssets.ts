@@ -1,8 +1,16 @@
+import { FRAME_WIDTH, isWalkSheet } from '../../src/game/people/sheet.ts';
 import type { Problem } from '../content/checkContent.ts';
+
+export interface ImageSize {
+  width: number;
+  height: number;
+}
 
 export interface AssetsToCheck {
   /** Every file, relative to the project, such as assets/voices/character_seiva.wav. */
   paths: readonly string[];
+  /** The width and the height of each image in assets/people, by path. */
+  people: Readonly<Record<string, ImageSize>>;
   /** The source of each font, by path. */
   fonts: Readonly<Record<string, string>>;
   /** The texts of each language, by ID. */
@@ -12,22 +20,22 @@ export interface AssetsToCheck {
 const FORMATS = [
   /^assets\/fonts\/[a-z0-9_]+\.(png|xml|OFL\.txt)$/,
   /^assets\/sounds\/[a-z0-9_]+\.wav$/,
-  /^assets\/(portraits|voices)\/([^/]+)\.(png|wav)$/,
+  /^assets\/(people|portraits|voices)\/([^/]+)\.(png|wav)$/,
 ];
 
 /** Finds what would silently fail in the game: a portrait nobody uses, a letter nobody sees. */
-export function checkAssets({ paths, fonts, texts }: AssetsToCheck): Problem[] {
+export function checkAssets({ paths, people, fonts, texts }: AssetsToCheck): Problem[] {
   const problems: Problem[] = [];
 
   for (const path of paths) {
     const [folder, ending] = [path.split('/')[1], path.split('.').at(-1)];
-    const expected = { portraits: 'png', voices: 'wav' }[folder ?? ''];
+    const expected = { people: 'png', portraits: 'png', voices: 'wav' }[folder ?? ''];
 
     if (!FORMATS.some((format) => format.test(path)) || (expected && expected !== ending)) {
       problems.push({
         path,
         message:
-          'Must be a font, a ".png" in assets/portraits or a ".wav" in assets/voices or assets/sounds.',
+          'Must be a font, a ".png" in assets/people or assets/portraits, or a ".wav" in assets/voices or assets/sounds.',
       });
     } else if (expected !== undefined) {
       const id =
@@ -37,13 +45,24 @@ export function checkAssets({ paths, fonts, texts }: AssetsToCheck): Problem[] {
           ?.replace(/\.\w+$/, '') ?? '';
 
       for (const [language, ids] of Object.entries(texts)) {
-        if (!id.startsWith('character_') || !Object.hasOwn(ids, id)) {
+        // The image of a person can have a pose after the ID, such as character_example_candle.
+        const isKnown = Object.keys(ids).some(
+          (known) => id === known || (folder === 'people' && id.startsWith(`${known}_`)),
+        );
+        if (!id.startsWith('character_') || !isKnown) {
           problems.push({
             path,
             message: `The character "${id}" does not exist in content/${language} (RF51).`,
           });
         }
       }
+    }
+  }
+
+  for (const [path, { width, height }] of Object.entries(people)) {
+    if (width !== FRAME_WIDTH && !isWalkSheet(width, height)) {
+      const message = `Has ${width} × ${height} pixels. Must be 160 × 192, or a single drawing ${FRAME_WIDTH} wide (RF102).`;
+      problems.push({ path, message });
     }
   }
 

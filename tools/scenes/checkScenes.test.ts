@@ -27,6 +27,8 @@ const texts = {
   'pt-BR': { character_seiva: 'Seiva', character_rember: 'Rember', scene_a_1: 'Achei.' },
 };
 
+const people = new Set(['character_rember', 'character_rember_candle', 'character_seiva']);
+
 /** So that everybody has an interaction. */
 const INTERACTIONS = {
   scene_z_seiva: 'room: house\nwith: character_seiva\nsteps: [{ wait: 1 }]',
@@ -39,7 +41,7 @@ function check(scenes: Record<string, string>, interactions: object = INTERACTIO
     path: `scenes/${id}.yaml`,
     source,
   }));
-  return checkScenes({ files, rooms, texts, sounds: new Set(['click']) });
+  return checkScenes({ files, rooms, texts, sounds: new Set(['click']), people });
 }
 
 const problemsOf = (sources: Record<string, string>) => check(sources).problems.map(formatProblem);
@@ -51,6 +53,9 @@ describe('scene checker', () => {
     const source = withSteps(
       '{ say: scene_a_1, by: character_seiva }',
       '{ walk: character_rember, to: kitchen }',
+      '{ look: character_rember, to: up }',
+      '{ pose: character_rember, as: candle }',
+      '{ pose: character_rember, as: normal }',
       '{ sound: click }',
       '{ hide: [floor, light] }',
       '{ show: light }',
@@ -70,6 +75,9 @@ describe('scene checker', () => {
           steps: [
             { do: 'say', line: { speaker: 'character_seiva', text: 'scene_a_1' } },
             { do: 'walk', character: 'character_rember', spot: 'kitchen' },
+            { do: 'look', character: 'character_rember', side: 'up' },
+            { do: 'pose', character: 'character_rember', pose: 'candle' },
+            { do: 'pose', character: 'character_rember' },
             { do: 'sound', sound: 'click' },
             { do: 'hide', layers: ['floor', 'light'] },
             { do: 'show', layers: ['light'] },
@@ -91,6 +99,9 @@ describe('scene checker', () => {
     ['{ walk: character_unica, to: kitchen }', 'no character "character_unica"'],
     ['{ walk: character_seiva, to: garden }', 'no spot "garden"'],
     ['{ until: garden }', 'no spot "garden"'],
+    ['{ pose: character_seiva, as: candle }', 'no assets/people/character_seiva_candle.png'],
+    ['{ pose: character_unica, as: normal }', 'no character "character_unica"'],
+    ['{ look: character_rember, to: kitchen }', '"to" must be one of these'],
     ['{ sound: boom }', 'no assets/sounds/boom.wav'],
     ['{ hide: roof }', 'no tile layer "roof"'],
     ['{ hide: 3 }', 'one layer or a list'],
@@ -184,5 +195,18 @@ describe('scene checker', () => {
     ['broken YAML', 'scene_a', 'room: "house', 'not valid'],
   ])('RF57: refuses a scene with %s', (_name, id, source, message) => {
     expect(problemsOf({ [id]: source })).toEqual([expect.stringContaining(message)]);
+  });
+
+  it('RF102: finds a person without a drawing', () => {
+    const { problems } = checkScenes({
+      files: [],
+      rooms,
+      texts,
+      sounds: new Set(),
+      people: new Set(['character_rember']),
+    });
+    expect(problems.map(formatProblem)).toContainEqual(
+      expect.stringContaining('no assets/people/character_seiva.png'),
+    );
   });
 });

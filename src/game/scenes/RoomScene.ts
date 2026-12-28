@@ -1,6 +1,6 @@
 import { Cameras, type GameObjects, Scene, Tilemaps } from 'phaser';
 import type { Stage } from '../../core/ports/Stage';
-import type { Line } from '../../core/scenes/script';
+import type { Line, Side } from '../../core/scenes/script';
 import type { Story } from '../../core/scenes/Story';
 import { assetKey } from '../assets';
 import { colorNumber, IVORY, LED_RED, SMOKE_BLACK } from '../colors';
@@ -38,8 +38,8 @@ const FADE_TIME = 250;
 /** After a pause, such as another browser tab, Rember does not jump ahead. */
 const LONGEST_FRAME = 0.05;
 
-/** Above the head of a person, who is 40 pixels high (RN104), or above an object. */
-const STAR_ABOVE_PERSON = 50;
+/** Above the drawing of a person, or above an object. */
+const STAR_ABOVE_PERSON = 6;
 const STAR_ABOVE_OBJECT = 8;
 const STAR_SPACE = 14;
 
@@ -142,8 +142,8 @@ export class RoomScene extends Scene implements Stage {
     if (this.#leaving || !this.#story.playerInControl) return;
 
     if (target !== undefined) {
-      const { x, y } = this.#rember.position;
-      const overHead = Math.round(y) - STAR_ABOVE_PERSON;
+      const { x, top } = this.#rember.figure;
+      const overHead = top - STAR_ABOVE_PERSON;
       // Never over Rember's face.
       const isOver = Math.abs(target.star.x - x) < STAR_SPACE && target.star.y > overHead;
       this.#star.setPosition(target.star.x, isOver ? overHead : target.star.y);
@@ -178,13 +178,19 @@ export class RoomScene extends Scene implements Stage {
   }
 
   walk(character: string, spot: string): Promise<void> {
-    const person = this.#people.get(character);
-    if (person === undefined) throw new Error(`"${character}" is not in this room.`);
-
+    const person = this.#findPerson(character);
     const goal = centerOf(this.#findSpot(spot));
     const solids = this.#solidsFor(person);
     const { points } = findPath(person.position, goal, solids, roomArea(this.#room));
     return person.walkAlong(points);
+  }
+
+  look(character: string, side: Side): void {
+    this.#findPerson(character).look(side);
+  }
+
+  pose(character: string, pose?: string): void {
+    this.#findPerson(character).pose(pose);
   }
 
   playSound(sound: string): void {
@@ -221,25 +227,17 @@ export class RoomScene extends Scene implements Stage {
 
     const people = [...this.#people]
       .filter(([, person]) => person !== this.#rember)
-      .map(
-        ([
-          id,
-          {
-            area,
-            position: { x, y },
-          },
-        ]) => ({
-          id,
-          area,
-          star: { x: Math.round(x), y: Math.round(y) - STAR_ABOVE_PERSON },
-        }),
-      );
+      .map(([id, { area, figure }]) => ({
+        id,
+        area,
+        star: { x: figure.x, y: figure.top - STAR_ABOVE_PERSON },
+      }));
     const { position, facing } = this.#rember;
     return targetInReach(position, facing, [...people, ...this.#objects].filter(available));
   }
 
   #addPerson(id: string, position: Position): Person {
-    const person = new Person(this, position);
+    const person = new Person(this, id, position);
     this.#people.set(id, person);
     return person;
   }
@@ -248,6 +246,12 @@ export class RoomScene extends Scene implements Stage {
   #solidsFor(person: Person) {
     const others = [...this.#people.values()].filter((other) => other !== person);
     return [...this.#room.solids, ...others.map(({ solid }) => solid)];
+  }
+
+  #findPerson(id: string): Person {
+    const person = this.#people.get(id);
+    if (person === undefined) throw new Error(`"${id}" is not in this room.`);
+    return person;
   }
 
   #findSpot(name: string): Area {

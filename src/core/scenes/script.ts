@@ -6,6 +6,10 @@ export interface Line {
   text: string;
 }
 
+/** Where a character looks, as drawn. */
+export const SIDES = ['down', 'up', 'left', 'right'] as const;
+export type Side = (typeof SIDES)[number];
+
 /** When something happens. The IDs are of scenes already seen and of facts remembered (RF53). */
 export interface Condition {
   /** All of these must have happened. */
@@ -19,6 +23,9 @@ export type Step = Condition &
   (
     | { do: 'say'; line: Line }
     | { do: 'walk'; character: string; spot: string }
+    | { do: 'look'; character: string; side: Side }
+    /** Without a pose, the character returns to normal. */
+    | { do: 'pose'; character: string; pose?: string }
     | { do: 'sound'; sound: string }
     | { do: 'show' | 'hide'; layers: readonly string[] }
     | { do: 'wait'; milliseconds: number }

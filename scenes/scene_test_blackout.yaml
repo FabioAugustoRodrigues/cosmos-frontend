@@ -12,6 +12,8 @@ steps:
 
   - until: fact_test_candle
   - { walk: character_rember, to: beside_seiva }
+  - { look: character_rember, to: up }
   - { say: scene_test_blackout_3, by: character_seiva }
+  - { pose: character_rember, as: normal }
 
   - until: scene_test_seiva

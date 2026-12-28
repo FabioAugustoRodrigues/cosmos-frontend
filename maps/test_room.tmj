@@ -1143,8 +1143,8 @@
                  "type":"character",
                  "visible":true,
                  "width":0,
-                 "x":438,
-                 "y":394
+                 "x":348,
+                 "y":386
                 }, 
                 {
                  "height":48,
@@ -1204,8 +1204,8 @@
                  "type":"spot",
                  "visible":true,
                  "width":16,
-                 "x":456,
-                 "y":392
+                 "x":358,
+                 "y":394
                 }, 
                 {
                  "height":55,
