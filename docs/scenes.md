@@ -28,10 +28,32 @@ The scene starts when Rember is in `room`, and happens only once in each game (R
 | `show: <layer>` or `hide: <layer>`     | Shows or hides tile layers of the room, such as light. Also accepts a list                         |
 | `wait: <milliseconds>`                 | Nothing happens for this time                                                                      |
 | `until: <spot>`                        | The player controls Rember until he reaches the spot. In the other steps, he does not walk (RN112) |
+| `until: <fact or scene ID>`            | The player controls Rember until an interaction makes it happen, such as `fact_example_candle`     |
 | `go: <room>/<entrance>`                | Rember goes to another room, and the scene continues there                                         |
 | `remember: <fact>`                     | Keeps that something happened. The name starts with `fact_`                                        |
 
 A spot is a rectangle marked in Tiled ([maps.md](maps.md#special-points)). Layers changed by a scene return to how they are in Tiled when Rember leaves the room.
+
+## Interactions
+
+A script with `with` starts when the player interacts with a person or an object of the room, instead of when Rember enters it:
+
+```yaml
+# scenes/scene_example_candle.yaml
+room: test_room
+with: item_example_candle
+unless: fact_example_candle
+steps:
+  - { say: scene_example_1, by: character_rember }
+  - remember: fact_example_candle
+```
+
+- It can happen many times (RN114). To say something else later, write another script for the same person, with conditions. The first one that can happen, in the order of the file names, is used.
+- When no script can happen, the star does not appear.
+- **Mandatory or optional** (RN54): an interaction is mandatory when a scene waits for it with `until`. The other ones are free while the scene waits.
+- It cannot have `until` or `go`, because it can happen in the middle of a scene that is waiting.
+
+Rember must be close and looking at the target (RN113). The distance is in `src/game/rooms/reach.ts`.
 
 ## Conditions
 
@@ -48,4 +70,4 @@ What happened is kept only while the page is open, until item 2.8.
 
 ## Checker
 
-`npm run content` shows the file and the line of each problem: a text, character, spot, layer, sound, room or entrance that does not exist, a step written in the wrong way, and a condition that nothing makes happen (RF57). The same check stops the build.
+`npm run content` shows the file and the line of each problem: a text, character, spot, layer, sound, room or entrance that does not exist, a step written in the wrong way, and a condition that nothing makes happen (RF57). It also finds a person or object without interaction (RF52) and a scene that would wait forever (RN54). The same check stops the build.

@@ -18,7 +18,7 @@ describe('room size', () => {
 describe('doors', () => {
   const area = { x: 100, y: 200, width: 32, height: 16 };
   const door: RoomPoint = { type: 'door', room: 'street', entrance: 'house', ...area };
-  const table: RoomPoint = { type: 'object', contentId: 'scene_test_table', ...area };
+  const table: RoomPoint = { type: 'object', contentId: 'object_test_desk', ...area };
 
   it('RF01: finds the door where Rember steps', () => {
     expect(doorAt({ x: 110, y: 205 }, [table, door])).toBe(door);

@@ -49,7 +49,7 @@ interface UsedTileset {
 }
 
 /** The types of content each point can refer to. */
-const CONTENT_TYPES = { character: ['character'], object: ['item', 'scene'] } as const;
+const CONTENT_TYPES = { character: ['character'], object: ['item', 'object'] } as const;
 
 const NAME = '[a-z0-9]+(?:_[a-z0-9]+)*';
 const NAME_FORMAT = new RegExp(`^${NAME}$`);
@@ -263,7 +263,8 @@ function readPoints(
         report(`${label}: the name must be an ID that starts with ${allowed.join(' or ')}.`);
         continue;
       }
-      for (const [language, ids] of Object.entries(contentIds)) {
+      // The interactions of the objects are checked with the scenes.
+      for (const [language, ids] of Object.entries(type === 'character' ? contentIds : {})) {
         if (!ids.has(name)) {
           report(`${label}: this ID does not exist in content/${language} (RN07).`);
         }

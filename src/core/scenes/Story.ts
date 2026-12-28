@@ -7,14 +7,22 @@ export class Story {
   /** The scenes seen and the facts remembered. */
   readonly #happened = new Set<string>();
   #playing = false;
+  #interacting = false;
+  /** What a scene is waiting for the player to do. */
+  #waiting: 'spot' | { id: string; happened: () => void } | undefined;
 
   constructor(scenes: readonly SceneScript[]) {
     this.#scenes = scenes;
   }
 
-  /** Whether a scene is happening. The player only controls Rember when it asks (RN112). */
+  /** Whether a scene is happening. The doors do not work until it ends (RN112). */
   get playing(): boolean {
     return this.#playing;
+  }
+
+  /** Whether the player controls Rember. During a scene, only when it waits for them (RN112). */
+  get playerInControl(): boolean {
+    return !this.#interacting && (!this.#playing || this.#waiting !== undefined);
   }
 
   hasHappened(id: string): boolean {
@@ -41,9 +49,44 @@ export class Story {
     }
   }
 
+  /** Whether something happens when Rember interacts with this person or object now. */
+  canInteract(target: string, room: string): boolean {
+    return this.#findInteraction(target, room) !== undefined;
+  }
+
+  /** Rember interacts with a person or an object. It can happen again (RF52, RN114). */
+  async interact(target: string, room: string, stage: Stage): Promise<void> {
+    const interaction = this.#findInteraction(target, room);
+    if (interaction === undefined || !this.playerInControl) return;
+
+    this.#interacting = true;
+    try {
+      await this.#play(interaction, room, stage);
+      this.#happened.add(interaction.id);
+    } finally {
+      this.#interacting = false;
+    }
+
+    // The scene only continues when the whole interaction has ended.
+    if (typeof this.#waiting === 'object' && this.hasHappened(this.#waiting.id)) {
+      this.#waiting.happened();
+      this.#waiting = undefined;
+    }
+  }
+
+  #findInteraction(target: string, room: string): SceneScript | undefined {
+    return this.#scenes.find(
+      (scene) => scene.with === target && scene.room === room && this.#applies(scene),
+    );
+  }
+
   #nextScene(room: string): SceneScript | undefined {
     return this.#scenes.find(
-      (scene) => scene.room === room && !this.hasHappened(scene.id) && this.#applies(scene),
+      (scene) =>
+        scene.with === undefined &&
+        scene.room === room &&
+        !this.hasHappened(scene.id) &&
+        this.#applies(scene),
     );
   }
 
@@ -64,12 +107,22 @@ export class Story {
       lines = [];
 
       if (step.do === 'remember') this.#happened.add(step.fact);
-      else await perform(step, stage);
+      else if (step.do === 'untilHappened') await this.#untilHappened(step.id);
+      else if (step.do === 'until') {
+        this.#waiting = 'spot';
+        await stage.playerReaches(step.spot);
+        this.#waiting = undefined;
+      } else await perform(step, stage);
       if (step.do === 'go') current = step.room;
     }
     if (lines.length > 0) await stage.say(lines);
 
     return current;
+  }
+
+  async #untilHappened(id: string): Promise<void> {
+    if (this.hasHappened(id)) return;
+    await new Promise<void>((happened) => (this.#waiting = { id, happened }));
   }
 
   #applies({ if: needed = [], unless: avoided = [] }: Condition): boolean {
@@ -80,7 +133,7 @@ export class Story {
 }
 
 async function perform(
-  step: Exclude<Step, { do: 'say' | 'remember' }>,
+  step: Exclude<Step, { do: 'say' | 'remember' | 'until' | 'untilHappened' }>,
   stage: Stage,
 ): Promise<void> {
   switch (step.do) {
@@ -93,8 +146,6 @@ async function perform(
       return stage.showLayers(step.layers, step.do === 'show');
     case 'wait':
       return stage.wait(step.milliseconds);
-    case 'until':
-      return stage.playerReaches(step.spot);
     case 'go':
       return stage.go(step.room, step.entrance);
   }

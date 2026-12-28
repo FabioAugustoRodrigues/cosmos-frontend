@@ -35,10 +35,15 @@ const STEPS: Record<string, readonly string[]> = {
 };
 const CONDITIONS = ['if', 'unless'];
 
+/** An interaction can happen while a scene waits, so it cannot wait or change rooms too. */
+const NOT_IN_INTERACTIONS = ['until', 'go'];
+
 /** Rember is in every room, without a point on the map. */
 const REMBER = 'character_rember';
 
 const FILE_FORMAT = /(?:^|\/)(scene(?:_[a-z0-9]+)+)\.yaml$/;
+/** What can happen, and not a spot. */
+const HAPPENING_FORMAT = /^(fact|scene)_/;
 const FACT_FORMAT = /^fact(?:_[a-z0-9]+)+$/;
 
 /** Checks every scene, so that an error appears before anyone plays it (RF57). */
@@ -46,6 +51,7 @@ export function checkScenes({ files, rooms, texts, sounds }: ScenesToCheck): Che
   const scenes: SceneScript[] = [];
   const problems: Problem[] = [];
   const conditions: { id: string; report: Report }[] = [];
+  const waits: { id: string; current: readonly Room[]; report: Report }[] = [];
 
   for (const { path, source } of files) {
     const lines = new LineCounter();
@@ -77,7 +83,7 @@ export function checkScenes({ files, rooms, texts, sounds }: ScenesToCheck): Che
       continue;
     }
 
-    const { room, ...rest } = document.toJS() as Fields;
+    const { room, with: target, ...rest } = document.toJS() as Fields;
     delete rest.steps;
     const first = typeof room === 'string' ? rooms[room] : undefined;
     if (typeof room !== 'string' || first === undefined) {
@@ -86,6 +92,10 @@ export function checkScenes({ files, rooms, texts, sounds }: ScenesToCheck): Che
     }
     for (const field of Object.keys(rest)) {
       if (!CONDITIONS.includes(field)) report(`"${field}" is not a field of a scene.`);
+    }
+
+    if (target !== undefined && !targetsOf(first).includes(String(target))) {
+      report(`The room has no character or object "${String(target)}".`);
     }
 
     // After a "go" with a condition, Rember can be in more than one room.
@@ -99,6 +109,12 @@ export function checkScenes({ files, rooms, texts, sounds }: ScenesToCheck): Che
       const step = readStep(fields, { current, rooms, texts, sounds, report: reportStep });
       if (step === undefined) continue;
 
+      const kind = NOT_IN_INTERACTIONS.find((field) => field in fields);
+      if (target !== undefined && kind !== undefined) {
+        reportStep(`An interaction cannot have "${kind}".`);
+      }
+      if (step.do === 'untilHappened') waits.push({ id: step.id, current, report: reportStep });
+
       checked.push({ ...step, ...condition });
       if (step.do === 'go') {
         const next = rooms[step.room];
@@ -107,20 +123,53 @@ export function checkScenes({ files, rooms, texts, sounds }: ScenesToCheck): Che
       }
     }
 
-    scenes.push({ id, room, ...readCondition(rest, report, conditions), steps: checked });
+    scenes.push({
+      id,
+      room,
+      ...(target === undefined ? {} : { with: String(target) }),
+      ...readCondition(rest, report, conditions),
+      steps: checked,
+    });
   }
 
-  const known = new Set(
-    scenes.flatMap(({ id, steps }) => [
-      id,
-      ...steps.flatMap((step) => (step.do === 'remember' ? [step.fact] : [])),
-    ]),
-  );
+  const known = new Set(scenes.flatMap(happeningsOf));
   for (const { id, report } of conditions) {
     if (!known.has(id)) report(`Nothing makes "${id}" happen: no scene has or remembers it.`);
   }
 
+  // While a scene waits, only an interaction in the same room can make something happen (RN54).
+  for (const { id, current, report } of waits) {
+    const canHappen = (room: Room) =>
+      scenes.some(
+        (scene) =>
+          scene.with !== undefined &&
+          rooms[scene.room] === room &&
+          happeningsOf(scene).includes(id),
+      );
+    if (!current.every(canHappen)) {
+      report(`The scene would wait forever: no interaction in this room makes "${id}" happen.`);
+    }
+  }
+
+  for (const [roomId, room] of Object.entries(rooms)) {
+    for (const target of targetsOf(room)) {
+      if (scenes.some((scene) => scene.room === roomId && scene.with === target)) continue;
+      const message = `"${target}" has no interaction in scenes/ (RF52, RN07).`;
+      problems.push({ path: `maps/${roomId}.tmj`, message });
+    }
+  }
+
   return { scenes, problems };
+}
+
+/** Everything a scene can make happen. */
+function happeningsOf({ id, steps }: SceneScript): string[] {
+  return [id, ...steps.flatMap((step) => (step.do === 'remember' ? [step.fact] : []))];
+}
+
+/** The people and the objects of a room. */
+function targetsOf({ points }: Room): string[] {
+  return points.flatMap((point) => ('contentId' in point ? [point.contentId] : []));
 }
 
 function readCondition(
@@ -205,6 +254,7 @@ function readStep(fields: Fields, context: StepContext): Step | undefined {
       }
       return { do: 'wait', milliseconds: Number(value) };
     case 'until':
+      if (HAPPENING_FORMAT.test(name)) return { do: 'untilHappened', id: name };
       needsPoint('spot', name);
       return { do: 'until', spot: name };
     case 'go': {

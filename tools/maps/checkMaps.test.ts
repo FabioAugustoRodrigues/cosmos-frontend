@@ -5,7 +5,7 @@ import { checkMaps } from './checkMaps.ts';
 const TILESET = { image: 'a.png', tilewidth: 16, tileheight: 16 };
 const START = { type: 'entrance', name: 'start', point: true, x: 40, y: 72, width: 0, height: 0 };
 const SEIVA = { ...START, type: 'character', name: 'character_seiva' };
-const TABLE = { ...START, type: 'object', name: 'scene_test_table', y: 160, width: 32, height: 16 };
+const TABLE = { ...START, type: 'object', name: 'object_test_desk', y: 160, width: 32, height: 16 };
 const WALL = { name: 'wall', rotation: 0, x: 0, y: 0, width: 640, height: 16 };
 const COLLISION = { type: 'objectgroup', name: 'collision', objects: [WALL] };
 const DOOR = { ...TABLE, type: 'door', name: 'house/start' };
@@ -61,7 +61,7 @@ function check(maps: Record<string, object>, tileset: object = TILESET) {
       { path: 'tiles/furniture.tsj', source: JSON.stringify(FURNITURE) },
     ],
     images: ['tiles/a.png', 'tiles/furniture/jar.png'],
-    contentIds: { 'pt-BR': new Set(['character_seiva', 'scene_test_table']) },
+    contentIds: { 'pt-BR': new Set(['character_seiva']) },
   });
 }
 
@@ -81,22 +81,18 @@ describe('map checker', () => {
       points: [
         { type: 'entrance', name: 'start', x: 40, y: 72 },
         { type: 'character', contentId: 'character_seiva' },
-        { type: 'object', contentId: 'scene_test_table', width: 32, height: 16 },
+        { type: 'object', contentId: 'object_test_desk', width: 32, height: 16 },
         { type: 'door', room: 'house', entrance: 'start' },
       ],
       map: { tilesets: [{ firstgid: 1, name: 'tiles/a', image: 'a.png' }] },
     });
   });
 
-  it('RN07: refuses a character or object that does not exist in the content', () => {
-    const objects = [
-      { ...SEIVA, name: 'character_nobody' },
-      { ...TABLE, name: 'item_nothing' },
-    ];
+  it('RN07: refuses a character that does not exist in the content', () => {
+    const unknown = { ...SEIVA, name: 'character_unica' };
 
-    expect(problemsOf({ house: map(objects) })).toEqual([
-      'house.tmj  character "character_nobody" (tile 2, 4): this ID does not exist in content/pt-BR (RN07).',
-      'house.tmj  object "item_nothing" (tile 2, 10): this ID does not exist in content/pt-BR (RN07).',
+    expect(problemsOf({ house: map([unknown]) })).toEqual([
+      expect.stringContaining('character "character_unica" (tile 2, 4): this ID does not exist'),
     ]);
   });
 
@@ -116,7 +112,7 @@ describe('map checker', () => {
   });
 
   it.each([
-    ['a character that points to an object', { ...SEIVA, name: 'scene_test_table' }, 'an ID'],
+    ['a character that points to an object', { ...SEIVA, name: 'object_test_desk' }, 'an ID'],
     ['an object that points to a character', { ...TABLE, name: 'character_seiva' }, 'an ID'],
     ['a point without a class', { ...SEIVA, type: '' }, 'the class must be'],
     ['a door without an entrance', { ...DOOR, name: 'house' }, '"room/entrance"'],

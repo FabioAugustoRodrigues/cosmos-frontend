@@ -17,6 +17,12 @@ async function enter(story: Story, room = 'house'): Promise<string[]> {
   return stage.events;
 }
 
+async function interact(story: Story, target: string, room = 'house'): Promise<string[]> {
+  const stage = new MemoryStage();
+  await story.interact(target, room, stage);
+  return stage.events;
+}
+
 describe('story', () => {
   it('RF50: runs every kind of step, in order', async () => {
     const story = new Story([
@@ -116,6 +122,91 @@ describe('story', () => {
     ]);
 
     expect(await enter(story)).toEqual(['say without', 'say after']);
+  });
+
+  it('RF52: an interaction starts only with its person or object, in its room', async () => {
+    const story = new Story([scene('scene_shelf', [say('one')], { with: 'item_shelf' })]);
+
+    expect(await enter(story)).toEqual([]);
+    expect(await interact(story, 'item_other')).toEqual([]);
+    expect(await interact(story, 'item_shelf', 'ship')).toEqual([]);
+    expect(await interact(story, 'item_shelf')).toEqual(['say one']);
+  });
+
+  it('RN114: an interaction repeats, unless there is another one for later', async () => {
+    const story = new Story([
+      scene('scene_shelf', [say('again')], { with: 'item_shelf' }),
+      scene('scene_seiva_1', [say('first')], { with: 'seiva', unless: ['scene_seiva_1'] }),
+      scene('scene_seiva_2', [say('second')], { with: 'seiva', if: ['scene_seiva_1'] }),
+    ]);
+
+    expect(await interact(story, 'item_shelf')).toEqual(['say again']);
+    expect(await interact(story, 'item_shelf')).toEqual(['say again']);
+    expect(await interact(story, 'seiva')).toEqual(['say first']);
+    expect(await interact(story, 'seiva')).toEqual(['say second']);
+  });
+
+  it('RF53: tells when there is nothing to interact with', async () => {
+    const story = new Story([
+      scene('scene_candle', [{ do: 'remember', fact: 'fact_candle' }], {
+        with: 'item_candle',
+        unless: ['fact_candle'],
+      }),
+    ]);
+
+    expect(story.canInteract('item_candle', 'house')).toBe(true);
+    await interact(story, 'item_candle');
+    expect(story.canInteract('item_candle', 'house')).toBe(false);
+  });
+
+  it('RN54: the scene waits for the mandatory interaction, and the optional one is free', async () => {
+    const story = new Story([
+      scene('scene_a', [{ do: 'untilHappened', id: 'fact_candle' }, say('end')]),
+      scene('scene_candle', [{ do: 'remember', fact: 'fact_candle' }, say('candle')], {
+        with: 'item_candle',
+      }),
+      scene('scene_shelf', [say('shelf')], { with: 'item_shelf' }),
+    ]);
+    const stage = new MemoryStage();
+    const end = story.enter('house', stage);
+    expect(story.playerInControl).toBe(true);
+
+    await story.interact('item_shelf', 'house', stage);
+    expect(stage.events).toEqual(['say shelf']);
+    expect(story.playing).toBe(true);
+
+    await story.interact('item_candle', 'house', stage);
+    await end;
+    expect(stage.events).toEqual(['say shelf', 'say candle', 'say end']);
+  });
+
+  it('RN54: does not wait for what already happened', async () => {
+    const story = new Story([
+      scene('scene_a', [{ do: 'untilHappened', id: 'scene_shelf' }, say('end')], { room: 'ship' }),
+      scene('scene_shelf', [say('shelf')], { with: 'item_shelf' }),
+    ]);
+
+    await interact(story, 'item_shelf');
+    expect(await enter(story, 'ship')).toEqual(['say end']);
+  });
+
+  it('RN112: the player has no control during lines, in a scene or in an interaction', async () => {
+    const story = new Story([
+      scene('scene_a', [say('one'), { do: 'until', spot: 'kitchen' }]),
+      scene('scene_shelf', [say('shelf')], { with: 'item_shelf' }),
+    ]);
+    const stage = new MemoryStage();
+    const control: boolean[] = [];
+    stage.say = () => Promise.resolve(void control.push(story.playerInControl));
+    stage.playerReaches = async () => {
+      control.push(story.playerInControl);
+      await story.interact('item_shelf', 'house', stage);
+      control.push(story.playerInControl);
+    };
+
+    await story.enter('house', stage);
+    expect(control).toEqual([false, true, false, true]);
+    expect(story.playerInControl).toBe(true);
   });
 
   it('RF50: entering a room in the middle of a scene does not start another', async () => {

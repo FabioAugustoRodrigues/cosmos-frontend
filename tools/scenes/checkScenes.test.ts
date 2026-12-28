@@ -18,6 +18,7 @@ const rooms = {
   house: room(
     ['floor', 'light'],
     { type: 'character', contentId: 'character_seiva', ...area },
+    { type: 'object', contentId: 'item_candle', ...area },
     { type: 'spot', name: 'kitchen', ...area },
   ),
   ship: room(['floor'], { type: 'entrance', name: 'start', ...area }),
@@ -26,7 +27,14 @@ const texts = {
   'pt-BR': { character_seiva: 'Seiva', character_rember: 'Rember', scene_a_1: 'Achei.' },
 };
 
-function check(sources: Record<string, string>) {
+/** So that everybody has an interaction. */
+const INTERACTIONS = {
+  scene_z_seiva: 'room: house\nwith: character_seiva\nsteps: [{ wait: 1 }]',
+  scene_z_candle: 'room: house\nwith: item_candle\nsteps: [{ remember: fact_taken }]',
+};
+
+function check(scenes: Record<string, string>, interactions: object = INTERACTIONS) {
+  const sources: Record<string, string> = { ...scenes, ...interactions };
   const files = Object.entries(sources).map(([id, source]) => ({
     path: `scenes/${id}.yaml`,
     source,
@@ -52,7 +60,8 @@ describe('scene checker', () => {
       '{ go: ship/start, if: fact_candle }',
     );
 
-    expect(check({ scene_a: source })).toEqual({
+    const { scenes, problems } = check({ scene_a: source });
+    expect({ problems, scenes: scenes.slice(0, 1) }).toEqual({
       problems: [],
       scenes: [
         {
@@ -113,6 +122,50 @@ describe('scene checker', () => {
         scene_a: withSteps('{ remember: fact_a }', '{ go: ship/start, if: fact_a }', until),
       }),
     ).toHaveLength(1);
+  });
+
+  it('RF52: reads an interaction, and a scene that waits for it', () => {
+    const { scenes, problems } = check({ scene_a: withSteps('{ until: fact_taken }') });
+
+    expect(problems).toEqual([]);
+    expect(scenes[0]?.steps).toEqual([{ do: 'untilHappened', id: 'fact_taken' }]);
+    expect(scenes[1]).toMatchObject({ id: 'scene_z_seiva', with: 'character_seiva' });
+  });
+
+  it('RN54: refuses a scene that would wait forever', () => {
+    const problems = problemsOf({
+      scene_a: withSteps('{ until: fact_b }'),
+      scene_b: withSteps('{ remember: fact_b }'),
+      scene_c: 'room: ship\nsteps: [{ until: fact_taken }]',
+    });
+
+    expect(problems).toEqual([
+      expect.stringContaining('makes "fact_b" happen'),
+      expect.stringContaining('makes "fact_taken" happen'),
+    ]);
+  });
+
+  it('RF52: refuses an interaction with nobody, or that waits or changes rooms', () => {
+    const interaction = (target: string, step: string) =>
+      problemsOf({ scene_a: `with: ${target}\n${withSteps(step)}` });
+
+    expect(interaction('item_lamp', '{ wait: 1 }')).toEqual([
+      expect.stringContaining('no character or object "item_lamp"'),
+    ]);
+    expect(interaction('item_candle', '{ until: kitchen }')).toEqual([
+      expect.stringContaining('cannot have "until"'),
+    ]);
+    expect(interaction('item_candle', '{ go: ship/start }')).toEqual([
+      expect.stringContaining('cannot have "go"'),
+    ]);
+  });
+
+  it('RF52: refuses a person or an object without interaction', () => {
+    const { scene_z_seiva } = INTERACTIONS;
+
+    expect(check({}, { scene_z_seiva }).problems.map(formatProblem)).toEqual([
+      'maps/house.tmj  "item_candle" has no interaction in scenes/ (RF52, RN07).',
+    ]);
   });
 
   it('RF53: a scene can depend on another one', () => {

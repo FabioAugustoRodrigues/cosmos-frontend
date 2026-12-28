@@ -68,8 +68,10 @@ Every text uses the font in `assets/fonts/dialogue`, in the BMFont format: an im
 
 `Story`, in the core, chooses the scene that happens in a room and runs its steps ([scenes.md](scenes.md)). It asks the `Stage` port to show each one and waits for its promise. `RoomScene` is that stage: it is an adapter that stays in `src/game/`, because it is also the room.
 
+The player interacts through `Story` too: `RoomScene` finds what is in reach (`rooms/reach.ts`), and `Story` decides whether something happens and whether the player is in control.
+
 People who walk alone use `findPath`, in `rooms/path.ts`. If something closes the way, they stop as close as possible, so that a scene never gets stuck.
 
 ## Temporary drawings
 
-The figures of the people, and the marks and names over the special points, are temporary, until the art of item 2.6.
+The figures of the people, and the marks of the doors and of the test candle, are temporary, until the art of item 2.6.

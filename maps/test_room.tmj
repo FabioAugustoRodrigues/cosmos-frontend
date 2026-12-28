@@ -1149,7 +1149,7 @@
                 {
                  "height":48,
                  "id":44,
-                 "name":"scene_test_table",
+                 "name":"object_test_desk",
                  "opacity":1,
                  "rotation":0,
                  "type":"object",
@@ -1196,18 +1196,6 @@
                  "y":408
                 }, 
                 {
-                 "height":166,
-                 "id":48,
-                 "name":"kitchen",
-                 "opacity":1,
-                 "rotation":0,
-                 "type":"spot",
-                 "visible":true,
-                 "width":200,
-                 "x":650,
-                 "y":204
-                }, 
-                {
                  "height":16,
                  "id":49,
                  "name":"beside_seiva",
@@ -1216,8 +1204,44 @@
                  "type":"spot",
                  "visible":true,
                  "width":16,
-                 "x":462,
+                 "x":456,
                  "y":392
+                }, 
+                {
+                 "height":55,
+                 "id":50,
+                 "name":"item_chess_knight",
+                 "opacity":1,
+                 "rotation":0,
+                 "type":"object",
+                 "visible":true,
+                 "width":133,
+                 "x":472,
+                 "y":95
+                }, 
+                {
+                 "height":60,
+                 "id":51,
+                 "name":"object_test_window",
+                 "opacity":1,
+                 "rotation":0,
+                 "type":"object",
+                 "visible":true,
+                 "width":79,
+                 "x":328,
+                 "y":90
+                }, 
+                {
+                 "height":17,
+                 "id":52,
+                 "name":"item_test_candle",
+                 "opacity":1,
+                 "rotation":0,
+                 "type":"object",
+                 "visible":true,
+                 "width":24,
+                 "x":664,
+                 "y":190
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -1226,7 +1250,7 @@
          "y":0
         }],
  "nextlayerid":10,
- "nextobjectid":50,
+ "nextobjectid":53,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.12.2-2-geb83ddb9",

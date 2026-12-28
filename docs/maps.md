@@ -47,10 +47,12 @@ They are in the object layer `points`. Each one has a **Class** and a **Name**, 
 | Class       | Shape     | Name                                                                     | Example            |
 | ----------- | --------- | ------------------------------------------------------------------------ | ------------------ |
 | `character` | Point     | ID of the character in the content                                       | `character_seiva`  |
-| `object`    | Rectangle | ID of the content it shows, starting with `item` or `scene`              | `scene_test_table` |
+| `object`    | Rectangle | What Rember can examine or pick up, starting with `item` or `object`     | `object_test_desk` |
 | `door`      | Rectangle | Room and entrance it leads to, separated by `/`                          | `test_room/start`  |
 | `entrance`  | Point     | Where Rember appears when arriving. Unique in the room                   | `start`            |
 | `spot`      | Rectangle | A place that the scenes use ([scenes.md](scenes.md)). Unique in the room | `kitchen`          |
+
+What happens with each character and object is in a script ([scenes.md](scenes.md#interactions)). Draw the rectangle of an object down to the floor in front of it, because the distance is measured from Rember's feet.
 
 To create one, choose the `points` layer and press `I` (point) or `R` (rectangle).
 
@@ -69,16 +71,16 @@ The screen is 22.5 tiles high. In a room of exactly 23, it hides the top half of
 
 `npm run content` also checks the maps, and shows the point and the tile of each problem. The same check stops the build and runs on GitHub Actions.
 
-| Check                                                               | Rule |
-| ------------------------------------------------------------------- | ---- |
-| Every character and object refers to an ID that exists              | RN07 |
-| Every door leads to a room and an entrance that exist               | RN07 |
-| Rooms of at least 40 × 23 tiles                                     | RN09 |
-| Tiles of 16 × 16                                                    | RF90 |
-| Format the game can show, and points with the right class and shape | RF02 |
-| A `collision` layer that is not empty, with valid shapes            | RF07 |
-| No character or entrance on something solid                         | RF07 |
-| People can walk to the middle of every spot                         | RF50 |
-| No entrance on a door                                               | RF01 |
+| Check                                                                          | Rule |
+| ------------------------------------------------------------------------------ | ---- |
+| Every character exists in the content. The objects are checked with the scenes | RN07 |
+| Every door leads to a room and an entrance that exist                          | RN07 |
+| Rooms of at least 40 × 23 tiles                                                | RN09 |
+| Tiles of 16 × 16                                                               | RF90 |
+| Format the game can show, and points with the right class and shape            | RF02 |
+| A `collision` layer that is not empty, with valid shapes                       | RF07 |
+| No character or entrance on something solid                                    | RF07 |
+| People can walk to the middle of every spot                                    | RF50 |
+| No entrance on a door                                                          | RF01 |
 
 No check replaces a person looking at the map in Tiled (RN08).

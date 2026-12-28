@@ -23,14 +23,20 @@ export type Step = Condition &
     | { do: 'show' | 'hide'; layers: readonly string[] }
     | { do: 'wait'; milliseconds: number }
     | { do: 'until'; spot: string }
+    /** Waits for the player to make something happen, through an interaction (RN54). */
+    | { do: 'untilHappened'; id: string }
     | { do: 'go'; room: string; entrance: string }
     | { do: 'remember'; fact: string }
   );
 
-/** A scene, already checked by tools/scenes. */
+/**
+ * A scene, already checked by tools/scenes. It starts when Rember enters the room or, with "with",
+ * when he interacts with someone or something there.
+ */
 export interface SceneScript extends Condition {
   id: string;
-  /** The scene starts when Rember is in this room. */
   room: string;
+  /** ID of the person or object of the interaction (RF52). */
+  with?: string;
   steps: readonly Step[];
 }

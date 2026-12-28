@@ -1,13 +1,13 @@
-import { Cameras, Scene, Tilemaps } from 'phaser';
-import type { ContentReader } from '../../core/ports/ContentReader';
+import { Cameras, type GameObjects, Scene, Tilemaps } from 'phaser';
 import type { Stage } from '../../core/ports/Stage';
 import type { Line } from '../../core/scenes/script';
 import type { Story } from '../../core/scenes/Story';
-import { assetKey, FONT } from '../assets';
-import { colorNumber, DUST_BLUE, IVORY, LED_RED, SMOKE_BLACK } from '../colors';
+import { assetKey } from '../assets';
+import { colorNumber, IVORY, LED_RED, SMOKE_BLACK } from '../colors';
 import { Controls } from '../Controls';
 import { Person } from '../Person';
 import { findPath } from '../rooms/path';
+import { type Target, targetInReach } from '../rooms/reach';
 import {
   type Area,
   cameraArea,
@@ -21,6 +21,7 @@ import {
   type RoomPoint,
 } from '../rooms/room';
 import { stride, walk, WALK_SPEED } from '../rooms/walking';
+import { drawStar } from '../star';
 import type { DialogueSetup } from './DialogueScene';
 
 /** The place where Rember appears. */
@@ -37,32 +38,45 @@ const FADE_TIME = 250;
 /** After a pause, such as another browser tab, Rember does not jump ahead. */
 const LONGEST_FRAME = 0.05;
 
+/** Above the head of a person, who is 40 pixels high (RN104), or above an object. */
+const STAR_ABOVE_PERSON = 50;
+const STAR_ABOVE_OBJECT = 8;
+const STAR_SPACE = 14;
+
 const REMBER = 'character_rember';
+
+/** A target and the place of its star. */
+interface MarkedTarget extends Target {
+  star: Position;
+  /** Temporary: what can be picked up has no drawing until item 2.6. */
+  mark?: GameObjects.Rectangle;
+}
 
 /**
  * Shows a room made in Tiled, where Rember walks (RF01, RF02, RF07), and what happens there in the
  * scenes (RF50).
  */
 export class RoomScene extends Scene implements Stage {
-  readonly #content: ContentReader;
   readonly #files: RoomFiles;
   readonly #story: Story;
   #arrival: Arrival;
 
   #room!: Room;
   readonly #people = new Map<string, Person>();
+  readonly #objects: MarkedTarget[] = [];
   readonly #layers = new Map<string, Tilemaps.TilemapLayerBase>();
   #controls!: Controls;
   #rember!: Person;
+  /** Shows what Rember can interact with (RN113). */
+  #star!: GameObjects.Graphics;
   #leaving = false;
   /** The spot a scene is waiting for the player to reach. */
   #awaited: { spot: Area; reached: () => void } | undefined;
   /** Tells a scene that the new room is ready. */
   #entered: (() => void) | undefined;
 
-  constructor(content: ContentReader, files: RoomFiles, story: Story, start: Arrival) {
+  constructor(files: RoomFiles, story: Story, start: Arrival) {
     super('room');
-    this.#content = content;
     this.#files = files;
     this.#story = story;
     this.#arrival = start;
@@ -81,6 +95,7 @@ export class RoomScene extends Scene implements Stage {
     this.#leaving = false;
     this.#awaited = undefined;
     this.#people.clear();
+    this.#objects.length = 0;
     this.#layers.clear();
   }
 
@@ -102,6 +117,7 @@ export class RoomScene extends Scene implements Stage {
     for (const point of this.#room.points) this.#showPoint(point);
 
     this.#controls = new Controls(this);
+    this.#star = drawStar(this, IVORY, SMOKE_BLACK).setDepth(IN_FRONT * 2);
     this.#rember = this.#addPerson(REMBER, this.#findEntrance());
 
     const { x, y, width, height } = cameraArea(this.#room);
@@ -119,9 +135,24 @@ export class RoomScene extends Scene implements Stage {
     const seconds = Math.min(milliseconds / 1000, LONGEST_FRAME);
     for (const person of this.#people.values()) person.follow(WALK_SPEED * seconds);
 
-    // During a scene, the player only walks when it asks, and the doors do not work (RN112).
-    const { playing } = this.#story;
-    if (this.#leaving || (playing && this.#awaited === undefined)) return;
+    // Always asked, so that the key that ends a conversation does not start another.
+    const interacts = this.#controls.interacts();
+    const target = this.#findTarget();
+    this.#star.setVisible(target !== undefined);
+    if (this.#leaving || !this.#story.playerInControl) return;
+
+    if (target !== undefined) {
+      const { x, y } = this.#rember.position;
+      const overHead = Math.round(y) - STAR_ABOVE_PERSON;
+      // Never over Rember's face.
+      const isOver = Math.abs(target.star.x - x) < STAR_SPACE && target.star.y > overHead;
+      this.#star.setPosition(target.star.x, isOver ? overHead : target.star.y);
+      if (interacts) {
+        this.#star.setVisible(false);
+        void this.#story.interact(target.id, this.#arrival.room, this);
+        return;
+      }
+    }
 
     const direction = this.#controls.direction();
     const { position } = this.#rember;
@@ -132,7 +163,7 @@ export class RoomScene extends Scene implements Stage {
       if (!isInside(this.#rember.position, this.#awaited.spot)) return;
       this.#awaited.reached();
       this.#awaited = undefined;
-    } else if (!playing) {
+    } else if (!this.#story.playing) {
       const door = doorAt(this.#rember.position, this.#room.points);
       if (door !== undefined) this.#leaveTo({ room: door.room, entrance: door.entrance });
     }
@@ -180,6 +211,31 @@ export class RoomScene extends Scene implements Stage {
       this.#entered = resolve;
       this.#leaveTo({ room, entrance });
     });
+  }
+
+  /** The person or object that Rember can interact with now, if there is one (RF52, RN113). */
+  #findTarget(): MarkedTarget | undefined {
+    const available = ({ id }: Target) => this.#story.canInteract(id, this.#arrival.room);
+    for (const { id, mark } of this.#objects) mark?.setVisible(available({ id } as Target));
+    if (this.#leaving || !this.#story.playerInControl) return undefined;
+
+    const people = [...this.#people]
+      .filter(([, person]) => person !== this.#rember)
+      .map(
+        ([
+          id,
+          {
+            area,
+            position: { x, y },
+          },
+        ]) => ({
+          id,
+          area,
+          star: { x: Math.round(x), y: Math.round(y) - STAR_ABOVE_PERSON },
+        }),
+      );
+    const { position, facing } = this.#rember;
+    return targetInReach(position, facing, [...people, ...this.#objects].filter(available));
   }
 
   #addPerson(id: string, position: Position): Person {
@@ -231,34 +287,25 @@ export class RoomScene extends Scene implements Stage {
     });
   }
 
-  /** Temporary: marks the special points until they have images (item 2.6). */
+  /** Places people and objects. The marks are temporary, until the art of item 2.6. */
   #showPoint(point: RoomPoint): void {
-    const centerX = point.x + point.width / 2;
-
     if (point.type === 'character') {
       this.#addPerson(point.contentId, point);
-      this.#showName(point.contentId, centerX, point.y - 42, 1);
     } else if (point.type === 'object') {
-      this.#showArea(point, DUST_BLUE);
-      this.#showName(point.contentId, centerX, point.y + point.height + 2, 0);
+      const star = { x: centerOf(point).x, y: point.y - STAR_ABOVE_OBJECT };
+      const object: MarkedTarget = { id: point.contentId, area: point, star };
+      if (point.contentId.startsWith('item_test_')) object.mark = this.#showArea(point, IVORY);
+      this.#objects.push(object);
     } else if (point.type === 'door') {
       this.#showArea(point, LED_RED);
     }
   }
 
-  #showArea({ x, y, width, height }: RoomPoint, color: string): void {
-    this.add
+  #showArea({ x, y, width, height }: RoomPoint, color: string): GameObjects.Rectangle {
+    return this.add
       .rectangle(x + width / 2, y + height / 2, width, height)
       .setStrokeStyle(1, colorNumber(color))
       .setDepth(0);
-  }
-
-  #showName(contentId: string, x: number, y: number, originY: number): void {
-    this.add
-      .bitmapText(Math.round(x), Math.round(y), FONT, this.#content.text(contentId))
-      .setTint(colorNumber(IVORY))
-      .setOrigin(0.5, originY)
-      .setDepth(IN_FRONT * 2);
   }
 }
 

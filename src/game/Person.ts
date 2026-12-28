@@ -1,13 +1,14 @@
 import type { Scene } from 'phaser';
 import { Figure } from './Figure';
 import { followPath } from './rooms/path';
-import type { Position, Solid } from './rooms/room';
+import type { Area, Position, Solid } from './rooms/room';
 import { personSolid } from './rooms/walking';
 
 /** Someone in the room, who can walk alone in a scene (RF50). */
 export class Person {
   readonly figure: Figure;
   #position: Position;
+  #facing: Position = { x: 0, y: 1 };
   #path: readonly Position[] = [];
   #arrived: (() => void) | undefined;
 
@@ -21,12 +22,24 @@ export class Person {
     return this.#position;
   }
 
+  /** Where the person looks. */
+  get facing(): Position {
+    return this.#facing;
+  }
+
+  /** The space on the floor, to interact with. */
+  get area(): Area {
+    const { x, y } = this.#position;
+    return { x: x - 7, y: y - 4, width: 14, height: 6 };
+  }
+
   get solid(): Solid {
     return personSolid(this.#position);
   }
 
   moveTo(position: Position, direction: Position): void {
     this.#position = position;
+    if (direction.x !== 0 || direction.y !== 0) this.#facing = direction;
     this.figure.standAt(position);
     this.figure.lookTo(direction);
   }

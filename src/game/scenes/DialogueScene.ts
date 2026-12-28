@@ -8,6 +8,7 @@ import { Conversation, hasSound, type Page } from '../dialogue/Conversation';
 import { boxArea } from '../dialogue/boxArea';
 import { splitPages } from '../dialogue/pages';
 import type { Area } from '../rooms/room';
+import { drawStar } from '../star';
 
 export interface DialogueSetup {
   lines: readonly Line[];
@@ -64,7 +65,7 @@ export class DialogueScene extends Scene {
       .setFillStyle(colorNumber(SILVER_GRAY));
     this.#portrait = this.add.image(portrait.x, portrait.y, '__DEFAULT').setOrigin(0);
 
-    this.#star = this.#drawStar(
+    this.#star = drawStar(this, SMOKE_BLACK).setPosition(
       this.#box.x + this.#box.width - 12,
       this.#box.y + this.#box.height - 12,
     );
@@ -152,16 +153,6 @@ export class DialogueScene extends Scene {
       .fillRect(x + 1, y + height - 2, width - 2, 1)
       .fillRect(x + 1, y + 1, 1, height - 2)
       .fillRect(x + width - 2, y + 1, 1, height - 2);
-  }
-
-  /** The four-pointed star, 9 pixels wide. */
-  #drawStar(x: number, y: number): GameObjects.Graphics {
-    return this.add
-      .graphics()
-      .fillStyle(colorNumber(SMOKE_BLACK))
-      .fillRect(x, y - 4, 1, 9)
-      .fillRect(x - 4, y, 9, 1)
-      .fillRect(x - 1, y - 1, 3, 3);
   }
 
   #playVoice(speaker: string): void {

@@ -36,7 +36,7 @@ export function createGame(parent: string, { content, roomFiles, start, scenes }
     scale: { mode: Scale.NONE, zoom: currentZoom() },
     scene: [
       new LoadingScene(),
-      new RoomScene(content, roomFiles, new Story(scenes), start),
+      new RoomScene(roomFiles, new Story(scenes), start),
       new DialogueScene(content),
     ],
   });

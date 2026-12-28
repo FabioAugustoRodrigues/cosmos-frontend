@@ -1,8 +1,18 @@
 # Temporary texts of the test room. They leave the game with it.
-scene_test_table: Uma mesa.
-
-# scenes/scene_test_blackout.yaml
 scene_test_blackout_1: Pronto. Outra vez.
 scene_test_blackout_2: Rember, pega a vela na cozinha pra mim?
-scene_test_blackout_3: Achei.
-scene_test_blackout_4: Acende aqui, perto de mim.
+scene_test_blackout_3: Acende aqui, perto de mim.
+
+scene_test_candle_1: Achei.
+
+scene_test_seiva_1: No escuro, minha mãe cantava pra gente não ter medo.
+scene_test_seiva_2: Seu nome saiu de uma dessas cantigas, sabia?
+scene_test_seiva_3: Sei. Só não sei o que quer dizer.
+
+scene_test_shelf_1: Esse cavalinho era da minha avó. E da avó dela. Ninguém sabe de onde veio.
+scene_test_shelf_2: Você sempre diz isso.
+scene_test_shelf_3: Porque é verdade.
+
+scene_test_window_1: A vila inteira apagou. De novo.
+
+scene_test_desk_1: Anotações sobre línguas mortas. Ninguém mais lê isso. Só eu.
