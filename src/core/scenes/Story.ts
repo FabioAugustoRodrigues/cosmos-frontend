@@ -143,6 +143,14 @@ async function perform(
       return stage.look(step.character, step.side);
     case 'pose':
       return stage.pose(step.character, step.pose);
+    case 'hint':
+      return stage.hint(step.text, step.action);
+    case 'camera':
+      return stage.moveCamera(step.character);
+    case 'leave':
+      return stage.leave(step.character);
+    case 'end':
+      return stage.end(step.text);
     case 'sound':
       return stage.playSound(step.sound);
     case 'show':

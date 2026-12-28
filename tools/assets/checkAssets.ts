@@ -20,6 +20,7 @@ export interface AssetsToCheck {
 const FORMATS = [
   /^assets\/fonts\/[a-z0-9_]+\.(png|xml|OFL\.txt)$/,
   /^assets\/sounds\/[a-z0-9_]+\.wav$/,
+  /^assets\/songs\/song_[a-z0-9_]+\.wav$/,
   /^assets\/(people|portraits|voices)\/([^/]+)\.(png|wav)$/,
 ];
 
@@ -29,13 +30,13 @@ export function checkAssets({ paths, people, fonts, texts }: AssetsToCheck): Pro
 
   for (const path of paths) {
     const [folder, ending] = [path.split('/')[1], path.split('.').at(-1)];
-    const expected = { people: 'png', portraits: 'png', voices: 'wav' }[folder ?? ''];
+    const expected = { people: 'png', portraits: 'png', songs: 'wav', voices: 'wav' }[folder ?? ''];
 
     if (!FORMATS.some((format) => format.test(path)) || (expected && expected !== ending)) {
       problems.push({
         path,
         message:
-          'Must be a font, a ".png" in assets/people or assets/portraits, or a ".wav" in assets/voices or assets/sounds.',
+          'Must be a font, a ".png" in assets/people or assets/portraits, or a ".wav" in assets/voices, assets/songs or assets/sounds.',
       });
     } else if (expected !== undefined) {
       const id =
@@ -49,10 +50,11 @@ export function checkAssets({ paths, people, fonts, texts }: AssetsToCheck): Pro
         const isKnown = Object.keys(ids).some(
           (known) => id === known || (folder === 'people' && id.startsWith(`${known}_`)),
         );
-        if (!id.startsWith('character_') || !isKnown) {
+        const type = folder === 'songs' ? 'song' : 'character';
+        if (!id.startsWith(`${type}_`) || !isKnown) {
           problems.push({
             path,
-            message: `The character "${id}" does not exist in content/${language} (RF51).`,
+            message: `The ${type} "${id}" does not exist in content/${language} (RF51).`,
           });
         }
       }

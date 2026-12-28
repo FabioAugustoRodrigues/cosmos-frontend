@@ -17,7 +17,7 @@ export class LoadingScene extends Scene {
         this.load.image(assetKey(folder, name), address);
       }
     }
-    for (const folder of ['sounds', 'voices'] as const) {
+    for (const folder of ['songs', 'sounds', 'voices'] as const) {
       for (const [name, address] of assetsIn(folder, '.wav')) {
         this.load.audio(assetKey(folder, name), address);
       }
@@ -25,6 +25,6 @@ export class LoadingScene extends Scene {
   }
 
   create(): void {
-    this.scene.start('room');
+    this.scene.launch('overlay').start('room');
   }
 }

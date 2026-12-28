@@ -8,5 +8,5 @@ createGame('game', {
   content: new JsonContentReader(texts),
   roomFiles,
   scenes,
-  start: { room: 'seiva_house', entrance: 'start' },
+  start: { room: 'seiva_house', entrance: 'desk' },
 });

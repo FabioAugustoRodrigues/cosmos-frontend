@@ -1,4 +1,4 @@
-import type { Line, Side } from '../scenes/script';
+import type { HintAction, Line, Side } from '../scenes/script';
 
 /**
  * Port: who shows a scene. The core says what happens, and each promise ends when it has happened,
@@ -17,6 +17,14 @@ export interface Stage {
   playSound(sound: string): void;
   /** Shows or hides layers of the room, such as light, or pieces of furniture. */
   show(names: readonly string[], visible: boolean): void;
+  /** Shows a tutorial when the player can do the action, until they do it (RF54). */
+  hint(text: string, action: HintAction): void;
+  /** Moves the camera to a character, and follows them from then on. */
+  moveCamera(character: string): Promise<void>;
+  /** Takes a character out of the room. */
+  leave(character: string): Promise<void>;
+  /** Ends the game with a text on a dark screen. */
+  end(text: string): Promise<void>;
   wait(milliseconds: number): Promise<void>;
   /** Gives the control to the player until Rember reaches a spot. */
   playerReaches(spot: string): Promise<void>;

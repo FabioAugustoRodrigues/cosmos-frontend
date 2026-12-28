@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { Conversation, hasSound, LETTER_TIME, LONG_PAUSE, SHORT_PAUSE } from './Conversation';
+import {
+  Conversation,
+  hasSound,
+  LETTER_TIME,
+  LONG_PAUSE,
+  SHORT_PAUSE,
+  SUNG_LETTER_TIME,
+} from './Conversation';
 
 function talk(...texts: string[]) {
   return new Conversation(texts.map((text) => ({ speaker: 'character_example', text })));
@@ -37,6 +44,14 @@ describe('conversation', () => {
     expect(conversation.shown).toHaveLength(1);
     conversation.update(1);
     expect(conversation.shown).toHaveLength(2);
+  });
+
+  it('RF51: a sung line appears more slowly', () => {
+    const song = new Conversation([{ speaker: 'character_example', text: 'uân', song: 'song_a' }]);
+
+    expect(song.update(LETTER_TIME)).toBe('u');
+    expect(song.update(SUNG_LETTER_TIME - 1)).toBe('');
+    expect(song.update(1)).toBe('â');
   });
 
   it('RN59: the first press completes the text and the second goes on', () => {

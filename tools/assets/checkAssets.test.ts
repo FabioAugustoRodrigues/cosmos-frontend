@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { checkAssets, type ImageSize } from './checkAssets.ts';
 
-const texts = { 'pt-BR': { character_seiva: 'Seiva', item_example: 'ave' } };
+const texts = { 'pt-BR': { character_seiva: 'Seiva', item_example: 'ave', song_a: 'ave' } };
 
 function problemsOf(
   paths: string[],
@@ -21,6 +21,7 @@ describe('asset checker', () => {
         'assets/people/character_seiva_candle.png',
         'assets/portraits/character_seiva.png',
         'assets/voices/character_seiva.wav',
+        'assets/songs/song_a.wav',
         'assets/sounds/power_off.wav',
         'assets/fonts/dialogue.png',
         'assets/fonts/dialogue.xml',
@@ -34,6 +35,7 @@ describe('asset checker', () => {
     'assets/portraits/character_seiva_candle.png',
     'assets/portraits/character_sevia.png',
     'assets/voices/item_example.wav',
+    'assets/songs/song_b.wav',
   ])('RF51: refuses %s, which belongs to no character', (path) => {
     expect(problemsOf([path])).toEqual([expect.stringContaining('does not exist')]);
   });
@@ -62,6 +64,7 @@ describe('asset checker', () => {
     expect(problemsOf([], { 'assets/fonts/a.xml': font.slice(0, -18) })).toEqual([
       expect.stringContaining('"a", used by "character_seiva"'),
       expect.stringContaining('"a", used by "item_example"'),
+      expect.stringContaining('"a", used by "song_a"'),
     ]);
   });
 });

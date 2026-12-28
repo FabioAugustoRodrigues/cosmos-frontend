@@ -243,4 +243,22 @@ describe('story', () => {
       'pose character_rember normal',
     ]);
   });
+
+  it('RF50, RF54: shows tutorials, moves the camera, takes someone out and ends', async () => {
+    const story = new Story([
+      scene('scene_a', [
+        { do: 'hint', text: 'ui_hint', action: 'walk' },
+        { do: 'camera', character: 'character_seiva' },
+        { do: 'leave', character: 'character_rember' },
+        { do: 'end', text: 'ui_end' },
+      ]),
+    ]);
+
+    expect(await enter(story, 'house')).toEqual([
+      'hint ui_hint walk',
+      'camera character_seiva',
+      'leave character_rember',
+      'end ui_end',
+    ]);
+  });
 });

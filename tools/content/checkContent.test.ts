@@ -46,6 +46,15 @@ describe('content checker', () => {
     expect(problemsOf('place_poeira_baixa: Poeira Baixa\ncharacter_unica: Única\n')).toEqual([]);
   });
 
+  it('RN56: the songs are only in the file that every language shares', () => {
+    const problemsWith = (source: string, shared: boolean) =>
+      checkContent([{ path: 'a.yaml', source, shared }]).problems;
+
+    expect(problemsWith('song_a: Uân mun\n', true)).toEqual([]);
+    expect(problemsWith('song_a: Uân mun\n', false)).toHaveLength(1);
+    expect(problemsWith('ui_title: COSMOS\n', true)).toHaveLength(1);
+  });
+
   it('RN51: refuses a repeated ID, in the same file or in another', () => {
     const problems = problemsOf('ui_title: A\nui_title: B\n', 'ui_title: C\n');
 

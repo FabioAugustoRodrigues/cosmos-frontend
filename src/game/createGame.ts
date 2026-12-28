@@ -6,6 +6,7 @@ import { SMOKE_BLACK } from './colors';
 import type { RoomFiles } from './rooms/room';
 import { DialogueScene } from './scenes/DialogueScene';
 import { LoadingScene } from './scenes/LoadingScene';
+import { OverlayScene } from './scenes/OverlayScene';
 import { type Arrival, RoomScene } from './scenes/RoomScene';
 import { canvasZoom, SCREEN_HEIGHT, SCREEN_WIDTH } from './screen';
 
@@ -38,6 +39,7 @@ export function createGame(parent: string, { content, roomFiles, start, scenes }
       new LoadingScene(),
       new RoomScene(roomFiles, new Story(scenes), start),
       new DialogueScene(content),
+      new OverlayScene(content),
     ],
   });
 

@@ -24,7 +24,12 @@ const rooms = {
   ship: room(['floor'], { type: 'entrance', name: 'start', ...area }),
 };
 const texts = {
-  'pt-BR': { character_seiva: 'Seiva', character_rember: 'Rember', scene_a_1: 'Achei.' },
+  'pt-BR': {
+    character_seiva: 'Seiva',
+    character_rember: 'Rember',
+    scene_a_1: 'Achei.',
+    song_a: 'Uân',
+  },
 };
 
 const people = new Set(['character_rember', 'character_rember_candle', 'character_seiva']);
@@ -57,6 +62,10 @@ describe('scene checker', () => {
       '{ pose: character_rember, as: candle }',
       '{ pose: character_rember, as: normal }',
       '{ sound: click }',
+      '{ sing: song_a, by: character_seiva }',
+      '{ hint: scene_a_1, for: walk }',
+      '{ camera: character_seiva }',
+      '{ leave: character_rember }',
       '{ hide: [floor, light] }',
       '{ show: [light, candle] }',
       '{ wait: 500 }',
@@ -79,6 +88,10 @@ describe('scene checker', () => {
             { do: 'pose', character: 'character_rember', pose: 'candle' },
             { do: 'pose', character: 'character_rember' },
             { do: 'sound', sound: 'click' },
+            { do: 'say', line: { speaker: 'character_seiva', text: 'song_a', sung: true } },
+            { do: 'hint', text: 'scene_a_1', action: 'walk' },
+            { do: 'camera', character: 'character_seiva' },
+            { do: 'leave', character: 'character_rember' },
             { do: 'hide', names: ['floor', 'light'] },
             { do: 'show', names: ['light', 'candle'] },
             { do: 'wait', milliseconds: 500 },
@@ -102,6 +115,11 @@ describe('scene checker', () => {
     ['{ pose: character_seiva, as: candle }', 'no assets/people/character_seiva_candle.png'],
     ['{ pose: character_unica, as: normal }', 'no character "character_unica"'],
     ['{ look: character_rember, to: kitchen }', '"to" must be one of these'],
+    ['{ sing: scene_a_1, by: character_seiva }', 'uses "sing"'],
+    ['{ say: song_a, by: character_seiva }', 'uses "sing"'],
+    ['{ hint: scene_a_1, for: dance }', '"for" must be one of these'],
+    ['{ camera: character_unica }', 'no character "character_unica"'],
+    ['{ end: ui_end }', '"ui_end" does not exist'],
     ['{ sound: boom }', 'no assets/sounds/boom.wav'],
     ['{ hide: roof }', 'no tile layer or piece of furniture "roof"'],
     ['{ hide: 3 }', 'one name or a list'],

@@ -1,0 +1,4 @@
+room: seiva_house
+with: object_window
+steps:
+  - { say: scene_prologue_1_window_1, by: character_rember }

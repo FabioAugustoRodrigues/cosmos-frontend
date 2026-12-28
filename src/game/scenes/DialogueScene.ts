@@ -1,4 +1,4 @@
-import { type GameObjects, Scene } from 'phaser';
+import { type GameObjects, Scene, type Sound } from 'phaser';
 import type { ContentReader } from '../../core/ports/ContentReader';
 import type { Line } from '../../core/scenes/script';
 import { assetKey, FONT } from '../assets';
@@ -24,6 +24,8 @@ const PADDING = 10;
 const STAR_SPACE = 16;
 const MOST_LINES = 3;
 const BLINK_TIME = 450;
+/** The letters of a song go up and down, in pixels. */
+const SONG_WAVE = 1.5;
 
 /** The dialogue box, over the room or any other scene (RF51, RF91, RF93, RF95). */
 export class DialogueScene extends Scene {
@@ -34,12 +36,13 @@ export class DialogueScene extends Scene {
   #conversation!: Conversation;
   #controls!: Controls;
   #page: Page | undefined;
-  #text!: GameObjects.BitmapText;
+  #text!: GameObjects.DynamicBitmapText;
   #name!: GameObjects.BitmapText;
   #nameFrame!: GameObjects.Graphics;
   #portrait!: GameObjects.Image;
   #portraitFrame!: GameObjects.Rectangle;
   #star!: GameObjects.Graphics;
+  #song: Sound.BaseSound | undefined;
 
   constructor(content: ContentReader) {
     super('dialogue');
@@ -54,7 +57,16 @@ export class DialogueScene extends Scene {
 
   create(): void {
     this.#showFrame();
-    this.#text = this.add.bitmapText(0, 0, FONT).setTint(colorNumber(SMOKE_BLACK));
+    this.#text = this.add
+      .dynamicBitmapText(0, 0, FONT)
+      .setTint(colorNumber(SMOKE_BLACK))
+      .setDisplayCallback((letter) => {
+        if (this.#page?.song !== undefined) {
+          const wave = Math.sin(this.time.now / 260 + letter.index * 0.6) * SONG_WAVE;
+          letter.y += Math.round(wave);
+        }
+        return letter;
+      });
     this.#nameFrame = this.add.graphics();
     this.#name = this.add.bitmapText(0, 0, FONT).setTint(colorNumber(IVORY));
 
@@ -71,11 +83,11 @@ export class DialogueScene extends Scene {
     );
     this.#controls = new Controls(this);
     this.#conversation = new Conversation(
-      this.#setup.lines.flatMap(({ speaker, text }) =>
+      this.#setup.lines.flatMap(({ speaker, text, sung }) =>
         splitPages(this.#content.text(text), (part) => this.#measure(part), {
           width: this.#textArea(speaker).width,
           lines: Math.min(MOST_LINES, Math.floor((this.#box.height - PADDING) / this.#lineHeight)),
-        }).map((page) => ({ speaker, text: page })),
+        }).map((page) => ({ speaker, text: page, ...(sung ? { song: text } : {}) })),
       ),
     );
   }
@@ -85,6 +97,7 @@ export class DialogueScene extends Scene {
 
     const { page } = this.#conversation;
     if (page === undefined) {
+      this.#song?.stop();
       this.scene.stop();
       this.#setup.onEnd();
       return;
@@ -92,13 +105,15 @@ export class DialogueScene extends Scene {
     if (page !== this.#page) this.#showPage(page);
 
     const letters = this.#conversation.update(milliseconds);
-    if ([...letters].some(hasSound)) this.#playVoice(page.speaker);
+    if (page.song === undefined && [...letters].some(hasSound)) this.#playVoice(page.speaker);
 
     this.#text.setText(this.#conversation.shown);
     this.#star.setVisible(this.#conversation.complete && time % (BLINK_TIME * 2) < BLINK_TIME);
   }
 
   #showPage(page: Page): void {
+    // A song too long for the box goes on in the next page.
+    if (page.song !== this.#page?.song) this.#playSong(page.song);
     this.#page = page;
 
     const portrait = assetKey('portraits', page.speaker);
@@ -153,6 +168,19 @@ export class DialogueScene extends Scene {
       .fillRect(x + 1, y + height - 2, width - 2, 1)
       .fillRect(x + 1, y + 1, 1, height - 2)
       .fillRect(x + width - 2, y + 1, 1, height - 2);
+  }
+
+  /** Without its sound, a song is silent. */
+  #playSong(song: string | undefined): void {
+    this.#song?.stop();
+    this.#song = undefined;
+    if (song === undefined || this.sound.locked) return;
+
+    const key = assetKey('songs', song);
+    if (!this.cache.audio.exists(key)) return;
+    this.#song = this.sound.add(key);
+    this.#song.once('stop', () => this.sound.removeByKey(key));
+    this.#song.play();
   }
 
   #playVoice(speaker: string): void {

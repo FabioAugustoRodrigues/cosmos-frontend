@@ -4,11 +4,17 @@ export interface Line {
   speaker: string;
   /** ID of the text. */
   text: string;
+  /** Sung, and not spoken. */
+  sung?: boolean;
 }
 
 /** Where a character looks, as drawn. */
 export const SIDES = ['down', 'up', 'left', 'right'] as const;
 export type Side = (typeof SIDES)[number];
+
+/** What the player learns to do in a tutorial (RF54). */
+export const HINT_ACTIONS = ['continue', 'walk', 'interact'] as const;
+export type HintAction = (typeof HINT_ACTIONS)[number];
 
 /** When something happens. The IDs are of scenes already seen and of facts remembered (RF53). */
 export interface Condition {
@@ -27,6 +33,10 @@ export type Step = Condition &
     /** Without a pose, the character returns to normal. */
     | { do: 'pose'; character: string; pose?: string }
     | { do: 'sound'; sound: string }
+    /** Does not wait for the player. */
+    | { do: 'hint'; text: string; action: HintAction }
+    | { do: 'camera' | 'leave'; character: string }
+    | { do: 'end'; text: string }
     /** The names of layers or of pieces of furniture. */
     | { do: 'show' | 'hide'; names: readonly string[] }
     | { do: 'wait'; milliseconds: number }

@@ -5,6 +5,8 @@ export interface ContentFile {
   /** Shown in the problems, such as content/pt-BR/ui.yaml. */
   path: string;
   source: string;
+  /** Whether every language uses the same texts. */
+  shared?: boolean;
 }
 
 export interface Problem {
@@ -28,6 +30,7 @@ const TYPES = [
   'place',
   'revelation',
   'scene',
+  'song',
   'statistic',
   'symbol',
   'ui',
@@ -41,7 +44,7 @@ export function checkContent(files: readonly ContentFile[]): CheckedContent {
   const firstUse = new Map<string, string>();
   const problems: Problem[] = [];
 
-  for (const { path, source } of files) {
+  for (const { path, source, shared = false } of files) {
     const lines = new LineCounter();
     const document = parseDocument(source, { lineCounter: lines, uniqueKeys: false });
     const report = (offset: number, message: string) => {
@@ -70,6 +73,11 @@ export function checkContent(files: readonly ContentFile[]): CheckedContent {
           `The ID "${id}" is not valid. Use lowercase letters without accents, numbers and "_", ` +
             `starting with one of these types: ${TYPES.join(', ')} (RN51).`,
         );
+        continue;
+      }
+
+      if (id.startsWith('song_') !== shared) {
+        report(offset, `"${id}": songs, and only songs, are in content/songs.yaml (RN56).`);
         continue;
       }
 

@@ -1,6 +1,7 @@
 import { isMap, isSeq, LineCounter, type Node, parseDocument } from 'yaml';
 import {
   type Condition,
+  HINT_ACTIONS,
   type SceneScript,
   SIDES,
   type Step,
@@ -31,10 +32,15 @@ type Fields = Record<string, unknown>;
 /** The fields each kind of step has, besides the conditions. The first one names the step. */
 const STEPS: Record<string, readonly string[]> = {
   say: ['say', 'by'],
+  sing: ['sing', 'by'],
   walk: ['walk', 'to'],
   look: ['look', 'to'],
   pose: ['pose', 'as'],
   sound: ['sound'],
+  hint: ['hint', 'for'],
+  camera: ['camera'],
+  leave: ['leave'],
+  end: ['end'],
   show: ['show'],
   hide: ['hide'],
   wait: ['wait'],
@@ -45,7 +51,7 @@ const STEPS: Record<string, readonly string[]> = {
 const CONDITIONS = ['if', 'unless'];
 
 /** An interaction can happen while a scene waits, so it cannot wait or change rooms too. */
-const NOT_IN_INTERACTIONS = ['until', 'go'];
+const NOT_IN_INTERACTIONS = ['until', 'go', 'end'];
 
 /** Rember is in every room, without a point on the map. */
 const REMBER = 'character_rember';
@@ -249,12 +255,15 @@ function readStep(fields: Fields, context: StepContext): Step | undefined {
   };
 
   switch (kind) {
-    case 'say': {
+    case 'say':
+    case 'sing': {
       const speaker = String(fields.by);
       if (!speaker.startsWith('character_')) report(`"${speaker}" is not a character.`);
       needsText(speaker);
       needsText(name);
-      return { do: 'say', line: { speaker, text: name } };
+      const sung = kind === 'sing';
+      if (name.startsWith('song_') !== sung) report('A song, and only a song, uses "sing" (RN56).');
+      return { do: 'say', line: { speaker, text: name, ...(sung ? { sung } : {}) } };
     }
     case 'walk':
       if (name !== REMBER) needsPoint('character', name);
@@ -273,6 +282,19 @@ function readStep(fields: Fields, context: StepContext): Step | undefined {
       if (!people.has(`${name}_${pose}`)) report(`There is no assets/people/${name}_${pose}.png.`);
       return { do: 'pose', character: name, pose };
     }
+    case 'hint': {
+      needsText(name);
+      const action = HINT_ACTIONS.find((a) => a === fields.for);
+      if (action === undefined) report(`"for" must be one of these: ${HINT_ACTIONS.join(', ')}.`);
+      return { do: 'hint', text: name, action: action ?? 'continue' };
+    }
+    case 'camera':
+    case 'leave':
+      if (name !== REMBER) needsPoint('character', name);
+      return { do: kind, character: name };
+    case 'end':
+      needsText(name);
+      return { do: 'end', text: name };
     case 'sound':
       if (!sounds.has(name)) report(`There is no assets/sounds/${name}.wav.`);
       return { do: 'sound', sound: name };

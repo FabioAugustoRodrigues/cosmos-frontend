@@ -10,12 +10,16 @@ ui_title: COSMOS
 ```
 
 - Each line links an **ID** to a **text**. The IDs are in English and the texts in Portuguese.
-- An ID has lowercase letters without accents, numbers and `_`, and starts with its type: `character`, `excerpt`, `item`, `place`, `revelation`, `scene`, `statistic`, `symbol` or `ui`.
+- An ID has lowercase letters without accents, numbers and `_`, and starts with its type: `character`, `excerpt`, `item`, `place`, `revelation`, `scene`, `song`, `statistic`, `symbol` or `ui`.
 - An ID is unique in the whole language, not only in its file.
 - Files can be separated as needed, also in subfolders. They end in `.yaml`.
 - Use quotes when the text has `: ` or ` #`, starts with a symbol, or is only a number.
 
 The scripts of the scenes are in another folder ([scenes.md](scenes.md)).
+
+## Songs
+
+The songs are in `content/songs.yaml`, outside the languages, because they are the same in all of them (RN56). Their IDs start with `song_`, and only the step `sing` uses them ([scenes.md](scenes.md#steps)). The sound of each one is `assets/songs/<song ID>.wav`. Without it, the song is silent. The current ones are temporary (P-23).
 
 ## Characters
 

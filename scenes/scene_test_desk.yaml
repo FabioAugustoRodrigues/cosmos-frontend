@@ -1,5 +1,0 @@
-# Temporary: tests the interactions, until item 2.7.
-room: seiva_house
-with: object_test_desk
-steps:
-  - { say: scene_test_desk_1, by: character_rember }

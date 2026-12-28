@@ -49,7 +49,7 @@ They are in the object layer `points`. Each one has a **Class** and a **Name**, 
 | Class       | Shape     | Name                                                                     | Example             |
 | ----------- | --------- | ------------------------------------------------------------------------ | ------------------- |
 | `character` | Point     | ID of the character in the content                                       | `character_seiva`   |
-| `object`    | Rectangle | What Rember can examine or pick up, starting with `item` or `object`     | `object_test_desk`  |
+| `object`    | Rectangle | What Rember can examine or pick up, starting with `item` or `object`     | `object_desk`       |
 | `door`      | Rectangle | Room and entrance it leads to, separated by `/`                          | `seiva_house/start` |
 | `entrance`  | Point     | Where Rember appears when arriving. Unique in the room                   | `start`             |
 | `spot`      | Rectangle | A place that the scenes use ([scenes.md](scenes.md)). Unique in the room | `kitchen`           |
@@ -58,7 +58,7 @@ What happens with each character and object is in a script ([scenes.md](scenes.m
 
 To create one, choose the `points` layer and press `I` (point) or `R` (rectangle).
 
-Rember goes through a door when the middle of the feet enters its rectangle, so keep every entrance outside the doors. The door of Seiva's house leads to `test_room_2`, a small empty room that only exists to test doors.
+Rember goes through a door when the middle of the feet enters its rectangle, so keep every entrance outside the doors.
 
 ## Make a new room
 

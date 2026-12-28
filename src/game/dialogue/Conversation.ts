@@ -2,10 +2,13 @@
 export interface Page {
   speaker: string;
   text: string;
+  /** ID of the song, when the line is sung. */
+  song?: string;
 }
 
 /** Milliseconds between two letters, and the extra time after punctuation. */
 export const LETTER_TIME = 32;
+export const SUNG_LETTER_TIME = 140;
 export const SHORT_PAUSE = 130;
 export const LONG_PAUSE = 260;
 
@@ -43,9 +46,13 @@ export class Conversation {
 
     while (this.#wait <= 0 && this.#letters < text.length) {
       this.#letters++;
-      this.#wait += LETTER_TIME + pauseAfter(text, this.#letters - 1);
+      this.#wait += this.#letterTime + pauseAfter(text, this.#letters - 1);
     }
     return text.slice(from, this.#letters);
+  }
+
+  get #letterTime(): number {
+    return this.page?.song === undefined ? LETTER_TIME : SUNG_LETTER_TIME;
   }
 
   /** The player pressed the key: completes the page, or goes to the next one (RN59). */

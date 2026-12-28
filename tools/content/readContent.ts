@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import {
   type CheckedContent,
@@ -8,6 +8,8 @@ import {
 } from './checkContent.ts';
 
 export const CONTENT_FOLDER = 'content';
+/** The same in every language (RN56). */
+const SONGS_FILE = 'songs.yaml';
 
 /** The languages that have a folder in content/. */
 export function languages(root: string): string[] {
@@ -20,7 +22,16 @@ export function languages(root: string): string[] {
 /** Reads and checks every file of a language, including the ones in subfolders. */
 export function readContent(root: string, language: string): CheckedContent {
   const folder = join(root, CONTENT_FOLDER, language);
-  const files: ContentFile[] = [];
+  const songs = join(root, CONTENT_FOLDER, SONGS_FILE);
+  const files: ContentFile[] = existsSync(songs)
+    ? [
+        {
+          path: `${CONTENT_FOLDER}/${SONGS_FILE}`,
+          source: readFileSync(songs, 'utf8'),
+          shared: true,
+        },
+      ]
+    : [];
   const wrongFiles: Problem[] = [];
 
   const entries = readdirSync(folder, { withFileTypes: true, recursive: true })

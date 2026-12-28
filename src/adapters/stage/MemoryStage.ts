@@ -1,5 +1,5 @@
 import type { Stage } from '../../core/ports/Stage';
-import type { Line, Side } from '../../core/scenes/script';
+import type { HintAction, Line, Side } from '../../core/scenes/script';
 
 /** Shows nothing and keeps a list of what happened, for tests. */
 export class MemoryStage implements Stage {
@@ -27,6 +27,22 @@ export class MemoryStage implements Stage {
 
   show(names: readonly string[], visible: boolean): void {
     void this.#add(visible ? 'show' : 'hide', ...names);
+  }
+
+  hint(text: string, action: HintAction): void {
+    void this.#add('hint', text, action);
+  }
+
+  async moveCamera(character: string): Promise<void> {
+    await this.#add('camera', character);
+  }
+
+  async leave(character: string): Promise<void> {
+    await this.#add('leave', character);
+  }
+
+  async end(text: string): Promise<void> {
+    await this.#add('end', text);
   }
 
   async wait(milliseconds: number): Promise<void> {

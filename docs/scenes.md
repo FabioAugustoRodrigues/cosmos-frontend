@@ -20,19 +20,24 @@ The scene starts when Rember is in `room`, and happens only once in each game (R
 
 ## Steps
 
-| Step                                   | What happens                                                                                       |
-| -------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `say: <text ID>`, `by: <character ID>` | A line in the dialogue box. Lines in a row are one conversation                                    |
-| `walk: <character ID>`, `to: <spot>`   | The person walks to the middle of the spot, around the furniture                                   |
-| `look: <character ID>`, `to: <side>`   | The person turns `up`, `down`, `left` or `right`, such as to face who speaks after a walk          |
-| `pose: <character ID>`, `as: <pose>`   | Changes the drawing to `assets/people/<character ID>_<pose>.png`. `as: normal` changes it back     |
-| `sound: <name>`                        | Plays `assets/sounds/<name>.wav`, without waiting for it to end                                    |
-| `show: <name>` or `hide: <name>`       | Shows or hides tile layers, such as light, or pieces of furniture, by name. Also accepts a list    |
-| `wait: <milliseconds>`                 | Nothing happens for this time                                                                      |
-| `until: <spot>`                        | The player controls Rember until he reaches the spot. In the other steps, he does not walk (RN112) |
-| `until: <fact or scene ID>`            | The player controls Rember until an interaction makes it happen, such as `fact_example_candle`     |
-| `go: <room>/<entrance>`                | Rember goes to another room, and the scene continues there                                         |
-| `remember: <fact>`                     | Keeps that something happened. The name starts with `fact_`                                        |
+| Step                                    | What happens                                                                                                                                                               |
+| --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `say: <text ID>`, `by: <character ID>`  | A line in the dialogue box. Lines in a row are one conversation                                                                                                            |
+| `sing: <song ID>`, `by: <character ID>` | A line that is sung: slower, with letters that move, and with `assets/songs/<song ID>.wav`                                                                                 |
+| `walk: <character ID>`, `to: <spot>`    | The person walks to the middle of the spot, around the furniture                                                                                                           |
+| `look: <character ID>`, `to: <side>`    | The person turns `up`, `down`, `left` or `right`, such as to face who speaks after a walk                                                                                  |
+| `pose: <character ID>`, `as: <pose>`    | Changes the drawing to `assets/people/<character ID>_<pose>.png`. `as: normal` changes it back                                                                             |
+| `sound: <name>`                         | Plays `assets/sounds/<name>.wav`, without waiting for it to end                                                                                                            |
+| `show: <name>` or `hide: <name>`        | Shows or hides tile layers, such as light, or pieces of furniture, by name. Also accepts a list                                                                            |
+| `hint: <text ID>`, `for: <action>`      | A tutorial (RF54). It appears when the player can do the action, `continue`, `walk` or `interact`, and disappears for good when they do it. The scene does not wait for it |
+| `camera: <character ID>`                | The camera goes to this person and follows them from then on                                                                                                               |
+| `leave: <character ID>`                 | The person disappears from the room                                                                                                                                        |
+| `end: <text ID>`                        | The screen gets dark and shows the text, and nothing else happens. Temporary, until the ship exists (item 3.1)                                                             |
+| `wait: <milliseconds>`                  | Nothing happens for this time                                                                                                                                              |
+| `until: <spot>`                         | The player controls Rember until he reaches the spot. In the other steps, he does not walk (RN112)                                                                         |
+| `until: <fact or scene ID>`             | The player controls Rember until an interaction makes it happen, such as `fact_example_candle`                                                                             |
+| `go: <room>/<entrance>`                 | Rember goes to another room, and the scene continues there                                                                                                                 |
+| `remember: <fact>`                      | Keeps that something happened. The name starts with `fact_`                                                                                                                |
 
 A spot is a rectangle marked in Tiled ([maps.md](maps.md#special-points)). Layers and furniture return to how they are in Tiled, and poses to normal, when Rember leaves the room.
 
@@ -53,7 +58,7 @@ steps:
 - It can happen many times (RN114). To say something else later, write another script for the same person, with conditions. The first one that can happen, in the order of the file names, is used.
 - When no script can happen, the star does not appear.
 - **Mandatory or optional** (RN54): an interaction is mandatory when a scene waits for it with `until`. The other ones are free while the scene waits.
-- It cannot have `until` or `go`, because it can happen in the middle of a scene that is waiting.
+- It cannot have `until`, `go` or `end`, because it can happen in the middle of a scene that is waiting.
 
 Rember must be close and looking at the target (RN113). The distance is in `src/game/rooms/reach.ts`.
 

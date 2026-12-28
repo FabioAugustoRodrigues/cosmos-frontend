@@ -1,11 +1,12 @@
 import { Cameras, type GameObjects, Scene, Tilemaps } from 'phaser';
 import type { Stage } from '../../core/ports/Stage';
-import type { Line, Side } from '../../core/scenes/script';
+import type { HintAction, Line, Side } from '../../core/scenes/script';
 import type { Story } from '../../core/scenes/Story';
 import { assetKey } from '../assets';
 import { colorNumber, IVORY, SMOKE_BLACK } from '../colors';
 import { Controls } from '../Controls';
 import { addFilters } from '../filters';
+import { Hints } from '../hints';
 import { Person } from '../Person';
 import { findPath } from '../rooms/path';
 import { type Target, targetInReach } from '../rooms/reach';
@@ -22,8 +23,11 @@ import {
   type RoomPoint,
 } from '../rooms/room';
 import { stride, walk, WALK_SPEED } from '../rooms/walking';
+import { SCREEN_HEIGHT } from '../screen';
 import { drawStar } from '../star';
+import { boxArea } from '../dialogue/boxArea';
 import type { DialogueSetup } from './DialogueScene';
+import type { OverlayScene } from './OverlayScene';
 
 /** The place where Rember appears. */
 export interface Arrival {
@@ -36,6 +40,13 @@ const BEHIND = -1000;
 const IN_FRONT = 100_000;
 
 const FADE_TIME = 250;
+const END_FADE_TIME = 2000;
+const CAMERA_TIME = 1200;
+/** The camera shows a little more of what is above the feet. */
+const CAMERA_ABOVE = 20;
+
+/** How far the player walks to learn it, in pixels. */
+const LEARNED_TO_WALK = 40;
 /** After a pause, such as another browser tab, Rember does not jump ahead. */
 const LONGEST_FRAME = 0.05;
 
@@ -69,6 +80,12 @@ export class RoomScene extends Scene implements Stage {
   #rember!: Person;
   /** Shows what Rember can interact with (RN113). */
   #star!: GameObjects.Graphics;
+  /** Who the camera follows. */
+  #followed!: Person;
+  readonly #hints = new Hints();
+  /** Where the dialogue box is, while there is one. */
+  #box: Area | undefined;
+  #walked = 0;
   #leaving = false;
   /** The spot a scene is waiting for the player to reach. */
   #awaited: { spot: Area; reached: () => void } | undefined;
@@ -125,10 +142,8 @@ export class RoomScene extends Scene implements Stage {
     this.#rember = this.#addPerson(REMBER, this.#findEntrance());
 
     const { x, y, width, height } = cameraArea(this.#room);
-    this.cameras.main
-      .setBounds(x, y, width, height)
-      .startFollow(this.#rember.figure, true, 1, 1, 0, 20)
-      .fadeIn(FADE_TIME, ...rgb(SMOKE_BLACK));
+    this.cameras.main.setBounds(x, y, width, height).fadeIn(FADE_TIME, ...rgb(SMOKE_BLACK));
+    this.#follow(this.#rember);
 
     addFilters(this, IN_FRONT * 3);
 
@@ -145,6 +160,7 @@ export class RoomScene extends Scene implements Stage {
     const interacts = this.#controls.interacts();
     const target = this.#findTarget();
     this.#star.setVisible(target !== undefined);
+    this.#showHint(target !== undefined);
     if (this.#leaving || !this.#story.playerInControl) return;
 
     if (target !== undefined) {
@@ -155,6 +171,7 @@ export class RoomScene extends Scene implements Stage {
       this.#star.setPosition(target.star.x, isOver ? overHead : target.star.y);
       if (interacts) {
         this.#star.setVisible(false);
+        this.#hints.done('interact');
         void this.#story.interact(target.id, this.#arrival.room, this);
         return;
       }
@@ -163,7 +180,10 @@ export class RoomScene extends Scene implements Stage {
     const direction = this.#controls.direction();
     const { position } = this.#rember;
     const solids = this.#solidsFor(this.#rember);
-    this.#rember.moveTo(walk(position, stride(direction, seconds), solids), direction);
+    const next = walk(position, stride(direction, seconds), solids);
+    this.#rember.moveTo(next, direction);
+    this.#walked += Math.hypot(next.x - position.x, next.y - position.y);
+    if (this.#walked > LEARNED_TO_WALK) this.#hints.done('walk');
 
     if (this.#awaited !== undefined) {
       if (!isInside(this.#rember.position, this.#awaited.spot)) return;
@@ -176,9 +196,15 @@ export class RoomScene extends Scene implements Stage {
   }
 
   say(lines: readonly Line[]): Promise<void> {
-    return new Promise((onEnd) => {
-      const personY = this.#rember.position.y - this.cameras.main.worldView.y;
+    return new Promise((resolve) => {
+      const personY = this.#followed.position.y - this.cameras.main.worldView.y;
+      const onEnd = () => {
+        this.#box = undefined;
+        this.#hints.done('continue');
+        resolve();
+      };
       const setup: DialogueSetup = { lines, personY, onEnd };
+      this.#box = boxArea(personY);
       this.scene.launch('dialogue', setup);
     });
   }
@@ -211,6 +237,50 @@ export class RoomScene extends Scene implements Stage {
     }
   }
 
+  hint(text: string, action: HintAction): void {
+    this.#hints.add(text, action);
+  }
+
+  moveCamera(character: string): Promise<void> {
+    const person = this.#findPerson(character);
+    const { x, y } = person.figure;
+
+    return new Promise((resolve) => {
+      this.cameras.main
+        .stopFollow()
+        .once(Cameras.Scene2D.Events.PAN_COMPLETE, () => {
+          this.#follow(person);
+          resolve();
+        })
+        .pan(x, y - CAMERA_ABOVE, CAMERA_TIME, 'Sine.easeInOut');
+    });
+  }
+
+  leave(character: string): Promise<void> {
+    const { figure } = this.#findPerson(character);
+
+    return new Promise((resolve) => {
+      this.tweens.add({
+        targets: figure,
+        alpha: 0,
+        duration: FADE_TIME,
+        onComplete: () => {
+          this.#people.delete(character);
+          resolve();
+        },
+      });
+    });
+  }
+
+  /** The promise never ends, so that nothing else happens. */
+  end(text: string): Promise<void> {
+    this.#leaving = true;
+    this.cameras.main
+      .fadeOut(END_FADE_TIME, ...rgb(SMOKE_BLACK))
+      .once(Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => this.#overlay.showEnd(text));
+    return new Promise(() => undefined);
+  }
+
   wait(milliseconds: number): Promise<void> {
     return new Promise((resolve) => this.time.delayedCall(milliseconds, resolve));
   }
@@ -226,6 +296,26 @@ export class RoomScene extends Scene implements Stage {
       this.#entered = resolve;
       this.#leaveTo({ room, entrance });
     });
+  }
+
+  get #overlay(): OverlayScene {
+    return this.scene.get<OverlayScene>('overlay');
+  }
+
+  #follow(person: Person): void {
+    this.#followed = person;
+    this.cameras.main.startFollow(person.figure, true, 1, 1, 0, CAMERA_ABOVE);
+  }
+
+  /** At the bottom, or above the dialogue box when it is there. */
+  #showHint(canInteract: boolean): void {
+    const hint = this.#hints.current({
+      continue: this.#box !== undefined,
+      walk: !this.#leaving && this.#story.playerInControl,
+      interact: canInteract,
+    });
+    const isBelow = this.#box !== undefined && this.#box.y > SCREEN_HEIGHT / 2;
+    this.#overlay.showHint(hint, isBelow ? this.#box?.y : undefined);
   }
 
   /** The person or object that Rember can interact with now, if there is one (RF52, RN113). */
