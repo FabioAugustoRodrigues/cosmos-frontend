@@ -7,5 +7,5 @@ createGame('game', {
   content: new JsonContentReader(texts),
   roomFiles,
   // Temporary: Seiva's house takes its place in item 2.6.
-  firstRoom: 'test_room',
+  start: { room: 'test_room', entrance: 'start' },
 });

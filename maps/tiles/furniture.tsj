@@ -1,0 +1,471 @@
+{
+ "columns": 0,
+ "grid": {
+  "height": 1,
+  "orientation": "orthogonal",
+  "width": 1
+ },
+ "margin": 0,
+ "name": "furniture",
+ "spacing": 0,
+ "tilecount": 14,
+ "tiledversion": "1.12.2",
+ "tileheight": 283,
+ "tilewidth": 92,
+ "tiles": [
+  {
+   "id": 0,
+   "image": "furniture/bed.png",
+   "imagewidth": 67,
+   "imageheight": 93,
+   "objectgroup": {
+    "draworder": "index",
+    "name": "",
+    "objects": [
+     {
+      "height": 79,
+      "width": 66,
+      "x": 0,
+      "y": 10,
+      "id": 1,
+      "name": "",
+      "rotation": 0,
+      "type": "",
+      "visible": true
+     }
+    ],
+    "opacity": 1,
+    "type": "objectgroup",
+    "visible": true,
+    "x": 0,
+    "y": 0
+   }
+  },
+  {
+   "id": 1,
+   "image": "furniture/blankets.png",
+   "imagewidth": 40,
+   "imageheight": 24,
+   "objectgroup": {
+    "draworder": "index",
+    "name": "",
+    "objects": [
+     {
+      "height": 10,
+      "width": 40,
+      "x": 0,
+      "y": 14,
+      "id": 1,
+      "name": "",
+      "rotation": 0,
+      "type": "",
+      "visible": true
+     }
+    ],
+    "opacity": 1,
+    "type": "objectgroup",
+    "visible": true,
+    "x": 0,
+    "y": 0
+   }
+  },
+  {
+   "id": 2,
+   "image": "furniture/candle_table.png",
+   "imagewidth": 34,
+   "imageheight": 36,
+   "objectgroup": {
+    "draworder": "index",
+    "name": "",
+    "objects": [
+     {
+      "height": 16,
+      "width": 32,
+      "x": 1,
+      "y": 17,
+      "id": 1,
+      "name": "",
+      "rotation": 0,
+      "type": "",
+      "visible": true
+     }
+    ],
+    "opacity": 1,
+    "type": "objectgroup",
+    "visible": true,
+    "x": 0,
+    "y": 0
+   }
+  },
+  {
+   "id": 3,
+   "image": "furniture/chest.png",
+   "imagewidth": 51,
+   "imageheight": 36,
+   "objectgroup": {
+    "draworder": "index",
+    "name": "",
+    "objects": [
+     {
+      "height": 18,
+      "width": 50,
+      "x": 0,
+      "y": 14,
+      "id": 1,
+      "name": "",
+      "rotation": 0,
+      "type": "",
+      "visible": true
+     }
+    ],
+    "opacity": 1,
+    "type": "objectgroup",
+    "visible": true,
+    "x": 0,
+    "y": 0
+   }
+  },
+  {
+   "id": 4,
+   "image": "furniture/column.png",
+   "imagewidth": 92,
+   "imageheight": 283,
+   "objectgroup": {
+    "draworder": "index",
+    "name": "",
+    "objects": [
+     {
+      "height": 0,
+      "width": 0,
+      "x": 4,
+      "y": 264,
+      "polygon": [
+       {
+        "x": 0,
+        "y": 0
+       },
+       {
+        "x": 17,
+        "y": -14
+       },
+       {
+        "x": 67,
+        "y": -14
+       },
+       {
+        "x": 84,
+        "y": 0
+       },
+       {
+        "x": 67,
+        "y": 15
+       },
+       {
+        "x": 17,
+        "y": 15
+       }
+      ],
+      "id": 1,
+      "name": "",
+      "rotation": 0,
+      "type": "",
+      "visible": true
+     }
+    ],
+    "opacity": 1,
+    "type": "objectgroup",
+    "visible": true,
+    "x": 0,
+    "y": 0
+   }
+  },
+  {
+   "id": 5,
+   "image": "furniture/cushion.png",
+   "imagewidth": 24,
+   "imageheight": 21,
+   "objectgroup": {
+    "draworder": "index",
+    "name": "",
+    "objects": [
+     {
+      "height": 11,
+      "width": 22,
+      "x": 1,
+      "y": 7,
+      "id": 1,
+      "name": "",
+      "rotation": 0,
+      "type": "",
+      "visible": true
+     }
+    ],
+    "opacity": 1,
+    "type": "objectgroup",
+    "visible": true,
+    "x": 0,
+    "y": 0
+   }
+  },
+  {
+   "id": 6,
+   "image": "furniture/jar_large.png",
+   "imagewidth": 26,
+   "imageheight": 43,
+   "objectgroup": {
+    "draworder": "index",
+    "name": "",
+    "objects": [
+     {
+      "height": 7,
+      "width": 24,
+      "x": 1,
+      "y": 36,
+      "id": 1,
+      "name": "",
+      "rotation": 0,
+      "type": "",
+      "visible": true
+     }
+    ],
+    "opacity": 1,
+    "type": "objectgroup",
+    "visible": true,
+    "x": 0,
+    "y": 0
+   }
+  },
+  {
+   "id": 7,
+   "image": "furniture/jar_medium.png",
+   "imagewidth": 20,
+   "imageheight": 33,
+   "objectgroup": {
+    "draworder": "index",
+    "name": "",
+    "objects": [
+     {
+      "height": 7,
+      "width": 18,
+      "x": 1,
+      "y": 26,
+      "id": 1,
+      "name": "",
+      "rotation": 0,
+      "type": "",
+      "visible": true
+     }
+    ],
+    "opacity": 1,
+    "type": "objectgroup",
+    "visible": true,
+    "x": 0,
+    "y": 0
+   }
+  },
+  {
+   "id": 8,
+   "image": "furniture/jar_small.png",
+   "imagewidth": 14,
+   "imageheight": 24,
+   "objectgroup": {
+    "draworder": "index",
+    "name": "",
+    "objects": [
+     {
+      "height": 7,
+      "width": 12,
+      "x": 1,
+      "y": 17,
+      "id": 1,
+      "name": "",
+      "rotation": 0,
+      "type": "",
+      "visible": true
+     }
+    ],
+    "opacity": 1,
+    "type": "objectgroup",
+    "visible": true,
+    "x": 0,
+    "y": 0
+   }
+  },
+  {
+   "id": 9,
+   "image": "furniture/jar_tiny.png",
+   "imagewidth": 12,
+   "imageheight": 20,
+   "objectgroup": {
+    "draworder": "index",
+    "name": "",
+    "objects": [
+     {
+      "height": 7,
+      "width": 10,
+      "x": 1,
+      "y": 13,
+      "id": 1,
+      "name": "",
+      "rotation": 0,
+      "type": "",
+      "visible": true
+     }
+    ],
+    "opacity": 1,
+    "type": "objectgroup",
+    "visible": true,
+    "x": 0,
+    "y": 0
+   }
+  },
+  {
+   "id": 10,
+   "image": "furniture/kitchen_table.png",
+   "imagewidth": 62,
+   "imageheight": 48,
+   "objectgroup": {
+    "draworder": "index",
+    "name": "",
+    "objects": [
+     {
+      "height": 0,
+      "width": 0,
+      "x": 1,
+      "y": 35,
+      "polygon": [
+       {
+        "x": 0,
+        "y": 0
+       },
+       {
+        "x": 12,
+        "y": -13
+       },
+       {
+        "x": 48,
+        "y": -13
+       },
+       {
+        "x": 60,
+        "y": 0
+       },
+       {
+        "x": 60,
+        "y": 2
+       },
+       {
+        "x": 48,
+        "y": 10
+       },
+       {
+        "x": 12,
+        "y": 10
+       },
+       {
+        "x": 0,
+        "y": 2
+       }
+      ],
+      "id": 1,
+      "name": "",
+      "rotation": 0,
+      "type": "",
+      "visible": true
+     }
+    ],
+    "opacity": 1,
+    "type": "objectgroup",
+    "visible": true,
+    "x": 0,
+    "y": 0
+   }
+  },
+  {
+   "id": 11,
+   "image": "furniture/seat.png",
+   "imagewidth": 48,
+   "imageheight": 67,
+   "objectgroup": {
+    "draworder": "index",
+    "name": "",
+    "objects": [
+     {
+      "height": 24,
+      "width": 46,
+      "x": 1,
+      "y": 40,
+      "id": 1,
+      "name": "",
+      "rotation": 0,
+      "type": "",
+      "visible": true
+     }
+    ],
+    "opacity": 1,
+    "type": "objectgroup",
+    "visible": true,
+    "x": 0,
+    "y": 0
+   }
+  },
+  {
+   "id": 12,
+   "image": "furniture/stone_door.png",
+   "imagewidth": 41,
+   "imageheight": 45,
+   "objectgroup": {
+    "draworder": "index",
+    "name": "",
+    "objects": [
+     {
+      "height": 14,
+      "width": 32,
+      "x": 3,
+      "y": 28,
+      "id": 1,
+      "name": "",
+      "rotation": 0,
+      "type": "",
+      "visible": true
+     }
+    ],
+    "opacity": 1,
+    "type": "objectgroup",
+    "visible": true,
+    "x": 0,
+    "y": 0
+   }
+  },
+  {
+   "id": 13,
+   "image": "furniture/stool.png",
+   "imagewidth": 28,
+   "imageheight": 29,
+   "objectgroup": {
+    "draworder": "index",
+    "name": "",
+    "objects": [
+     {
+      "height": 15,
+      "width": 26,
+      "x": 1,
+      "y": 11,
+      "id": 1,
+      "name": "",
+      "rotation": 0,
+      "type": "",
+      "visible": true
+     }
+    ],
+    "opacity": 1,
+    "type": "objectgroup",
+    "visible": true,
+    "x": 0,
+    "y": 0
+   }
+  }
+ ],
+ "type": "tileset",
+ "version": "1.10"
+}

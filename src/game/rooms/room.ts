@@ -8,10 +8,13 @@ export const TILE_SIZE = 16;
 export const MIN_COLUMNS = Math.ceil(SCREEN_WIDTH / TILE_SIZE);
 export const MIN_ROWS = Math.ceil(SCREEN_HEIGHT / TILE_SIZE);
 
-/** Position and size on the map, in pixels, from the top left corner. */
-export interface Area {
+export interface Position {
   x: number;
   y: number;
+}
+
+/** Position and size on the map, in pixels, from the top left corner. */
+export interface Area extends Position {
   width: number;
   height: number;
 }
@@ -24,20 +27,32 @@ export type RoomPoint = Area &
     | { type: 'entrance'; name: string }
   );
 
+/** Something nobody can walk through: the corners of its shape on the floor, in order. */
+export type Solid = readonly Position[];
+
+/** A loose piece of furniture. People pass in front of it and behind it. */
+export interface Piece extends Area {
+  image: string;
+}
+
 /** A room made in Tiled, already checked by tools/maps. */
 export interface Room {
   columns: number;
   rows: number;
   points: RoomPoint[];
-  /** The map in the format of Tiled, with its tilesets inside. Only Phaser reads it. */
+  pieces: Piece[];
+  solids: Solid[];
+  /** The tile layers that stay in front of the furniture and the people, such as light. */
+  frontLayers: string[];
+  /** The tile layers in the format of Tiled, with their tilesets inside. Only Phaser reads it. */
   map: object;
 }
 
 export interface RoomFiles {
   /** Every room, by ID. */
   rooms: Record<string, Room>;
-  /** The address of each tileset image, by the name of the tileset. */
-  tilesets: Record<string, string>;
+  /** The address of each image, by the name the rooms use. */
+  images: Record<string, string>;
 }
 
 /**
@@ -50,4 +65,16 @@ export function cameraArea({ columns, rows }: Pick<Room, 'columns' | 'rows'>): A
   const top = rows === MIN_ROWS ? height - SCREEN_HEIGHT : 0;
 
   return { x: 0, y: top, width, height: height - top };
+}
+
+export function isInside({ x, y }: Position, area: Area): boolean {
+  return x >= area.x && x <= area.x + area.width && y >= area.y && y <= area.y + area.height;
+}
+
+/** The door under these feet, if there is one (RF01). */
+export function doorAt(position: Position, points: readonly RoomPoint[]) {
+  for (const point of points) {
+    if (point.type === 'door' && isInside(position, point)) return point;
+  }
+  return undefined;
 }

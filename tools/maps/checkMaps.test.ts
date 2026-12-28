@@ -3,12 +3,27 @@ import { formatProblem } from '../content/checkContent.ts';
 import { checkMaps } from './checkMaps.ts';
 
 const TILESET = { image: 'a.png', tilewidth: 16, tileheight: 16 };
-const START = { type: 'entrance', name: 'start', point: true, x: 32, y: 32, width: 0, height: 0 };
+const START = { type: 'entrance', name: 'start', point: true, x: 40, y: 72, width: 0, height: 0 };
 const SEIVA = { ...START, type: 'character', name: 'character_seiva' };
-const TABLE = { ...START, type: 'object', name: 'scene_test_table', width: 32, height: 16 };
+const TABLE = { ...START, type: 'object', name: 'scene_test_table', y: 160, width: 32, height: 16 };
+const WALL = { name: 'wall', rotation: 0, x: 0, y: 0, width: 640, height: 16 };
+const COLLISION = { type: 'objectgroup', name: 'collision', objects: [WALL] };
 const DOOR = { ...TABLE, type: 'door', name: 'house/start' };
 
-function map(objects: object[], changes: object = {}): object {
+const FURNITURE = {
+  tiles: [
+    {
+      id: 3,
+      image: 'furniture/jar.png',
+      imagewidth: 20,
+      imageheight: 30,
+      objectgroup: { objects: [{ rotation: 0, x: 2, y: 24, width: 16, height: 6 }] },
+    },
+  ],
+};
+const JAR = { gid: 103, name: 'jar', rotation: 0, x: 200, y: 130, width: 20, height: 30 };
+
+function map(objects: object[], changes: object = {}, furniture: object[] = []): object {
   return {
     orientation: 'orthogonal',
     infinite: false,
@@ -16,9 +31,15 @@ function map(objects: object[], changes: object = {}): object {
     height: 23,
     tilewidth: 16,
     tileheight: 16,
-    tilesets: [{ firstgid: 1, source: 'tiles/a.tsj' }],
+    tilesets: [
+      { firstgid: 1, source: 'tiles/a.tsj' },
+      { firstgid: 100, source: 'tiles/furniture.tsj' },
+    ],
     layers: [
       { type: 'tilelayer', name: 'floor', data: [] },
+      { type: 'objectgroup', name: 'furniture', objects: furniture },
+      { type: 'tilelayer', name: 'light', data: [] },
+      COLLISION,
       { type: 'objectgroup', name: 'points', objects },
     ],
     ...changes,
@@ -31,8 +52,11 @@ function check(maps: Record<string, object>, tileset: object = TILESET) {
       path: `${id}.tmj`,
       source: JSON.stringify(value),
     })),
-    tilesets: [{ path: 'tiles/a.tsj', source: JSON.stringify(tileset) }],
-    images: ['tiles/a.png'],
+    tilesets: [
+      { path: 'tiles/a.tsj', source: JSON.stringify(tileset) },
+      { path: 'tiles/furniture.tsj', source: JSON.stringify(FURNITURE) },
+    ],
+    images: ['tiles/a.png', 'tiles/furniture/jar.png'],
     contentIds: { 'pt-BR': new Set(['character_seiva', 'scene_test_table']) },
   });
 }
@@ -43,15 +67,15 @@ function problemsOf(...args: Parameters<typeof check>): string[] {
 
 describe('map checker', () => {
   it('RF02: reads the special points and joins the tileset to the map', () => {
-    const { rooms, tilesets, problems } = check({ house: map([START, SEIVA, TABLE, DOOR]) });
+    const { rooms, images, problems } = check({ house: map([START, SEIVA, TABLE, DOOR]) });
 
     expect(problems).toEqual([]);
-    expect(tilesets).toEqual({ 'tiles/a': 'tiles/a.png' });
+    expect(images).toEqual({ 'tiles/a': 'tiles/a.png' });
     expect(rooms.house).toMatchObject({
       columns: 40,
       rows: 23,
       points: [
-        { type: 'entrance', name: 'start', x: 32, y: 32 },
+        { type: 'entrance', name: 'start', x: 40, y: 72 },
         { type: 'character', contentId: 'character_seiva' },
         { type: 'object', contentId: 'scene_test_table', width: 32, height: 16 },
         { type: 'door', room: 'house', entrance: 'start' },
@@ -67,8 +91,8 @@ describe('map checker', () => {
     ];
 
     expect(problemsOf({ house: map(objects) })).toEqual([
-      'house.tmj  character "character_nobody" (tile 2, 2): this ID does not exist in content/pt-BR (RN07).',
-      'house.tmj  object "item_nothing" (tile 2, 2): this ID does not exist in content/pt-BR (RN07).',
+      'house.tmj  character "character_nobody" (tile 2, 4): this ID does not exist in content/pt-BR (RN07).',
+      'house.tmj  object "item_nothing" (tile 2, 10): this ID does not exist in content/pt-BR (RN07).',
     ]);
   });
 
@@ -124,8 +148,12 @@ describe('map checker', () => {
   it.each([
     ['an infinite map', { infinite: true }, 'not infinite'],
     ['a tileset inside the map', { tilesets: [{ firstgid: 1 }] }, '".tsj"'],
-    ['compressed layers', { layers: [{ type: 'tilelayer', name: 'a', data: 'eJw' }] }, 'CSV'],
-    ['an image layer', { layers: [{ type: 'imagelayer', name: 'a' }] }, 'tile layer'],
+    [
+      'compressed layers',
+      { layers: [{ type: 'tilelayer', name: 'a', data: 'eJw' }, COLLISION] },
+      'CSV',
+    ],
+    ['an image layer', { layers: [{ type: 'imagelayer', name: 'a' }, COLLISION] }, 'tile layer'],
   ])('RF02: refuses %s, which the game cannot show', (_name, changes, message) => {
     expect(problemsOf({ house: map([], changes) })).toEqual([expect.stringContaining(message)]);
   });
@@ -134,5 +162,69 @@ describe('map checker', () => {
     expect(problemsOf({ house: map([]) }, { ...TILESET, image: 'b.png' })).toEqual([
       'tiles/a.tsj  The image "b.png" does not exist.',
     ]);
+  });
+
+  it('RF07: puts the furniture on the map, with the parts that touch the floor', () => {
+    const { rooms, images, problems } = check({ house: map([START], {}, [JAR]) });
+
+    expect(problems).toEqual([]);
+    expect(images).toHaveProperty(['tiles/furniture/jar.png']);
+    expect(rooms.house?.pieces).toEqual([
+      { image: 'tiles/furniture/jar.png', x: 200, y: 100, width: 20, height: 30 },
+    ]);
+    expect(rooms.house?.solids[1]).toEqual([
+      { x: 202, y: 124 },
+      { x: 218, y: 124 },
+      { x: 218, y: 130 },
+      { x: 202, y: 130 },
+    ]);
+  });
+
+  it.each([
+    ['an ellipse', { ellipse: true }],
+    ['a turned rectangle', { rotation: 45 }],
+    ['a line', { width: 0 }],
+  ])('RF07: refuses %s as something solid', (_name, changes) => {
+    const collision = { ...COLLISION, objects: [WALL, { ...WALL, ...changes }] };
+
+    expect(problemsOf({ house: map([], { layers: [collision] }) })).toEqual([
+      expect.stringContaining('a rectangle or a polygon'),
+    ]);
+  });
+
+  it('RF02: keeps in front of the people only the layers above the furniture', () => {
+    expect(check({ house: map([START]) }).rooms.house?.frontLayers).toEqual(['light']);
+  });
+
+  it.each([
+    ['a larger piece', { ...JAR, width: 40 }, 'original size'],
+    ['a turned piece', { ...JAR, rotation: 90 }, 'original size'],
+    ['a piece that does not exist', { ...JAR, gid: 104 }, 'furniture tileset'],
+  ])('RF90: refuses %s', (_name, piece, message) => {
+    expect(problemsOf({ house: map([START], {}, [piece]) })).toEqual([
+      expect.stringContaining(message),
+    ]);
+  });
+
+  it('RF07: refuses a room that does not say what is solid', () => {
+    const changes = { layers: [{ type: 'tilelayer', name: 'floor', data: [] }] };
+
+    expect(problemsOf({ house: map([], changes) })).toEqual([expect.stringContaining('RF07')]);
+  });
+
+  it.each([
+    ['an entrance inside a wall', { ...START, y: 10 }],
+    ['a character inside a wall', { ...SEIVA, y: 18 }],
+    ['a character inside the furniture', { ...SEIVA, x: 210, y: 127 }],
+  ])('RF07: refuses %s', (_name, point) => {
+    expect(problemsOf({ house: map([point], {}, [JAR]) })).toEqual([
+      expect.stringContaining('something solid'),
+    ]);
+  });
+
+  it('RF01: refuses an entrance on a door', () => {
+    const objects = [START, DOOR, { ...START, name: 'other', y: 165 }];
+
+    expect(problemsOf({ house: map(objects) })).toEqual([expect.stringContaining('on a door')]);
   });
 });

@@ -24,20 +24,20 @@ export function mapsPlugin(): Plugin {
     load(id) {
       if (id !== `\0${MODULE}`) return undefined;
 
-      const { rooms, tilesets, problems } = readMaps(root);
+      const { rooms, images, problems } = readMaps(root);
       if (problems.length > 0) {
         this.error(`The maps have problems:\n${problems.map(formatProblem).join('\n')}`);
       }
 
       // Vite publishes the images and tells their addresses.
-      const images = Object.entries(tilesets);
+      const files = Object.entries(images);
       return [
-        ...images.map(
-          ([, image], i) =>
-            `import image${i} from ${JSON.stringify(`/${MAPS_FOLDER}/${image}?url&no-inline`)};`,
+        ...files.map(
+          ([, file], i) =>
+            `import image${i} from ${JSON.stringify(`/${MAPS_FOLDER}/${file}?url&no-inline`)};`,
         ),
-        `const tilesets = {${images.map(([name], i) => `${JSON.stringify(name)}: image${i}`).join(', ')}};`,
-        `export default { rooms: ${JSON.stringify(rooms)}, tilesets };`,
+        `const images = {${files.map(([name], i) => `${JSON.stringify(name)}: image${i}`).join(', ')}};`,
+        `export default { rooms: ${JSON.stringify(rooms)}, images };`,
       ].join('\n');
     },
 

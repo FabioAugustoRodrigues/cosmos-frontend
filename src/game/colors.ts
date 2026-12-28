@@ -4,3 +4,8 @@ export const LIGHT_SILVER = '#909090';
 export const IVORY = '#D9D2C4';
 export const DUST_BLUE = '#486078';
 export const LED_RED = '#B5361F';
+
+/** The same color in the format of Phaser shapes. */
+export function colorNumber(color: string): number {
+  return Number.parseInt(color.slice(1), 16);
+}

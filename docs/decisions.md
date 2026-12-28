@@ -29,3 +29,7 @@ The checker is written in TypeScript. The official Node 22 can run it directly, 
 ## 007: Tilesets are separate files, joined when the game is built (2026-12-28)
 
 Several rooms share the same tileset, so it stays in its own file and is changed in one place. Phaser only reads tilesets that are inside the map. `tools/maps` joins them when the game is built, and nobody needs to export the maps by hand. Rule: RF02.
+
+## 008: Our own collision, with shapes (2026-12-28)
+
+The physics engines of Phaser bring gravity, speed and bounce, which this game does not use. The simplest one also only knows upright rectangles and circles, and the walls of Seiva's house are slanted. `walking.ts` solves it in one small file, tested without a browser. The solid shapes are drawn in Tiled instead of painted tile by tile, because painted tiles would turn a slanted wall into stairs. Rule: RF07.

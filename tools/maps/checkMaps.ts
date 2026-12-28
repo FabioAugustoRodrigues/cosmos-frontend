@@ -1,13 +1,19 @@
-import { posix } from 'node:path';
 import {
   type Area,
+  isInside,
   MIN_COLUMNS,
   MIN_ROWS,
+  type Piece,
+  type Position,
   type Room,
   type RoomPoint,
+  type Solid,
   TILE_SIZE,
 } from '../../src/game/rooms/room.ts';
+import { touchesSolid } from '../../src/game/rooms/walking.ts';
 import type { Problem } from '../content/checkContent.ts';
+import { checkTilesets, type Tileset } from './checkTilesets.ts';
+import { areaOf, besides, type Json, list, parse, solidOf } from './tiled.ts';
 
 export interface MapFile {
   /** Relative to the maps folder, such as test_room.tmj. */
@@ -27,12 +33,18 @@ export interface MapsToCheck {
 export interface CheckedMaps {
   /** Every room, by ID. Only complete when there are no problems. */
   rooms: Record<string, Room>;
-  /** The image of each tileset used, by the name the map gives it. */
-  tilesets: Record<string, string>;
+  /** The file of each image used, by the name the rooms use. */
+  images: Record<string, string>;
   problems: Problem[];
 }
 
-type Json = Record<string, unknown>;
+type Report = (message: string) => void;
+
+interface UsedTileset {
+  firstgid: number;
+  name: string;
+  tileset: Tileset;
+}
 
 /** The types of content each point can refer to. */
 const CONTENT_TYPES = { character: ['character'], object: ['item', 'scene'] } as const;
@@ -46,32 +58,10 @@ export function checkMaps({ maps, tilesets, images, contentIds }: MapsToCheck): 
   const problems: Problem[] = [];
   const rooms: Record<string, Room> = {};
   const usedImages: Record<string, string> = {};
-  const readTilesets = new Map<string, Json>();
-  // Doors are checked at the end, when every room is known.
-  const doors: { path: string; label: string; room: string; entrance: string }[] = [];
-
-  for (const { path, source } of tilesets) {
-    const report = (message: string) => problems.push({ path, message });
-    const tileset = parse(source);
-
-    if (tileset === null) {
-      report('The file is not valid JSON.');
-      continue;
-    }
-    readTilesets.set(path, tileset);
-
-    if (tileset.tilewidth !== TILE_SIZE || tileset.tileheight !== TILE_SIZE) {
-      report(`The tiles must be ${TILE_SIZE} x ${TILE_SIZE} pixels (RF90).`);
-    }
-    if (typeof tileset.image !== 'string') {
-      report('The tileset must be made from a single image.');
-    } else if (!images.includes(besides(path, tileset.image))) {
-      report(`The image "${tileset.image}" does not exist.`);
-    }
-  }
+  const readTilesets = checkTilesets(tilesets, images, problems);
 
   for (const { path, source } of maps) {
-    const report = (message: string) => problems.push({ path, message });
+    const report: Report = (message) => problems.push({ path, message });
     const roomId = path.replace(/\.tmj$/, '');
     const map = parse(source);
 
@@ -100,139 +90,248 @@ export function checkMaps({ maps, tilesets, images, contentIds }: MapsToCheck): 
       );
     }
 
-    const embedded: Json[] = [];
-    for (const { firstgid, source: file } of list(map.tilesets)) {
-      const tilesetPath = typeof file === 'string' ? besides(path, file) : '';
-      const tileset = readTilesets.get(tilesetPath);
+    const used = findTilesets(path, map, readTilesets, report);
+    const layers = list(map.layers);
+    const tileLayers = layers.filter((layer) => layer.type === 'tilelayer');
+    const furnitureAt = layers.findIndex((layer) => layer.name === 'furniture');
+    checkLayers(layers, tileLayers, report);
 
-      if (tileset === undefined) {
-        report(`The tileset "${file ?? 'inside the map'}" must be a ".tsj" file in maps/tiles.`);
-        continue;
-      }
-      // The path is unique, and the name written in Tiled may not be.
-      const name = tilesetPath.replace(/\.tsj$/, '');
-      if (typeof tileset.image === 'string') usedImages[name] = besides(tilesetPath, tileset.image);
-      embedded.push({ ...tileset, firstgid, name });
+    const { pieces, feet } = readFurniture(objectsOf(layers, 'furniture'), used, report);
+    const points = readPoints(objectsOf(layers, 'points'), contentIds, report);
+    const solids = [...readCollision(objectsOf(layers, 'collision'), report), ...feet];
+    checkPlaces(
+      points,
+      solids,
+      { x: 0, y: 0, width: columns * TILE_SIZE, height: rows * TILE_SIZE },
+      report,
+    );
+
+    const forTiles = used.filter(({ tileset }) => tileset.image !== undefined);
+    for (const { name, tileset } of forTiles) {
+      if (tileset.image !== undefined) usedImages[name] = tileset.image;
     }
+    for (const { image } of pieces) usedImages[image] = image;
 
-    const points: RoomPoint[] = [];
-    const entrances = new Set<string>();
-    const layerNames = new Set<string>();
-
-    for (const layer of list(map.layers)) {
-      if (layer.type === 'tilelayer') {
-        if (!Array.isArray(layer.data)) {
-          report('In the map properties, "Tile Layer Format" must be CSV.');
-        }
-        if (layerNames.has(String(layer.name))) {
-          report(`There are two layers with the name "${layer.name}".`);
-        }
-        layerNames.add(String(layer.name));
-        continue;
-      }
-      if (layer.type !== 'objectgroup') {
-        report(`The layer "${layer.name}" must be a tile layer or an object layer.`);
-        continue;
-      }
-
-      for (const object of list(layer.objects)) {
-        const type = String(object.type ?? '');
-        const name = String(object.name ?? '');
-        const area: Area = {
-          x: Number(object.x),
-          y: Number(object.y),
-          width: Number(object.width),
-          height: Number(object.height),
-        };
-        const column = Math.floor(area.x / TILE_SIZE);
-        const row = Math.floor(area.y / TILE_SIZE);
-        // The same coordinates Tiled shows at the bottom of its window.
-        const label = `${type || 'point'} "${name}" (tile ${column}, ${row})`;
-
-        if (
-          area.x < 0 ||
-          area.y < 0 ||
-          area.x + area.width > columns * TILE_SIZE ||
-          area.y + area.height > rows * TILE_SIZE
-        ) {
-          report(`${label}: is outside the room.`);
-        }
-
-        const isRectangle = area.width > 0 && area.height > 0;
-        if ((type === 'object' || type === 'door') && !isRectangle) {
-          report(`${label}: must be a rectangle.`);
-        }
-        if ((type === 'character' || type === 'entrance') && object.point !== true) {
-          report(`${label}: must be a point.`);
-        }
-
-        if (type === 'character' || type === 'object') {
-          const allowed: readonly string[] = CONTENT_TYPES[type];
-          if (!allowed.some((prefix) => name.startsWith(`${prefix}_`))) {
-            report(`${label}: the name must be an ID that starts with ${allowed.join(' or ')}.`);
-            continue;
-          }
-          for (const [language, ids] of Object.entries(contentIds)) {
-            if (!ids.has(name)) {
-              report(`${label}: this ID does not exist in content/${language} (RN07).`);
-            }
-          }
-          points.push({ type, contentId: name, ...area });
-        } else if (type === 'door') {
-          const [, room, entrance] = DOOR_FORMAT.exec(name) ?? [];
-          if (room === undefined || entrance === undefined) {
-            report(`${label}: the name must be "room/entrance", such as "test_room/start".`);
-            continue;
-          }
-          doors.push({ path, label, room, entrance });
-          points.push({ type, room, entrance, ...area });
-        } else if (type === 'entrance') {
-          if (!NAME_FORMAT.test(name)) {
-            report(`${label}: the name must have only lowercase letters, numbers and "_".`);
-          } else if (entrances.has(name)) {
-            report(`${label}: there is another entrance with this name in the room.`);
-          }
-          entrances.add(name);
-          points.push({ type, name, ...area });
-        } else {
-          report(`${label}: the class must be character, object, door or entrance.`);
-        }
-      }
-    }
-
-    rooms[roomId] = { columns, rows, points, map: { ...map, tilesets: embedded } };
+    rooms[roomId] = {
+      columns,
+      rows,
+      points,
+      pieces,
+      solids,
+      frontLayers: tileLayers
+        .filter((layer) => furnitureAt !== -1 && layers.indexOf(layer) > furnitureAt)
+        .map((layer) => String(layer.name)),
+      map: {
+        ...map,
+        layers: tileLayers,
+        tilesets: forTiles.map(({ firstgid, name, tileset }) => ({
+          ...tileset.source,
+          firstgid,
+          name,
+        })),
+      },
+    };
   }
 
-  for (const { path, label, room, entrance } of doors) {
-    const points = rooms[room]?.points;
-
-    if (points === undefined) {
-      problems.push({ path, message: `${label}: the room "${room}" does not exist (RN07).` });
-    } else if (!points.some((point) => point.type === 'entrance' && point.name === entrance)) {
-      problems.push({
-        path,
-        message: `${label}: the room "${room}" has no entrance "${entrance}" (RN07).`,
-      });
-    }
-  }
-
-  return { rooms, tilesets: usedImages, problems };
+  checkDoors(rooms, problems);
+  return { rooms, images: usedImages, problems };
 }
 
-function parse(source: string): Json | null {
-  try {
-    const value: unknown = JSON.parse(source);
-    return typeof value === 'object' && value !== null ? (value as Json) : null;
-  } catch {
-    return null;
+function findTilesets(
+  path: string,
+  map: Json,
+  tilesets: ReadonlyMap<string, Tileset>,
+  report: Report,
+): UsedTileset[] {
+  const used: UsedTileset[] = [];
+
+  for (const { firstgid, source } of list(map.tilesets)) {
+    const tilesetPath = typeof source === 'string' ? besides(path, source) : '';
+    const tileset = tilesets.get(tilesetPath);
+
+    if (tileset === undefined) {
+      report(`The tileset "${source ?? 'inside the map'}" must be a ".tsj" file in maps/tiles.`);
+      continue;
+    }
+    // The path is unique, and the name written in Tiled may not be.
+    used.push({ firstgid: Number(firstgid), name: tilesetPath.replace(/\.tsj$/, ''), tileset });
+  }
+
+  return used;
+}
+
+function checkLayers(layers: Json[], tileLayers: Json[], report: Report): void {
+  const names = new Set<string>();
+
+  for (const layer of tileLayers) {
+    if (!Array.isArray(layer.data)) {
+      report('In the map properties, "Tile Layer Format" must be CSV.');
+    }
+  }
+  for (const layer of layers) {
+    const name = String(layer.name);
+
+    if (names.has(name)) report(`There are two layers with the name "${name}".`);
+    names.add(name);
+
+    if (layer.type === 'objectgroup') {
+      if (!['furniture', 'collision', 'points'].includes(name)) {
+        report(`The object layer "${name}" must be called furniture, collision or points.`);
+      }
+    } else if (layer.type !== 'tilelayer') {
+      report(`The layer "${name}" must be a tile layer or an object layer.`);
+    }
+  }
+  if (objectsOf(layers, 'collision').length === 0) {
+    report('The object layer "collision" must say what is solid (RF07).');
   }
 }
 
-function list(value: unknown): Json[] {
-  return Array.isArray(value) ? (value as Json[]) : [];
+function objectsOf(layers: Json[], name: string): Json[] {
+  const layer = layers.find((layer) => layer.type === 'objectgroup' && layer.name === name);
+  return list(layer?.objects);
 }
 
-/** The path of a file written inside another one, such as "tiles/a.tsj" inside "room.tmj". */
-function besides(path: string, file: string): string {
-  return posix.join(posix.dirname(path), file);
+function readFurniture(objects: Json[], tilesets: UsedTileset[], report: Report) {
+  const pieces: Piece[] = [];
+  const feet: Solid[] = [];
+
+  for (const object of objects) {
+    const gid = Number(object.gid ?? 0);
+    const tileset = tilesets.findLast(({ firstgid }) => firstgid <= gid);
+    const model = tileset?.tileset.pieces.get(gid - (tileset?.firstgid ?? 0));
+    const { x, y, width, height } = areaOf(object);
+    const label = labelOf('furniture', object);
+
+    if (model === undefined) {
+      report(`${label}: must be a piece of the furniture tileset, not flipped.`);
+      continue;
+    }
+    if (width !== model.width || height !== model.height || object.rotation !== 0) {
+      report(`${label}: must keep its original size, with no rotation (RF90).`);
+      continue;
+    }
+
+    // Tiled counts the position of a piece from its bottom left corner.
+    const corner = { x: Math.round(x), y: Math.round(y) - height };
+    pieces.push({ image: model.image, ...corner, width, height });
+    for (const solid of model.feet) {
+      feet.push(solid.map((point) => ({ x: corner.x + point.x, y: corner.y + point.y })));
+    }
+  }
+
+  return { pieces, feet };
+}
+
+function readCollision(objects: Json[], report: Report): Solid[] {
+  return objects.flatMap((object) => {
+    const solid = solidOf(object);
+    if (solid !== null) return [solid];
+
+    report(`${labelOf('collision', object)}: must be a rectangle or a polygon, not turned.`);
+    return [];
+  });
+}
+
+function readPoints(
+  objects: Json[],
+  contentIds: MapsToCheck['contentIds'],
+  report: Report,
+): RoomPoint[] {
+  const points: RoomPoint[] = [];
+  const entrances = new Set<string>();
+
+  for (const object of objects) {
+    const type = String(object.type ?? '');
+    const name = String(object.name ?? '');
+    const area = areaOf(object);
+    const label = labelOf(type || 'point', object);
+
+    const isRectangle = area.width > 0 && area.height > 0;
+    if ((type === 'object' || type === 'door') && !isRectangle) {
+      report(`${label}: must be a rectangle.`);
+    }
+    if ((type === 'character' || type === 'entrance') && object.point !== true) {
+      report(`${label}: must be a point.`);
+    }
+
+    if (type === 'character' || type === 'object') {
+      const allowed: readonly string[] = CONTENT_TYPES[type];
+      if (!allowed.some((prefix) => name.startsWith(`${prefix}_`))) {
+        report(`${label}: the name must be an ID that starts with ${allowed.join(' or ')}.`);
+        continue;
+      }
+      for (const [language, ids] of Object.entries(contentIds)) {
+        if (!ids.has(name)) {
+          report(`${label}: this ID does not exist in content/${language} (RN07).`);
+        }
+      }
+      points.push({ type, contentId: name, ...area });
+    } else if (type === 'door') {
+      const [, room, entrance] = DOOR_FORMAT.exec(name) ?? [];
+      if (room === undefined || entrance === undefined) {
+        report(`${label}: the name must be "room/entrance", such as "test_room/start".`);
+        continue;
+      }
+      points.push({ type, room, entrance, ...area });
+    } else if (type === 'entrance') {
+      if (!NAME_FORMAT.test(name)) {
+        report(`${label}: the name must have only lowercase letters, numbers and "_".`);
+      } else if (entrances.has(name)) {
+        report(`${label}: there is another entrance with this name in the room.`);
+      }
+      entrances.add(name);
+      points.push({ type, name, ...area });
+    } else {
+      report(`${label}: the class must be character, object, door or entrance.`);
+    }
+  }
+
+  return points;
+}
+
+/** Whoever stands on a point needs a free place. */
+function checkPlaces(points: RoomPoint[], solids: Solid[], room: Area, report: Report): void {
+  const doors = points.filter((point) => point.type === 'door');
+
+  for (const point of points) {
+    const name = 'contentId' in point ? point.contentId : 'name' in point ? point.name : point.room;
+    const label = labelOf(point.type, { ...point, name });
+    const end: Position = { x: point.x + point.width, y: point.y + point.height };
+
+    if (!isInside(point, room) || !isInside(end, room)) {
+      report(`${label}: is outside the room.`);
+    } else if (point.type === 'character' || point.type === 'entrance') {
+      if (touchesSolid(point, solids)) report(`${label}: is on something solid (RF07).`);
+    }
+    if (point.type === 'entrance' && doors.some((door) => isInside(point, door))) {
+      report(`${label}: is on a door, so Rember would leave right away (RF01).`);
+    }
+  }
+}
+
+function checkDoors(rooms: Record<string, Room>, problems: Problem[]): void {
+  for (const [id, { points }] of Object.entries(rooms)) {
+    for (const point of points) {
+      if (point.type !== 'door') continue;
+
+      const { room, entrance } = point;
+      const label = labelOf('door', { ...point, name: `${room}/${entrance}` });
+      const report = (message: string) =>
+        problems.push({ path: `${id}.tmj`, message: `${label}: ${message} (RN07).` });
+      const target = rooms[room];
+
+      if (target === undefined) {
+        report(`the room "${room}" does not exist`);
+      } else if (!target.points.some((p) => p.type === 'entrance' && p.name === entrance)) {
+        report(`the room "${room}" has no entrance "${entrance}"`);
+      }
+    }
+  }
+}
+
+/** The tile is the same one Tiled shows at the bottom of its window. */
+function labelOf(type: string, object: { name?: unknown; x?: unknown; y?: unknown }): string {
+  const tile = [object.x, object.y].map((value) => Math.floor(Number(value) / TILE_SIZE));
+  return `${type} "${object.name ?? ''}" (tile ${tile.join(', ')})`;
 }

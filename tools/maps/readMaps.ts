@@ -14,7 +14,7 @@ export function readMaps(root: string): CheckedMaps {
   const contentIds: Record<string, Set<string>> = {};
   for (const language of languages(root)) {
     const { texts, problems } = readContent(root, language);
-    if (problems.length > 0) return { rooms: {}, tilesets: {}, problems };
+    if (problems.length > 0) return { rooms: {}, images: {}, problems };
     contentIds[language] = new Set(Object.keys(texts));
   }
 

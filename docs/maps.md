@@ -11,16 +11,34 @@ Every room of the game is a map made in [Tiled](https://www.mapeditor.org/), a f
 | `maps/tiles/<name>.tsj`      | A tileset: how an image is cut into tiles                               |
 | `maps/tiles/<name>.png`      | The image of the tileset                                                |
 | `maps/tiles/placeholder.png` | Temporary tiles, until the art of item 2.6                              |
+| `maps/tiles/furniture.tsj`   | The furniture: one image per piece, each with its solid part            |
+| `maps/tiles/furniture/`      | The images of the furniture, also temporary                             |
 
 ## Change a room
 
 1. Run `npm run dev` and keep the game open in the browser.
 2. In Tiled, use _File > Open File or Project_ and choose `maps/cosmos.tiled-project`. Open the room from the _Project_ panel.
-3. In the _Layers_ panel, choose the layer to change, such as `floor`, `walls` or `furniture`.
-4. To move furniture, press `R`, drag over it, press `Ctrl+X` and `Ctrl+V`, and click the new place. To paint, press `B` and click a tile in the _Tilesets_ panel. `E` is the eraser.
+3. To move furniture, choose the `furniture` layer, press `S` and drag the piece. Its solid part goes with it. To add a piece, press `T`, click it in the `furniture` tileset and click the place.
+4. To paint the floor or the walls, choose the layer, press `B` and click a tile in the _Tilesets_ panel. `E` is the eraser. When a wall changes, also change its shape in `collision`.
 5. Save with `Ctrl+S`. The game reloads by itself.
 
 A layer hidden in Tiled (the eye in the _Layers_ panel) is also hidden in the game. The test room uses this for its two lights: `power_on` and `power_off`, the blackout. Show only one of them at a time.
+
+## Layers
+
+Layers lower in the panel are drawn first. The object layers must have these names:
+
+| Object layer | What it has                                                                                                                              |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `furniture`  | The loose pieces. A person whose feet are lower on the screen than the bottom of a piece appears in front of it, and otherwise behind it |
+| `collision`  | What is solid and is not a loose piece, such as walls: rectangles (`R`) and polygons (`P`), not turned. Every room needs it              |
+| `points`     | The special points                                                                                                                       |
+
+Tile layers below `furniture` in the panel stay behind people, and the ones above it stay in front.
+
+`collision` is hidden in the test room, so that it does not cover the drawing. Click its eye to see it. Hidden or not, it always works.
+
+The solid part of a piece is only its base on the floor. To change it, open the tileset `furniture` and use _View > Views and Toolbars > Tile Collision Editor_.
 
 ## Special points
 
@@ -35,14 +53,14 @@ They are in the object layer `points`. Each one has a **Class** and a **Name**, 
 
 To create one, choose the `points` layer and press `I` (point) or `R` (rectangle).
 
-The door of the test room leads to the same room, because there is no other one yet.
+Rember goes through a door when the middle of the feet enters its rectangle, so keep every entrance outside the doors. The door of the test room leads to `test_room_2`, a small empty room that only exists to test doors.
 
 ## Make a new room
 
 1. _File > New > New Map_: orthogonal, layer format CSV, fixed size of at least 40 × 23 tiles, tiles of 16 × 16.
 2. Save it in `maps/` as `.tmj` (JSON), with lowercase letters without accents, numbers and `_`.
 3. Use the tilesets of `maps/tiles/`, without embedding them in the map.
-4. Use only tile layers and object layers, each tile layer with its own name. Layers lower in the panel are drawn first.
+4. Use only tile layers and object layers, each with its own name, as in [Layers](#layers). Draw the walls in `collision`.
 
 The screen is 22.5 tiles high. In a room of exactly 23, it hides the top half of the first row, so put nothing important there.
 
@@ -57,5 +75,8 @@ The screen is 22.5 tiles high. In a room of exactly 23, it hides the top half of
 | Rooms of at least 40 × 23 tiles                                     | RN09 |
 | Tiles of 16 × 16                                                    | RF90 |
 | Format the game can show, and points with the right class and shape | RF02 |
+| A `collision` layer that is not empty, with valid shapes            | RF07 |
+| No character or entrance on something solid                         | RF07 |
+| No entrance on a door                                               | RF01 |
 
 No check replaces a person looking at the map in Tiled (RN08).

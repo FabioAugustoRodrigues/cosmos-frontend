@@ -4,21 +4,21 @@ The general architecture (core, ports and adapters) is in [`../../cosmos-docs/pr
 
 ## Folders
 
-| Path                 | What it has                                                                   |
-| -------------------- | ----------------------------------------------------------------------------- |
-| `index.html`         | The page that holds the game                                                  |
-| `src/main.ts`        | Starting point: creates the game                                              |
-| `src/game/`          | Everything that uses Phaser: screen, scenes, controls, sound                  |
-| `src/game/scenes/`   | Phaser scenes                                                                 |
-| `src/game/screen.ts` | Base resolution and scale. It does not depend on Phaser                       |
-| `src/game/rooms/`    | Size, special points and visible area of a room. It does not depend on Phaser |
-| `src/core/`          | The rules of the game. It imports only its own files                          |
-| `src/core/ports/`    | The ports: what the core asks from the outside                                |
-| `src/adapters/`      | Who answers each port, one folder per port                                    |
-| `content/`           | The texts of the game, one folder per language ([content.md](content.md))     |
-| `maps/`              | The rooms, made in Tiled ([maps.md](maps.md))                                 |
-| `tools/content/`     | The content checker and the conversion from YAML to JSON                      |
-| `tools/maps/`        | The map checker and the preparation of the rooms for the game                 |
+| Path                 | What it has                                                               |
+| -------------------- | ------------------------------------------------------------------------- |
+| `index.html`         | The page that holds the game                                              |
+| `src/main.ts`        | Starting point: creates the game                                          |
+| `src/game/`          | Everything that uses Phaser: screen, scenes, controls, sound              |
+| `src/game/scenes/`   | Phaser scenes                                                             |
+| `src/game/screen.ts` | Base resolution and scale. It does not depend on Phaser                   |
+| `src/game/rooms/`    | Rooms, doors, walking and collision. It does not depend on Phaser         |
+| `src/core/`          | The rules of the game. It imports only its own files                      |
+| `src/core/ports/`    | The ports: what the core asks from the outside                            |
+| `src/adapters/`      | Who answers each port, one folder per port                                |
+| `content/`           | The texts of the game, one folder per language ([content.md](content.md)) |
+| `maps/`              | The rooms, made in Tiled ([maps.md](maps.md))                             |
+| `tools/content/`     | The content checker and the conversion from YAML to JSON                  |
+| `tools/maps/`        | The map checker and the preparation of the rooms for the game             |
 
 ## Core, ports and adapters
 
@@ -45,6 +45,10 @@ The calculation uses physical pixels, not CSS pixels. When the system enlarges t
 
 ## Rooms
 
-`tools/maps/mapsPlugin.ts` checks the maps and gives them to the game as the module `virtual:maps`. Each room arrives with its special points already read, so the game does not need to know the format of Tiled. `RoomScene` draws the tile layers and the points.
+`tools/maps/mapsPlugin.ts` checks the maps and gives them to the game as the module `virtual:maps`. Each room arrives with its special points already read, so the game does not need to know the format of Tiled. `RoomScene` draws the room, moves Rember and changes rooms: a door fades the screen out and starts the scene again in the other room.
 
-The marks and names over the special points are temporary, until the art of item 2.6.
+**Walking** (RF07): `Controls` reads the keys and `walking.ts` calculates the new position. The feet are a circle, and everything solid is a shape with corners. When the feet enter a shape, they are pushed out by the shortest way, which makes Rember slide along walls.
+
+**In front and behind:** the depth of each piece of furniture and each person is the height of its base on the screen. The lower one is drawn last.
+
+The figures of the people, and the marks and names over the special points, are temporary, until the art of item 2.6.

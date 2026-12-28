@@ -1,0 +1,98 @@
+import type { Position, Solid } from './room.ts';
+
+/** Pixels per second. Crosses Seiva's house in about 8 seconds. */
+export const WALK_SPEED = 90;
+
+/** The feet are a circle, so that Rember slides along walls and around corners. */
+export const FEET_RADIUS = 5;
+
+/** The longest move checked at once. Smaller than the feet, so nothing thin is skipped. */
+const MAX_MOVE = 2;
+
+const TOLERANCE = 0.01;
+
+/** How far someone walks in this direction, at the same speed in all eight (RF07). */
+export function stride(direction: Position, seconds: number): Position {
+  const length = Math.hypot(direction.x, direction.y);
+  if (length === 0) return { x: 0, y: 0 };
+
+  const distance = (WALK_SPEED * seconds) / length;
+  return { x: direction.x * distance, y: direction.y * distance };
+}
+
+/** Moves the feet, stopping at what is solid and sliding along it (RF07). */
+export function walk(from: Position, move: Position, solids: readonly Solid[]): Position {
+  const steps = Math.ceil(Math.hypot(move.x, move.y) / MAX_MOVE);
+  let position = from;
+
+  for (let i = 0; i < steps; i++) {
+    const next = pushOut(
+      { x: position.x + move.x / steps, y: position.y + move.y / steps },
+      solids,
+    );
+    // Between two solids there may be no room for the feet.
+    if (touchesSolid(next, solids)) break;
+    position = next;
+  }
+
+  return position;
+}
+
+/** Whether feet in this position would be on something solid. */
+export function touchesSolid(position: Position, solids: readonly Solid[]): boolean {
+  return solids.some((solid) => {
+    const { distance, inside } = nearestEdge(position, solid);
+    return inside || distance < FEET_RADIUS - TOLERANCE;
+  });
+}
+
+/** The space a standing person takes on the floor. */
+export function personSolid({ x, y }: Position): Solid {
+  return [
+    { x: x - 7, y: y - 4 },
+    { x: x + 7, y: y - 4 },
+    { x: x + 7, y: y + 2 },
+    { x: x - 7, y: y + 2 },
+  ];
+}
+
+function pushOut(position: Position, solids: readonly Solid[]): Position {
+  let { x, y } = position;
+
+  // Leaving one solid may enter another, as in a corner.
+  for (let i = 0; i < 4; i++) {
+    for (const solid of solids) {
+      const { nearest, distance, inside } = nearestEdge({ x, y }, solid);
+      if (distance === 0 || (!inside && distance >= FEET_RADIUS)) continue;
+
+      const scale = (inside ? -FEET_RADIUS : FEET_RADIUS) / distance;
+      x = nearest.x + (x - nearest.x) * scale;
+      y = nearest.y + (y - nearest.y) * scale;
+    }
+  }
+
+  return { x, y };
+}
+
+function nearestEdge({ x, y }: Position, solid: Solid) {
+  let nearest: Position = { x, y };
+  let distance = Infinity;
+  let inside = false;
+  let a = solid[solid.length - 1];
+
+  for (const b of solid) {
+    if (a === undefined) break;
+    const [dx, dy] = [b.x - a.x, b.y - a.y];
+    const along = ((x - a.x) * dx + (y - a.y) * dy) / (dx * dx + dy * dy || 1);
+    const part = Math.min(1, Math.max(0, along));
+    const point = { x: a.x + dx * part, y: a.y + dy * part };
+    const length = Math.hypot(x - point.x, y - point.y);
+
+    if (length < distance) [nearest, distance] = [point, length];
+    // Counts the edges to the right: an odd number means inside.
+    if (a.y > y !== b.y > y && x < a.x + (dx * (y - a.y)) / dy) inside = !inside;
+    a = b;
+  }
+
+  return { nearest, distance, inside };
+}

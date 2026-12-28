@@ -1,89 +1,177 @@
-import { Scene, Tilemaps } from 'phaser';
+import { Cameras, Scene, Tilemaps } from 'phaser';
 import type { ContentReader } from '../../core/ports/ContentReader';
-import { DUST_BLUE, IVORY, LED_RED, LIGHT_SILVER } from '../colors';
-import { cameraArea, type RoomFiles, type RoomPoint } from '../rooms/room';
+import { colorNumber, DUST_BLUE, IVORY, LED_RED, SMOKE_BLACK } from '../colors';
+import { Controls } from '../Controls';
+import { Figure } from '../Figure';
+import {
+  cameraArea,
+  doorAt,
+  type Position,
+  type Room,
+  type RoomFiles,
+  type RoomPoint,
+  type Solid,
+} from '../rooms/room';
+import { personSolid, stride, walk } from '../rooms/walking';
 
-const MARK_COLORS: Record<RoomPoint['type'], string> = {
-  character: IVORY,
-  object: DUST_BLUE,
-  door: LED_RED,
-  entrance: LIGHT_SILVER,
-};
+/** The place where Rember appears. */
+export interface Arrival {
+  room: string;
+  entrance: string;
+}
 
-/** Shows a room made in Tiled (RF02). */
+/** Furniture and people use their position on the floor as depth, always between these two. */
+const BEHIND = -1000;
+const IN_FRONT = 100_000;
+
+const FADE_TIME = 250;
+/** After a pause, such as another browser tab, Rember does not jump ahead. */
+const LONGEST_FRAME = 0.05;
+
+/** Shows a room made in Tiled, where Rember walks (RF01, RF02, RF07). */
 export class RoomScene extends Scene {
   readonly #content: ContentReader;
   readonly #files: RoomFiles;
-  readonly #roomId: string;
+  #arrival: Arrival;
 
-  constructor(content: ContentReader, files: RoomFiles, roomId: string) {
+  #room!: Room;
+  #solids: Solid[] = [];
+  #controls!: Controls;
+  #rember!: Figure;
+  #position: Position = { x: 0, y: 0 };
+  #leaving = false;
+
+  constructor(content: ContentReader, files: RoomFiles, start: Arrival) {
     super('room');
     this.#content = content;
     this.#files = files;
-    this.#roomId = roomId;
+    this.#arrival = start;
+  }
+
+  /** Runs every time Rember enters a room. */
+  init(arrival: Partial<Arrival>): void {
+    const { room, entrance } = arrival;
+    if (room !== undefined && entrance !== undefined) this.#arrival = { room, entrance };
+
+    const found = this.#files.rooms[this.#arrival.room];
+    if (found === undefined) {
+      throw new Error(`There is no room with the ID "${this.#arrival.room}".`);
+    }
+    this.#room = found;
+    this.#leaving = false;
   }
 
   preload(): void {
-    for (const [name, address] of Object.entries(this.#files.tilesets)) {
-      this.load.image(name, address);
+    for (const [name, address] of Object.entries(this.#files.images)) {
+      if (!this.textures.exists(name)) this.load.image(name, address);
     }
   }
 
   create(): void {
-    const room = this.#files.rooms[this.#roomId];
-    if (room === undefined) throw new Error(`There is no room with the ID "${this.#roomId}".`);
+    this.#showLayers();
+    for (const { image, x, y, width, height } of this.#room.pieces) {
+      this.add
+        .image(x + width / 2, y + height, image)
+        .setOrigin(0.5, 1)
+        .setDepth(y + height);
+    }
 
-    this.cache.tilemap.add(this.#roomId, {
-      format: Tilemaps.Formats.TILED_JSON,
-      data: room.map,
-    });
-    const map = this.make.tilemap({ key: this.#roomId });
+    this.#solids = [...this.#room.solids];
+    for (const point of this.#room.points) this.#showPoint(point);
+
+    this.#controls = new Controls(this);
+    this.#position = this.#findEntrance();
+    this.#rember = new Figure(this, this.#position);
+
+    const { x, y, width, height } = cameraArea(this.#room);
+    this.cameras.main
+      .setBounds(x, y, width, height)
+      .startFollow(this.#rember, true, 1, 1, 0, 20)
+      .fadeIn(FADE_TIME, ...rgb(SMOKE_BLACK));
+  }
+
+  override update(_time: number, milliseconds: number): void {
+    if (this.#leaving) return;
+
+    const direction = this.#controls.direction();
+    const move = stride(direction, Math.min(milliseconds / 1000, LONGEST_FRAME));
+    this.#position = walk(this.#position, move, this.#solids);
+    this.#rember.standAt(this.#position);
+    this.#rember.lookTo(direction);
+
+    const door = doorAt(this.#position, this.#room.points);
+    if (door !== undefined) this.#leaveTo({ room: door.room, entrance: door.entrance });
+  }
+
+  #leaveTo(arrival: Arrival): void {
+    this.#leaving = true;
+    this.cameras.main
+      .fadeOut(FADE_TIME, ...rgb(SMOKE_BLACK))
+      .once(Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => this.scene.restart(arrival));
+  }
+
+  #findEntrance(): Position {
+    const { room, entrance } = this.#arrival;
+    const point = this.#room.points.find((p) => p.type === 'entrance' && p.name === entrance);
+    if (point === undefined) {
+      throw new Error(`The room "${room}" has no entrance "${entrance}".`);
+    }
+    return { x: point.x, y: point.y };
+  }
+
+  #showLayers(): void {
+    const key = this.#arrival.room;
+    this.cache.tilemap.add(key, { format: Tilemaps.Formats.TILED_JSON, data: this.#room.map });
+    const map = this.make.tilemap({ key });
 
     for (const { name } of map.tilesets) map.addTilesetImage(name, name);
-    for (const { name, visible } of map.layers) {
+    map.layers.forEach(({ name, visible }, i) => {
+      const depth = this.#room.frontLayers.includes(name) ? IN_FRONT : BEHIND;
       // A layer hidden in Tiled is also hidden in the game.
-      map.createLayer(name, map.tilesets)?.setVisible(visible);
-    }
-    for (const point of room.points) this.#showMark(point);
-
-    const { x, y, width, height } = cameraArea(room);
-    this.cameras.main.setBounds(x, y, width, height);
-
-    // Until Rember walks (item 2.2), the camera stays at an entrance of the room.
-    const entrance = room.points.find((point) => point.type === 'entrance');
-    if (entrance !== undefined) this.cameras.main.centerOn(entrance.x, entrance.y);
+      map
+        .createLayer(name, map.tilesets)
+        ?.setVisible(visible)
+        .setDepth(depth + i);
+    });
   }
 
   /** Temporary: marks the special points until they have images (item 2.6). */
-  #showMark(point: RoomPoint): void {
-    const color = MARK_COLORS[point.type];
-    const colorNumber = Number.parseInt(color.slice(1), 16);
+  #showPoint(point: RoomPoint): void {
     const centerX = point.x + point.width / 2;
 
     if (point.type === 'character') {
-      // A figure with the feet on the point, to compare sizes with the furniture.
-      this.add.rectangle(centerX, point.y - 14, 14, 28, Number.parseInt(LIGHT_SILVER.slice(1), 16));
-      this.add.rectangle(centerX, point.y - 34, 10, 12, colorNumber);
-    } else if (point.width > 0) {
-      this.add
-        .rectangle(centerX, point.y + point.height / 2, point.width, point.height)
-        .setStrokeStyle(1, colorNumber);
-    } else {
-      this.add.star(centerX, point.y, 4, 2, 7, colorNumber);
-    }
-
-    if ('contentId' in point) {
-      const isCharacter = point.type === 'character';
-      const y = isCharacter ? point.y - 42 : point.y + point.height + 2;
-
-      this.add
-        .text(centerX, y, this.#content.text(point.contentId), {
-          // Temporary font: the final one enters with the dialogue box (item 2.3).
-          fontFamily: 'monospace',
-          fontSize: '12px',
-          color: IVORY,
-        })
-        .setOrigin(0.5, isCharacter ? 1 : 0);
+      new Figure(this, point);
+      this.#solids.push(personSolid(point));
+      this.#showName(point.contentId, centerX, point.y - 42, 1);
+    } else if (point.type === 'object') {
+      this.#showArea(point, DUST_BLUE);
+      this.#showName(point.contentId, centerX, point.y + point.height + 2, 0);
+    } else if (point.type === 'door') {
+      this.#showArea(point, LED_RED);
     }
   }
+
+  #showArea({ x, y, width, height }: RoomPoint, color: string): void {
+    this.add
+      .rectangle(x + width / 2, y + height / 2, width, height)
+      .setStrokeStyle(1, colorNumber(color))
+      .setDepth(0);
+  }
+
+  #showName(contentId: string, x: number, y: number, originY: number): void {
+    this.add
+      .text(x, y, this.#content.text(contentId), {
+        // Temporary font: the final one enters with the dialogue box (item 2.3).
+        fontFamily: 'monospace',
+        fontSize: '12px',
+        color: IVORY,
+      })
+      .setOrigin(0.5, originY)
+      .setDepth(IN_FRONT * 2);
+  }
+}
+
+function rgb(color: string): [number, number, number] {
+  const value = colorNumber(color);
+  return [value >> 16, (value >> 8) & 255, value & 255];
 }
