@@ -25,8 +25,8 @@ export class MemoryStage implements Stage {
     void this.#add('sound', sound);
   }
 
-  showLayers(layers: readonly string[], visible: boolean): void {
-    void this.#add(visible ? 'show' : 'hide', ...layers);
+  show(names: readonly string[], visible: boolean): void {
+    void this.#add(visible ? 'show' : 'hide', ...names);
   }
 
   async wait(milliseconds: number): Promise<void> {

@@ -278,14 +278,14 @@ function readStep(fields: Fields, context: StepContext): Step | undefined {
       return { do: 'sound', sound: name };
     case 'show':
     case 'hide': {
-      const layers = names(value);
-      if (layers.length === 0) report(`"${kind}" must have one layer or a list of layers.`);
-      for (const layer of layers) {
-        if (!current.every((room) => layersOf(room).includes(layer))) {
-          report(`The room has no tile layer "${layer}".`);
+      const parts = names(value);
+      if (parts.length === 0) report(`"${kind}" must have one name or a list of names.`);
+      for (const part of parts) {
+        if (!current.every((room) => partsOf(room).includes(part))) {
+          report(`The room has no tile layer or piece of furniture "${part}".`);
         }
       }
-      return { do: kind, layers };
+      return { do: kind, names: parts };
     }
     case 'wait':
       if (typeof value !== 'number' || !(value > 0)) {
@@ -300,7 +300,7 @@ function readStep(fields: Fields, context: StepContext): Step | undefined {
       const [room = '', entrance = ''] = name.split('/');
       const points = rooms[room]?.points ?? [];
       if (!points.some((p) => p.type === 'entrance' && p.name === entrance)) {
-        report(`"${name}" must be a room and an entrance that exist, such as "test_room/start".`);
+        report(`"${name}" must be a room and an entrance that exist, such as "seiva_house/start".`);
       }
       return { do: 'go', room, entrance };
     }
@@ -316,6 +316,8 @@ function names(value: unknown): string[] {
   return list.every((item) => typeof item === 'string') ? list : [];
 }
 
-function layersOf(room: Room): string[] {
-  return (room.map as { layers: { name: string }[] }).layers.map(({ name }) => name);
+/** What a scene can show or hide. */
+function partsOf(room: Room): string[] {
+  const { layers } = room.map as { layers: { name: string }[] };
+  return [...layers, ...room.pieces].map(({ name }) => name);
 }

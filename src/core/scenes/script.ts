@@ -27,7 +27,8 @@ export type Step = Condition &
     /** Without a pose, the character returns to normal. */
     | { do: 'pose'; character: string; pose?: string }
     | { do: 'sound'; sound: string }
-    | { do: 'show' | 'hide'; layers: readonly string[] }
+    /** The names of layers or of pieces of furniture. */
+    | { do: 'show' | 'hide'; names: readonly string[] }
     | { do: 'wait'; milliseconds: number }
     | { do: 'until'; spot: string }
     /** Waits for the player to make something happen, through an interaction (RN54). */

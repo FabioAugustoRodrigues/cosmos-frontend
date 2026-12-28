@@ -1,5 +1,5 @@
 # Temporary: tests the interactions, until item 2.7.
-room: test_room
+room: seiva_house
 with: item_chess_knight
 steps:
   - { say: scene_test_shelf_1, by: character_seiva }

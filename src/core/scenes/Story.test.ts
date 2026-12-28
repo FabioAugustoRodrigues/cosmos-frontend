@@ -28,8 +28,8 @@ describe('story', () => {
     const story = new Story([
       scene('scene_a', [
         { do: 'sound', sound: 'click' },
-        { do: 'hide', layers: ['light', 'glow'] },
-        { do: 'show', layers: ['dark'] },
+        { do: 'hide', names: ['light', 'glow'] },
+        { do: 'show', names: ['dark'] },
         { do: 'wait', milliseconds: 500 },
         say('one'),
         { do: 'until', spot: 'kitchen' },

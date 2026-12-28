@@ -18,7 +18,7 @@ import { checkTilesets, type Tileset } from './checkTilesets.ts';
 import { areaOf, besides, type Json, list, parse, solidOf } from './tiled.ts';
 
 export interface MapFile {
-  /** Relative to the maps folder, such as test_room.tmj. */
+  /** Relative to the maps folder, such as seiva_house.tmj. */
   path: string;
   source: string;
 }
@@ -216,7 +216,8 @@ function readFurniture(objects: Json[], tilesets: UsedTileset[], report: Report)
 
     // Tiled counts the position of a piece from its bottom left corner.
     const corner = { x: Math.round(x), y: Math.round(y) - height };
-    pieces.push({ image: model.image, ...corner, width, height });
+    const [name, visible] = [String(object.name ?? ''), object.visible !== false];
+    pieces.push({ image: model.image, name, visible, ...corner, width, height });
     for (const solid of model.feet) {
       feet.push(solid.map((point) => ({ x: corner.x + point.x, y: corner.y + point.y })));
     }
@@ -273,7 +274,7 @@ function readPoints(
     } else if (type === 'door') {
       const [, room, entrance] = DOOR_FORMAT.exec(name) ?? [];
       if (room === undefined || entrance === undefined) {
-        report(`${label}: the name must be "room/entrance", such as "test_room/start".`);
+        report(`${label}: the name must be "room/entrance", such as "seiva_house/start".`);
         continue;
       }
       points.push({ type, room, entrance, ...area });

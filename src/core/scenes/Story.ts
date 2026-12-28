@@ -147,7 +147,7 @@ async function perform(
       return stage.playSound(step.sound);
     case 'show':
     case 'hide':
-      return stage.showLayers(step.layers, step.do === 'show');
+      return stage.show(step.names, step.do === 'show');
     case 'wait':
       return stage.wait(step.milliseconds);
     case 'go':

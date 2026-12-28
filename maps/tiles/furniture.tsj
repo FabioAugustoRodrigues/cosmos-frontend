@@ -8,7 +8,7 @@
  "margin": 0,
  "name": "furniture",
  "spacing": 0,
- "tilecount": 14,
+ "tilecount": 15,
  "tiledversion": "1.12.2",
  "tileheight": 283,
  "tilewidth": 92,
@@ -71,25 +71,13 @@
   },
   {
    "id": 2,
-   "image": "furniture/candle_table.png",
-   "imagewidth": 34,
-   "imageheight": 36,
+   "image": "furniture/candle.png",
+   "imagewidth": 10,
+   "imageheight": 38,
    "objectgroup": {
     "draworder": "index",
     "name": "",
-    "objects": [
-     {
-      "height": 16,
-      "width": 32,
-      "x": 1,
-      "y": 17,
-      "id": 1,
-      "name": "",
-      "rotation": 0,
-      "type": "",
-      "visible": true
-     }
-    ],
+    "objects": [],
     "opacity": 1,
     "type": "objectgroup",
     "visible": true,
@@ -99,18 +87,18 @@
   },
   {
    "id": 3,
-   "image": "furniture/chest.png",
-   "imagewidth": 51,
-   "imageheight": 36,
+   "image": "furniture/candle_table.png",
+   "imagewidth": 34,
+   "imageheight": 29,
    "objectgroup": {
     "draworder": "index",
     "name": "",
     "objects": [
      {
-      "height": 18,
-      "width": 50,
-      "x": 0,
-      "y": 14,
+      "height": 16,
+      "width": 32,
+      "x": 1,
+      "y": 10,
       "id": 1,
       "name": "",
       "rotation": 0,
@@ -127,6 +115,34 @@
   },
   {
    "id": 4,
+   "image": "furniture/chest.png",
+   "imagewidth": 54,
+   "imageheight": 39,
+   "objectgroup": {
+    "draworder": "index",
+    "name": "",
+    "objects": [
+     {
+      "height": 18,
+      "width": 50,
+      "x": 1,
+      "y": 14,
+      "id": 1,
+      "name": "",
+      "rotation": 0,
+      "type": "",
+      "visible": true
+     }
+    ],
+    "opacity": 1,
+    "type": "objectgroup",
+    "visible": true,
+    "x": 0,
+    "y": 0
+   }
+  },
+  {
+   "id": 5,
    "image": "furniture/column.png",
    "imagewidth": 92,
    "imageheight": 283,
@@ -180,7 +196,7 @@
    }
   },
   {
-   "id": 5,
+   "id": 6,
    "image": "furniture/cushion.png",
    "imagewidth": 24,
    "imageheight": 21,
@@ -208,7 +224,7 @@
    }
   },
   {
-   "id": 6,
+   "id": 7,
    "image": "furniture/jar_large.png",
    "imagewidth": 26,
    "imageheight": 43,
@@ -236,7 +252,7 @@
    }
   },
   {
-   "id": 7,
+   "id": 8,
    "image": "furniture/jar_medium.png",
    "imagewidth": 20,
    "imageheight": 33,
@@ -264,7 +280,7 @@
    }
   },
   {
-   "id": 8,
+   "id": 9,
    "image": "furniture/jar_small.png",
    "imagewidth": 14,
    "imageheight": 24,
@@ -292,7 +308,7 @@
    }
   },
   {
-   "id": 9,
+   "id": 10,
    "image": "furniture/jar_tiny.png",
    "imagewidth": 12,
    "imageheight": 20,
@@ -320,7 +336,7 @@
    }
   },
   {
-   "id": 10,
+   "id": 11,
    "image": "furniture/kitchen_table.png",
    "imagewidth": 62,
    "imageheight": 48,
@@ -382,7 +398,7 @@
    }
   },
   {
-   "id": 11,
+   "id": 12,
    "image": "furniture/seat.png",
    "imagewidth": 48,
    "imageheight": 67,
@@ -410,7 +426,7 @@
    }
   },
   {
-   "id": 12,
+   "id": 13,
    "image": "furniture/stone_door.png",
    "imagewidth": 41,
    "imageheight": 45,
@@ -438,7 +454,7 @@
    }
   },
   {
-   "id": 13,
+   "id": 14,
    "image": "furniture/stool.png",
    "imagewidth": 28,
    "imageheight": 29,

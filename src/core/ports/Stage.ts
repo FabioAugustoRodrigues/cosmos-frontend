@@ -15,8 +15,8 @@ export interface Stage {
   pose(character: string, pose?: string): void;
   /** Starts a sound, without waiting for it to end. */
   playSound(sound: string): void;
-  /** Shows or hides layers of the room, such as light. */
-  showLayers(layers: readonly string[], visible: boolean): void;
+  /** Shows or hides layers of the room, such as light, or pieces of furniture. */
+  show(names: readonly string[], visible: boolean): void;
   wait(milliseconds: number): Promise<void>;
   /** Gives the control to the player until Rember reaches a spot. */
   playerReaches(spot: string): Promise<void>;

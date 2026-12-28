@@ -1,10 +1,10 @@
 # Temporary: tests the scenes, until scene 1 takes its place (item 2.7).
-room: test_room
+room: seiva_house
 steps:
   - until: entry
   - sound: power_off
   - hide: [power_on_floor, power_on]
-  - show: power_off
+  - show: dark
   - remember: fact_test_blackout
   - wait: 900
   - { say: scene_test_blackout_1, by: character_seiva }
@@ -15,5 +15,7 @@ steps:
   - { look: character_rember, to: up }
   - { say: scene_test_blackout_3, by: character_seiva }
   - { pose: character_rember, as: normal }
+  - hide: dark
+  - show: [candle_beside_seiva, candle_light]
 
   - until: scene_test_seiva

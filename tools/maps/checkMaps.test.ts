@@ -165,12 +165,15 @@ describe('map checker', () => {
   });
 
   it('RF07: puts the furniture on the map, with the parts that touch the floor', () => {
-    const { rooms, images, problems } = check({ house: map([START], {}, [JAR]) });
+    const hidden = { ...JAR, name: 'full_jar', visible: false, x: 300 };
+    const { rooms, images, problems } = check({ house: map([START], {}, [JAR, hidden]) });
+    const image = 'tiles/furniture/jar.png';
 
     expect(problems).toEqual([]);
-    expect(images).toHaveProperty(['tiles/furniture/jar.png']);
+    expect(images).toHaveProperty([image]);
     expect(rooms.house?.pieces).toEqual([
-      { image: 'tiles/furniture/jar.png', x: 200, y: 100, width: 20, height: 30 },
+      { image, name: 'jar', visible: true, x: 200, y: 100, width: 20, height: 30 },
+      { image, name: 'full_jar', visible: false, x: 300, y: 100, width: 20, height: 30 },
     ]);
     expect(rooms.house?.solids[1]).toEqual([
       { x: 202, y: 124 },

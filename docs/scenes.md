@@ -8,7 +8,7 @@ Each scene is a file in `scenes/`, and the name of the file is the ID of the sce
 
 ```yaml
 # scenes/scene_example.yaml
-room: test_room
+room: seiva_house
 steps:
   - until: kitchen
   - { say: scene_example_1, by: character_rember }
@@ -27,14 +27,14 @@ The scene starts when Rember is in `room`, and happens only once in each game (R
 | `look: <character ID>`, `to: <side>`   | The person turns `up`, `down`, `left` or `right`, such as to face who speaks after a walk          |
 | `pose: <character ID>`, `as: <pose>`   | Changes the drawing to `assets/people/<character ID>_<pose>.png`. `as: normal` changes it back     |
 | `sound: <name>`                        | Plays `assets/sounds/<name>.wav`, without waiting for it to end                                    |
-| `show: <layer>` or `hide: <layer>`     | Shows or hides tile layers of the room, such as light. Also accepts a list                         |
+| `show: <name>` or `hide: <name>`       | Shows or hides tile layers, such as light, or pieces of furniture, by name. Also accepts a list    |
 | `wait: <milliseconds>`                 | Nothing happens for this time                                                                      |
 | `until: <spot>`                        | The player controls Rember until he reaches the spot. In the other steps, he does not walk (RN112) |
 | `until: <fact or scene ID>`            | The player controls Rember until an interaction makes it happen, such as `fact_example_candle`     |
 | `go: <room>/<entrance>`                | Rember goes to another room, and the scene continues there                                         |
 | `remember: <fact>`                     | Keeps that something happened. The name starts with `fact_`                                        |
 
-A spot is a rectangle marked in Tiled ([maps.md](maps.md#special-points)). Layers return to how they are in Tiled, and poses to normal, when Rember leaves the room.
+A spot is a rectangle marked in Tiled ([maps.md](maps.md#special-points)). Layers and furniture return to how they are in Tiled, and poses to normal, when Rember leaves the room.
 
 ## Interactions
 
@@ -42,7 +42,7 @@ A script with `with` starts when the player interacts with a person or an object
 
 ```yaml
 # scenes/scene_example_candle.yaml
-room: test_room
+room: seiva_house
 with: item_example_candle
 unless: fact_example_candle
 steps:
@@ -72,4 +72,4 @@ What happened is kept only while the page is open, until item 2.8.
 
 ## Checker
 
-`npm run content` shows the file and the line of each problem: a text, character, spot, layer, pose, sound, room or entrance that does not exist, a step written in the wrong way, and a condition that nothing makes happen (RF57). It also finds a person or object without interaction (RF52) and a scene that would wait forever (RN54). The same check stops the build.
+`npm run content` shows the file and the line of each problem: a text, character, spot, layer, piece of furniture, pose, sound, room or entrance that does not exist, a step written in the wrong way, and a condition that nothing makes happen (RF57). It also finds a person or object without interaction (RF52) and a scene that would wait forever (RN54). The same check stops the build.

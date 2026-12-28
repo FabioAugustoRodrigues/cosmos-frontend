@@ -3,7 +3,7 @@ import type { Stage } from '../../core/ports/Stage';
 import type { Line, Side } from '../../core/scenes/script';
 import type { Story } from '../../core/scenes/Story';
 import { assetKey } from '../assets';
-import { colorNumber, IVORY, LED_RED, SMOKE_BLACK } from '../colors';
+import { colorNumber, IVORY, SMOKE_BLACK } from '../colors';
 import { Controls } from '../Controls';
 import { Person } from '../Person';
 import { findPath } from '../rooms/path';
@@ -48,8 +48,6 @@ const REMBER = 'character_rember';
 /** A target and the place of its star. */
 interface MarkedTarget extends Target {
   star: Position;
-  /** Temporary: what can be picked up has no drawing until item 2.6. */
-  mark?: GameObjects.Rectangle;
 }
 
 /**
@@ -64,6 +62,7 @@ export class RoomScene extends Scene implements Stage {
   #room!: Room;
   readonly #people = new Map<string, Person>();
   readonly #objects: MarkedTarget[] = [];
+  readonly #pieces: GameObjects.Image[] = [];
   readonly #layers = new Map<string, Tilemaps.TilemapLayerBase>();
   #controls!: Controls;
   #rember!: Person;
@@ -96,6 +95,7 @@ export class RoomScene extends Scene implements Stage {
     this.#awaited = undefined;
     this.#people.clear();
     this.#objects.length = 0;
+    this.#pieces.length = 0;
     this.#layers.clear();
   }
 
@@ -107,11 +107,14 @@ export class RoomScene extends Scene implements Stage {
 
   create(): void {
     this.#showLayers();
-    for (const { image, x, y, width, height } of this.#room.pieces) {
-      this.add
+    for (const { image, name, visible, x, y, width, height } of this.#room.pieces) {
+      const piece = this.add
         .image(x + width / 2, y + height, image)
         .setOrigin(0.5, 1)
-        .setDepth(y + height);
+        .setDepth(y + height)
+        .setVisible(visible)
+        .setName(name);
+      this.#pieces.push(piece);
     }
 
     for (const point of this.#room.points) this.#showPoint(point);
@@ -198,8 +201,11 @@ export class RoomScene extends Scene implements Stage {
     if (!this.sound.locked) this.sound.play(assetKey('sounds', sound));
   }
 
-  showLayers(layers: readonly string[], visible: boolean): void {
-    for (const layer of layers) this.#layers.get(layer)?.setVisible(visible);
+  show(names: readonly string[], visible: boolean): void {
+    for (const name of names) {
+      this.#layers.get(name)?.setVisible(visible);
+      for (const piece of this.#pieces) if (piece.name === name) piece.setVisible(visible);
+    }
   }
 
   wait(milliseconds: number): Promise<void> {
@@ -222,7 +228,6 @@ export class RoomScene extends Scene implements Stage {
   /** The person or object that Rember can interact with now, if there is one (RF52, RN113). */
   #findTarget(): MarkedTarget | undefined {
     const available = ({ id }: Target) => this.#story.canInteract(id, this.#arrival.room);
-    for (const { id, mark } of this.#objects) mark?.setVisible(available({ id } as Target));
     if (this.#leaving || !this.#story.playerInControl) return undefined;
 
     const people = [...this.#people]
@@ -291,25 +296,14 @@ export class RoomScene extends Scene implements Stage {
     });
   }
 
-  /** Places people and objects. The marks are temporary, until the art of item 2.6. */
+  /** Places people and objects. */
   #showPoint(point: RoomPoint): void {
     if (point.type === 'character') {
       this.#addPerson(point.contentId, point);
     } else if (point.type === 'object') {
       const star = { x: centerOf(point).x, y: point.y - STAR_ABOVE_OBJECT };
-      const object: MarkedTarget = { id: point.contentId, area: point, star };
-      if (point.contentId.startsWith('item_test_')) object.mark = this.#showArea(point, IVORY);
-      this.#objects.push(object);
-    } else if (point.type === 'door') {
-      this.#showArea(point, LED_RED);
+      this.#objects.push({ id: point.contentId, area: point, star });
     }
-  }
-
-  #showArea({ x, y, width, height }: RoomPoint, color: string): GameObjects.Rectangle {
-    return this.add
-      .rectangle(x + width / 2, y + height / 2, width, height)
-      .setStrokeStyle(1, colorNumber(color))
-      .setDepth(0);
   }
 }
 

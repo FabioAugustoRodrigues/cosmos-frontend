@@ -71,7 +71,3 @@ Every text uses the font in `assets/fonts/dialogue`, in the BMFont format: an im
 The player interacts through `Story` too: `RoomScene` finds what is in reach (`rooms/reach.ts`), and `Story` decides whether something happens and whether the player is in control.
 
 People who walk alone use `findPath`, in `rooms/path.ts`. If something closes the way, they stop as close as possible, so that a scene never gets stuck.
-
-## Temporary drawings
-
-The figures of the people, and the marks of the doors and of the test candle, are temporary, until the art of item 2.6.

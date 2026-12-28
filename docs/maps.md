@@ -4,15 +4,15 @@ Every room of the game is a map made in [Tiled](https://www.mapeditor.org/), a f
 
 ## Files
 
-| Path                         | What it is                                                              |
-| ---------------------------- | ----------------------------------------------------------------------- |
-| `maps/cosmos.tiled-project`  | Opens everything in Tiled, with the classes of the special points ready |
-| `maps/<room>.tmj`            | One room. The file name is the ID of the room                           |
-| `maps/tiles/<name>.tsj`      | A tileset: how an image is cut into tiles                               |
-| `maps/tiles/<name>.png`      | The image of the tileset                                                |
-| `maps/tiles/placeholder.png` | Temporary tiles, until the art of item 2.6                              |
-| `maps/tiles/furniture.tsj`   | The furniture: one image per piece, each with its solid part            |
-| `maps/tiles/furniture/`      | The images of the furniture, also temporary                             |
+| Path                          | What it is                                                              |
+| ----------------------------- | ----------------------------------------------------------------------- |
+| `maps/cosmos.tiled-project`   | Opens everything in Tiled, with the classes of the special points ready |
+| `maps/<room>.tmj`             | One room. The file name is the ID of the room                           |
+| `maps/tiles/<name>.tsj`       | A tileset: how an image is cut into tiles                               |
+| `maps/tiles/<name>.png`       | The image of the tileset                                                |
+| `maps/tiles/poeira_baixa.png` | Floor, walls and light of Poeira Baixa                                  |
+| `maps/tiles/furniture.tsj`    | The furniture: one image per piece, each with its solid part            |
+| `maps/tiles/furniture/`       | The images of the furniture                                             |
 
 ## Change a room
 
@@ -22,7 +22,9 @@ Every room of the game is a map made in [Tiled](https://www.mapeditor.org/), a f
 4. To paint the floor or the walls, choose the layer, press `B` and click a tile in the _Tilesets_ panel. `E` is the eraser. When a wall changes, also change its shape in `collision`.
 5. Save with `Ctrl+S`. The game reloads by itself.
 
-A layer hidden in Tiled (the eye in the _Layers_ panel) is also hidden in the game. The test room uses this for its two lights: `power_on` and `power_off`, the blackout. Show only one of them at a time.
+A layer hidden in Tiled (the eye in the _Layers_ panel) is also hidden in the game. Seiva's house uses this for its light: `power_on` with `power_on_floor`, `dark` (everything off) and `candle_light`. Show only one of the three at a time.
+
+A hidden piece of furniture is also hidden, but its solid part still works. The scenes show and hide layers and pieces by their names ([scenes.md](scenes.md#steps)). The candle is an example: `candle_in_kitchen` starts visible and `candle_beside_seiva` starts hidden.
 
 ## Layers
 
@@ -36,7 +38,7 @@ Layers lower in the panel are drawn first. The object layers must have these nam
 
 Tile layers below `furniture` in the panel stay behind people, and the ones above it stay in front.
 
-`collision` is hidden in the test room, so that it does not cover the drawing. Click its eye to see it. Hidden or not, it always works.
+`collision` is hidden in Seiva's house, so that it does not cover the drawing. Click its eye to see it. Hidden or not, it always works.
 
 The solid part of a piece is only its base on the floor. To change it, open the tileset `furniture` and use _View > Views and Toolbars > Tile Collision Editor_.
 
@@ -44,19 +46,19 @@ The solid part of a piece is only its base on the floor. To change it, open the 
 
 They are in the object layer `points`. Each one has a **Class** and a **Name**, in the _Properties_ panel:
 
-| Class       | Shape     | Name                                                                     | Example            |
-| ----------- | --------- | ------------------------------------------------------------------------ | ------------------ |
-| `character` | Point     | ID of the character in the content                                       | `character_seiva`  |
-| `object`    | Rectangle | What Rember can examine or pick up, starting with `item` or `object`     | `object_test_desk` |
-| `door`      | Rectangle | Room and entrance it leads to, separated by `/`                          | `test_room/start`  |
-| `entrance`  | Point     | Where Rember appears when arriving. Unique in the room                   | `start`            |
-| `spot`      | Rectangle | A place that the scenes use ([scenes.md](scenes.md)). Unique in the room | `kitchen`          |
+| Class       | Shape     | Name                                                                     | Example             |
+| ----------- | --------- | ------------------------------------------------------------------------ | ------------------- |
+| `character` | Point     | ID of the character in the content                                       | `character_seiva`   |
+| `object`    | Rectangle | What Rember can examine or pick up, starting with `item` or `object`     | `object_test_desk`  |
+| `door`      | Rectangle | Room and entrance it leads to, separated by `/`                          | `seiva_house/start` |
+| `entrance`  | Point     | Where Rember appears when arriving. Unique in the room                   | `start`             |
+| `spot`      | Rectangle | A place that the scenes use ([scenes.md](scenes.md)). Unique in the room | `kitchen`           |
 
 What happens with each character and object is in a script ([scenes.md](scenes.md#interactions)). Draw the rectangle of an object down to the floor in front of it, because the distance is measured from Rember's feet.
 
 To create one, choose the `points` layer and press `I` (point) or `R` (rectangle).
 
-Rember goes through a door when the middle of the feet enters its rectangle, so keep every entrance outside the doors. The door of the test room leads to `test_room_2`, a small empty room that only exists to test doors.
+Rember goes through a door when the middle of the feet enters its rectangle, so keep every entrance outside the doors. The door of Seiva's house leads to `test_room_2`, a small empty room that only exists to test doors.
 
 ## Make a new room
 

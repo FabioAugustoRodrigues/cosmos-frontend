@@ -35,6 +35,9 @@ export type Solid = readonly Position[];
 /** A loose piece of furniture. People pass in front of it and behind it. */
 export interface Piece extends Area {
   image: string;
+  /** The scenes use it to show or hide the piece. More than one can have the same name. */
+  name: string;
+  visible: boolean;
 }
 
 /** A room made in Tiled, already checked by tools/maps. */

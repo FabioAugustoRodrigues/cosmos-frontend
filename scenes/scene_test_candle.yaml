@@ -1,9 +1,10 @@
 # Temporary: tests the interactions, until item 2.7.
-room: test_room
+room: seiva_house
 with: item_test_candle
 if: fact_test_blackout
 unless: fact_test_candle
 steps:
   - { say: scene_test_candle_1, by: character_rember }
+  - hide: candle_in_kitchen
   - { pose: character_rember, as: candle }
   - remember: fact_test_candle
