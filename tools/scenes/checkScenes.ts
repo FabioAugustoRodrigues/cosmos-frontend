@@ -1,0 +1,232 @@
+import { isMap, isSeq, LineCounter, type Node, parseDocument } from 'yaml';
+import type { Condition, SceneScript, Step } from '../../src/core/scenes/script.ts';
+import type { Room } from '../../src/game/rooms/room.ts';
+import type { ContentFile, Problem } from '../content/checkContent.ts';
+
+export interface ScenesToCheck {
+  files: readonly ContentFile[];
+  rooms: Readonly<Record<string, Room>>;
+  /** The texts of each language, by ID. */
+  texts: Readonly<Record<string, Readonly<Record<string, string>>>>;
+  /** The names of the files in assets/sounds. */
+  sounds: ReadonlySet<string>;
+}
+
+export interface CheckedScenes {
+  /** In the order of the files. Only complete when there are no problems. */
+  scenes: SceneScript[];
+  problems: Problem[];
+}
+
+type Report = (message: string) => void;
+type Fields = Record<string, unknown>;
+
+/** The fields each kind of step has, besides the conditions. The first one names the step. */
+const STEPS: Record<string, readonly string[]> = {
+  say: ['say', 'by'],
+  walk: ['walk', 'to'],
+  sound: ['sound'],
+  show: ['show'],
+  hide: ['hide'],
+  wait: ['wait'],
+  until: ['until'],
+  go: ['go'],
+  remember: ['remember'],
+};
+const CONDITIONS = ['if', 'unless'];
+
+/** Rember is in every room, without a point on the map. */
+const REMBER = 'character_rember';
+
+const FILE_FORMAT = /(?:^|\/)(scene(?:_[a-z0-9]+)+)\.yaml$/;
+const FACT_FORMAT = /^fact(?:_[a-z0-9]+)+$/;
+
+/** Checks every scene, so that an error appears before anyone plays it (RF57). */
+export function checkScenes({ files, rooms, texts, sounds }: ScenesToCheck): CheckedScenes {
+  const scenes: SceneScript[] = [];
+  const problems: Problem[] = [];
+  const conditions: { id: string; report: Report }[] = [];
+
+  for (const { path, source } of files) {
+    const lines = new LineCounter();
+    const document = parseDocument(source, { lineCounter: lines });
+    const reportAt =
+      (node: unknown): Report =>
+      (message) => {
+        const offset = (node as Node | null)?.range?.[0] ?? 0;
+        problems.push({ path, line: Math.max(1, lines.linePos(offset).line), message });
+      };
+    const report = reportAt(null);
+
+    const [error] = document.errors;
+    if (error !== undefined) {
+      const line = lines.linePos(error.pos[0]).line;
+      const message = `The YAML is not valid: ${error.message.split('\n')[0]}`;
+      problems.push({ path, line, message });
+      continue;
+    }
+
+    const id = FILE_FORMAT.exec(path)?.[1];
+    if (id === undefined) {
+      report('The file name must be the ID of the scene, such as "scene_example.yaml" (RN51).');
+      continue;
+    }
+    const steps = isMap(document.contents) ? document.contents.get('steps') : undefined;
+    if (!isSeq(steps) || steps.items.length === 0) {
+      report('The scene must have "room" and a list of "steps".');
+      continue;
+    }
+
+    const { room, ...rest } = document.toJS() as Fields;
+    delete rest.steps;
+    const first = typeof room === 'string' ? rooms[room] : undefined;
+    if (typeof room !== 'string' || first === undefined) {
+      report(`The room "${String(room)}" does not exist.`);
+      continue;
+    }
+    for (const field of Object.keys(rest)) {
+      if (!CONDITIONS.includes(field)) report(`"${field}" is not a field of a scene.`);
+    }
+
+    // After a "go" with a condition, Rember can be in more than one room.
+    let current = [first];
+    const checked: Step[] = [];
+
+    for (const item of steps.items) {
+      const reportStep = reportAt(item);
+      const fields = isMap(item) ? (item.toJS(document) as Fields) : {};
+      const condition = readCondition(fields, reportStep, conditions);
+      const step = readStep(fields, { current, rooms, texts, sounds, report: reportStep });
+      if (step === undefined) continue;
+
+      checked.push({ ...step, ...condition });
+      if (step.do === 'go') {
+        const next = rooms[step.room];
+        const always = Object.keys(condition).length === 0;
+        if (next !== undefined) current = always ? [next] : [...current, next];
+      }
+    }
+
+    scenes.push({ id, room, ...readCondition(rest, report, conditions), steps: checked });
+  }
+
+  const known = new Set(
+    scenes.flatMap(({ id, steps }) => [
+      id,
+      ...steps.flatMap((step) => (step.do === 'remember' ? [step.fact] : [])),
+    ]),
+  );
+  for (const { id, report } of conditions) {
+    if (!known.has(id)) report(`Nothing makes "${id}" happen: no scene has or remembers it.`);
+  }
+
+  return { scenes, problems };
+}
+
+function readCondition(
+  fields: Fields,
+  report: Report,
+  found: { id: string; report: Report }[],
+): Condition {
+  const condition: Record<string, string[]> = {};
+
+  for (const field of CONDITIONS) {
+    if (fields[field] === undefined) continue;
+    const ids = names(fields[field]);
+    if (ids.length === 0) report(`"${field}" must have one ID or a list of IDs.`);
+    for (const id of ids) found.push({ id, report });
+    condition[field] = ids;
+  }
+  return condition;
+}
+
+interface StepContext extends Omit<ScenesToCheck, 'files'> {
+  current: readonly Room[];
+  report: Report;
+}
+
+function readStep(fields: Fields, context: StepContext): Step | undefined {
+  const { current, rooms, texts, sounds, report } = context;
+  const own = Object.keys(fields).filter((field) => !CONDITIONS.includes(field));
+  const kind = own.find((field) => field in STEPS);
+  const expected = STEPS[kind ?? ''];
+
+  if (kind === undefined || expected === undefined) {
+    report(`The step must be one of these: ${Object.keys(STEPS).join(', ')}.`);
+    return undefined;
+  }
+  if (own.length !== expected.length || !expected.every((field) => own.includes(field))) {
+    report(`The step "${kind}" must have ${expected.map((field) => `"${field}"`).join(' and ')}.`);
+    return undefined;
+  }
+
+  const value = fields[kind];
+  const name = String(value);
+  const needsText = (id: string) => {
+    for (const [language, ids] of Object.entries(texts)) {
+      if (!Object.hasOwn(ids, id)) report(`"${id}" does not exist in content/${language}.`);
+    }
+  };
+  const needsPoint = (type: 'spot' | 'character', id: string) => {
+    const has = ({ points }: Room) =>
+      points.some((p) => p.type === type && (p.type === 'spot' ? p.name : p.contentId) === id);
+    if (!current.every(has)) report(`The room has no ${type} "${id}".`);
+  };
+
+  switch (kind) {
+    case 'say': {
+      const speaker = String(fields.by);
+      if (!speaker.startsWith('character_')) report(`"${speaker}" is not a character.`);
+      needsText(speaker);
+      needsText(name);
+      return { do: 'say', line: { speaker, text: name } };
+    }
+    case 'walk':
+      if (name !== REMBER) needsPoint('character', name);
+      needsPoint('spot', String(fields.to));
+      return { do: 'walk', character: name, spot: String(fields.to) };
+    case 'sound':
+      if (!sounds.has(name)) report(`There is no assets/sounds/${name}.wav.`);
+      return { do: 'sound', sound: name };
+    case 'show':
+    case 'hide': {
+      const layers = names(value);
+      if (layers.length === 0) report(`"${kind}" must have one layer or a list of layers.`);
+      for (const layer of layers) {
+        if (!current.every((room) => layersOf(room).includes(layer))) {
+          report(`The room has no tile layer "${layer}".`);
+        }
+      }
+      return { do: kind, layers };
+    }
+    case 'wait':
+      if (typeof value !== 'number' || !(value > 0)) {
+        report('"wait" must be a number of milliseconds, such as 500.');
+      }
+      return { do: 'wait', milliseconds: Number(value) };
+    case 'until':
+      needsPoint('spot', name);
+      return { do: 'until', spot: name };
+    case 'go': {
+      const [room = '', entrance = ''] = name.split('/');
+      const points = rooms[room]?.points ?? [];
+      if (!points.some((p) => p.type === 'entrance' && p.name === entrance)) {
+        report(`"${name}" must be a room and an entrance that exist, such as "test_room/start".`);
+      }
+      return { do: 'go', room, entrance };
+    }
+    default:
+      if (!FACT_FORMAT.test(name)) report(`"${name}" must be a fact, such as "fact_example".`);
+      return { do: 'remember', fact: name };
+  }
+}
+
+/** One name or a list of names. Empty when it is something else. */
+function names(value: unknown): string[] {
+  const list: unknown[] = Array.isArray(value) ? value : [value];
+  return list.every((item) => typeof item === 'string') ? list : [];
+}
+
+function layersOf(room: Room): string[] {
+  return (room.map as { layers: { name: string }[] }).layers.map(({ name }) => name);
+}

@@ -44,12 +44,13 @@ The solid part of a piece is only its base on the floor. To change it, open the 
 
 They are in the object layer `points`. Each one has a **Class** and a **Name**, in the _Properties_ panel:
 
-| Class       | Shape     | Name                                                        | Example            |
-| ----------- | --------- | ----------------------------------------------------------- | ------------------ |
-| `character` | Point     | ID of the character in the content                          | `character_seiva`  |
-| `object`    | Rectangle | ID of the content it shows, starting with `item` or `scene` | `scene_test_table` |
-| `door`      | Rectangle | Room and entrance it leads to, separated by `/`             | `test_room/start`  |
-| `entrance`  | Point     | Where Rember appears when arriving. Unique in the room      | `start`            |
+| Class       | Shape     | Name                                                                     | Example            |
+| ----------- | --------- | ------------------------------------------------------------------------ | ------------------ |
+| `character` | Point     | ID of the character in the content                                       | `character_seiva`  |
+| `object`    | Rectangle | ID of the content it shows, starting with `item` or `scene`              | `scene_test_table` |
+| `door`      | Rectangle | Room and entrance it leads to, separated by `/`                          | `test_room/start`  |
+| `entrance`  | Point     | Where Rember appears when arriving. Unique in the room                   | `start`            |
+| `spot`      | Rectangle | A place that the scenes use ([scenes.md](scenes.md)). Unique in the room | `kitchen`          |
 
 To create one, choose the `points` layer and press `I` (point) or `R` (rectangle).
 
@@ -77,6 +78,7 @@ The screen is 22.5 tiles high. In a room of exactly 23, it hides the top half of
 | Format the game can show, and points with the right class and shape | RF02 |
 | A `collision` layer that is not empty, with valid shapes            | RF07 |
 | No character or entrance on something solid                         | RF07 |
+| People can walk to the middle of every spot                         | RF50 |
 | No entrance on a door                                               | RF01 |
 
 No check replaces a person looking at the map in Tiled (RN08).

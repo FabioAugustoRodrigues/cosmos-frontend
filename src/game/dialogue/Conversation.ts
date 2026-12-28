@@ -1,11 +1,3 @@
-/** Something someone says. */
-export interface Line {
-  /** ID of the character, which also gives the name, the portrait and the sound. */
-  speaker: string;
-  /** ID of the text. */
-  text: string;
-}
-
 /** A piece of a line that fits the dialogue box. */
 export interface Page {
   speaker: string;

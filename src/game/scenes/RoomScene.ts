@@ -1,20 +1,26 @@
 import { Cameras, Scene, Tilemaps } from 'phaser';
 import type { ContentReader } from '../../core/ports/ContentReader';
-import { FONT } from '../assets';
+import type { Stage } from '../../core/ports/Stage';
+import type { Line } from '../../core/scenes/script';
+import type { Story } from '../../core/scenes/Story';
+import { assetKey, FONT } from '../assets';
 import { colorNumber, DUST_BLUE, IVORY, LED_RED, SMOKE_BLACK } from '../colors';
 import { Controls } from '../Controls';
-import { Figure } from '../Figure';
+import { Person } from '../Person';
+import { findPath } from '../rooms/path';
 import {
+  type Area,
   cameraArea,
+  centerOf,
   doorAt,
+  isInside,
   type Position,
   type Room,
+  roomArea,
   type RoomFiles,
   type RoomPoint,
-  type Solid,
 } from '../rooms/room';
-import { personSolid, stride, walk } from '../rooms/walking';
-import { TEST_CONVERSATION } from '../testConversation';
+import { stride, walk, WALK_SPEED } from '../rooms/walking';
 import type { DialogueSetup } from './DialogueScene';
 
 /** The place where Rember appears. */
@@ -31,24 +37,34 @@ const FADE_TIME = 250;
 /** After a pause, such as another browser tab, Rember does not jump ahead. */
 const LONGEST_FRAME = 0.05;
 
-/** Shows a room made in Tiled, where Rember walks (RF01, RF02, RF07). */
-export class RoomScene extends Scene {
+const REMBER = 'character_rember';
+
+/**
+ * Shows a room made in Tiled, where Rember walks (RF01, RF02, RF07), and what happens there in the
+ * scenes (RF50).
+ */
+export class RoomScene extends Scene implements Stage {
   readonly #content: ContentReader;
   readonly #files: RoomFiles;
+  readonly #story: Story;
   #arrival: Arrival;
 
   #room!: Room;
-  #solids: Solid[] = [];
+  readonly #people = new Map<string, Person>();
+  readonly #layers = new Map<string, Tilemaps.TilemapLayerBase>();
   #controls!: Controls;
-  #rember!: Figure;
-  #position: Position = { x: 0, y: 0 };
+  #rember!: Person;
   #leaving = false;
-  #talking = false;
+  /** The spot a scene is waiting for the player to reach. */
+  #awaited: { spot: Area; reached: () => void } | undefined;
+  /** Tells a scene that the new room is ready. */
+  #entered: (() => void) | undefined;
 
-  constructor(content: ContentReader, files: RoomFiles, start: Arrival) {
+  constructor(content: ContentReader, files: RoomFiles, story: Story, start: Arrival) {
     super('room');
     this.#content = content;
     this.#files = files;
+    this.#story = story;
     this.#arrival = start;
   }
 
@@ -63,7 +79,9 @@ export class RoomScene extends Scene {
     }
     this.#room = found;
     this.#leaving = false;
-    this.#talking = false;
+    this.#awaited = undefined;
+    this.#people.clear();
+    this.#layers.clear();
   }
 
   preload(): void {
@@ -81,50 +99,105 @@ export class RoomScene extends Scene {
         .setDepth(y + height);
     }
 
-    this.#solids = [...this.#room.solids];
     for (const point of this.#room.points) this.#showPoint(point);
 
     this.#controls = new Controls(this);
-    this.#position = this.#findEntrance();
-    this.#rember = new Figure(this, this.#position);
+    this.#rember = this.#addPerson(REMBER, this.#findEntrance());
 
     const { x, y, width, height } = cameraArea(this.#room);
     this.cameras.main
       .setBounds(x, y, width, height)
-      .startFollow(this.#rember, true, 1, 1, 0, 20)
+      .startFollow(this.#rember.figure, true, 1, 1, 0, 20)
       .fadeIn(FADE_TIME, ...rgb(SMOKE_BLACK));
+
+    this.#entered?.();
+    this.#entered = undefined;
+    void this.#story.enter(this.#arrival.room, this);
   }
 
   override update(_time: number, milliseconds: number): void {
-    if (this.#leaving || this.#talking) return;
-    if (this.#controls.interacts()) {
-      this.#talk();
-      return;
-    }
+    const seconds = Math.min(milliseconds / 1000, LONGEST_FRAME);
+    for (const person of this.#people.values()) person.follow(WALK_SPEED * seconds);
+
+    // During a scene, the player only walks when it asks, and the doors do not work (RN112).
+    const { playing } = this.#story;
+    if (this.#leaving || (playing && this.#awaited === undefined)) return;
 
     const direction = this.#controls.direction();
-    const move = stride(direction, Math.min(milliseconds / 1000, LONGEST_FRAME));
-    this.#position = walk(this.#position, move, this.#solids);
-    this.#rember.standAt(this.#position);
-    this.#rember.lookTo(direction);
+    const { position } = this.#rember;
+    const solids = this.#solidsFor(this.#rember);
+    this.#rember.moveTo(walk(position, stride(direction, seconds), solids), direction);
 
-    const door = doorAt(this.#position, this.#room.points);
-    if (door !== undefined) this.#leaveTo({ room: door.room, entrance: door.entrance });
+    if (this.#awaited !== undefined) {
+      if (!isInside(this.#rember.position, this.#awaited.spot)) return;
+      this.#awaited.reached();
+      this.#awaited = undefined;
+    } else if (!playing) {
+      const door = doorAt(this.#rember.position, this.#room.points);
+      if (door !== undefined) this.#leaveTo({ room: door.room, entrance: door.entrance });
+    }
   }
 
-  /** Temporary: the same conversation anywhere, until item 2.5. Rember waits for it to end. */
-  #talk(): void {
-    this.#talking = true;
-    const setup: DialogueSetup = {
-      lines: TEST_CONVERSATION,
-      personY: this.#position.y - this.cameras.main.worldView.y,
-      onEnd: () => {
-        // The key that ends a conversation must not start another.
-        this.#controls.interacts();
-        this.#talking = false;
-      },
-    };
-    this.scene.launch('dialogue', setup);
+  say(lines: readonly Line[]): Promise<void> {
+    return new Promise((onEnd) => {
+      const personY = this.#rember.position.y - this.cameras.main.worldView.y;
+      const setup: DialogueSetup = { lines, personY, onEnd };
+      this.scene.launch('dialogue', setup);
+    });
+  }
+
+  walk(character: string, spot: string): Promise<void> {
+    const person = this.#people.get(character);
+    if (person === undefined) throw new Error(`"${character}" is not in this room.`);
+
+    const goal = centerOf(this.#findSpot(spot));
+    const solids = this.#solidsFor(person);
+    const { points } = findPath(person.position, goal, solids, roomArea(this.#room));
+    return person.walkAlong(points);
+  }
+
+  playSound(sound: string): void {
+    // The browser only allows sound after the first key.
+    if (!this.sound.locked) this.sound.play(assetKey('sounds', sound));
+  }
+
+  showLayers(layers: readonly string[], visible: boolean): void {
+    for (const layer of layers) this.#layers.get(layer)?.setVisible(visible);
+  }
+
+  wait(milliseconds: number): Promise<void> {
+    return new Promise((resolve) => this.time.delayedCall(milliseconds, resolve));
+  }
+
+  playerReaches(spot: string): Promise<void> {
+    return new Promise((reached) => {
+      this.#awaited = { spot: this.#findSpot(spot), reached };
+    });
+  }
+
+  go(room: string, entrance: string): Promise<void> {
+    return new Promise((resolve) => {
+      this.#entered = resolve;
+      this.#leaveTo({ room, entrance });
+    });
+  }
+
+  #addPerson(id: string, position: Position): Person {
+    const person = new Person(this, position);
+    this.#people.set(id, person);
+    return person;
+  }
+
+  /** Everything this person cannot walk through, other people included (RF07). */
+  #solidsFor(person: Person) {
+    const others = [...this.#people.values()].filter((other) => other !== person);
+    return [...this.#room.solids, ...others.map(({ solid }) => solid)];
+  }
+
+  #findSpot(name: string): Area {
+    const spot = this.#room.points.find((p) => p.type === 'spot' && p.name === name);
+    if (spot === undefined) throw new Error(`The room has no spot "${name}".`);
+    return spot;
   }
 
   #leaveTo(arrival: Arrival): void {
@@ -152,10 +225,9 @@ export class RoomScene extends Scene {
     map.layers.forEach(({ name, visible }, i) => {
       const depth = this.#room.frontLayers.includes(name) ? IN_FRONT : BEHIND;
       // A layer hidden in Tiled is also hidden in the game.
-      map
-        .createLayer(name, map.tilesets)
-        ?.setVisible(visible)
-        .setDepth(depth + i);
+      const layer = map.createLayer(name, map.tilesets);
+      layer?.setVisible(visible).setDepth(depth + i);
+      if (layer) this.#layers.set(name, layer);
     });
   }
 
@@ -164,8 +236,7 @@ export class RoomScene extends Scene {
     const centerX = point.x + point.width / 2;
 
     if (point.type === 'character') {
-      new Figure(this, point);
-      this.#solids.push(personSolid(point));
+      this.#addPerson(point.contentId, point);
       this.#showName(point.contentId, centerX, point.y - 42, 1);
     } else if (point.type === 'object') {
       this.#showArea(point, DUST_BLUE);

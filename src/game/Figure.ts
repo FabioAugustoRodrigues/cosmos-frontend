@@ -31,7 +31,7 @@ export class Figure extends GameObjects.Container {
     if (x === 0 && y === 0) return;
 
     this.#eyes.forEach((eye, i) => {
-      eye.setX((i === 0 ? -2 : 2) + x * 2).setVisible(y >= 0);
+      eye.setX((i === 0 ? -2 : 2) + Math.round(x * 2)).setVisible(y > -0.5);
     });
   }
 }

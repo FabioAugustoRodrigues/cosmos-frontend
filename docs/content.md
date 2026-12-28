@@ -15,7 +15,7 @@ ui_title: COSMOS
 - Files can be separated as needed, also in subfolders. They end in `.yaml`.
 - Use quotes when the text has `: ` or ` #`, starts with a symbol, or is only a number.
 
-The format of the scenes is defined in item 2.4.
+The scripts of the scenes are in another folder ([scenes.md](scenes.md)).
 
 ## Characters
 
@@ -26,6 +26,8 @@ The name of a character is the text of its ID, in `characters.yaml`. The rest is
 | `assets/portraits/character_<x>.png` | Portrait of 64 × 64 pixels            | The text uses the whole box         |
 | `assets/voices/character_<x>.wav`    | Sound of each letter, of up to 0.05 s | The lines of the character are mute |
 
+The other sounds of the game are in `assets/sounds/`.
+
 The current portraits are temporary, until item 2.6, and so are the sounds.
 
 ## How it reaches the game
@@ -34,7 +36,7 @@ When the game is built, `tools/content/contentPlugin.ts` checks the files and co
 
 ## Checker
 
-`npm run content` checks the texts, then the maps ([maps.md](maps.md)) and then the files in `assets/`. It shows the file, the line and the reason of each problem. It runs on GitHub Actions. Problems in the texts and in the maps also stop the build.
+`npm run content` checks the texts, then the maps ([maps.md](maps.md)) then the files in `assets/` and then the scenes ([scenes.md](scenes.md)). It shows the file, the line and the reason of each problem. It runs on GitHub Actions. Problems in the texts, in the maps and in the scenes also stop the build.
 
 | Check                                                  | Rule |
 | ------------------------------------------------------ | ---- |

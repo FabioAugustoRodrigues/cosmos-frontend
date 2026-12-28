@@ -1,6 +1,8 @@
 # Temporary texts of the test room. They leave the game with it.
 scene_test_table: Uma mesa.
-scene_test_horse_1: Esse cavalinho era da minha avó. E da avó dela. Ninguém sabe de onde veio.
-scene_test_horse_2: Você sempre diz isso.
-scene_test_horse_3: Porque é verdade.
-scene_test_radio: '...o Grande Conselho lembra: a Crise é passageira e está sob controle. Economize energia.'
+
+# scenes/scene_test_blackout.yaml
+scene_test_blackout_1: Pronto. Outra vez.
+scene_test_blackout_2: Rember, pega a vela na cozinha pra mim?
+scene_test_blackout_3: Achei.
+scene_test_blackout_4: Acende aqui, perto de mim.

@@ -8,7 +8,7 @@ const files = import.meta.glob<string>('/assets/*/*.{png,xml,wav}', {
   eager: true,
 });
 
-export type AssetFolder = 'fonts' | 'portraits' | 'voices';
+export type AssetFolder = 'fonts' | 'portraits' | 'sounds' | 'voices';
 
 /** Every file of a folder: the name, without the ending, and the address. */
 export function assetsIn(folder: AssetFolder, ending: string): [string, string][] {

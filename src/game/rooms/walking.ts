@@ -41,6 +41,7 @@ export function walk(from: Position, move: Position, solids: readonly Solid[]): 
 /** Whether feet in this position would be on something solid. */
 export function touchesSolid(position: Position, solids: readonly Solid[]): boolean {
   return solids.some((solid) => {
+    if (isFar(position, solid)) return false;
     const { distance, inside } = nearestEdge(position, solid);
     return inside || distance < FEET_RADIUS - TOLERANCE;
   });
@@ -54,6 +55,24 @@ export function personSolid({ x, y }: Position): Solid {
     { x: x + 7, y: y + 2 },
     { x: x - 7, y: y + 2 },
   ];
+}
+
+const boxes = new WeakMap<Solid, { left: number; right: number; top: number; bottom: number }>();
+
+/** A quick check that avoids measuring every edge of what is not close. */
+function isFar({ x, y }: Position, solid: Solid): boolean {
+  let box = boxes.get(solid);
+  if (box === undefined) {
+    const [xs, ys] = [solid.map((corner) => corner.x), solid.map((corner) => corner.y)];
+    box = {
+      left: Math.min(...xs) - FEET_RADIUS,
+      right: Math.max(...xs) + FEET_RADIUS,
+      top: Math.min(...ys) - FEET_RADIUS,
+      bottom: Math.max(...ys) + FEET_RADIUS,
+    };
+    boxes.set(solid, box);
+  }
+  return x < box.left || x > box.right || y < box.top || y > box.bottom;
 }
 
 function pushOut(position: Position, solids: readonly Solid[]): Position {

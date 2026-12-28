@@ -1182,6 +1182,42 @@
                  "width":0,
                  "x":640,
                  "y":446
+                }, 
+                {
+                 "height":24,
+                 "id":47,
+                 "name":"entry",
+                 "opacity":1,
+                 "rotation":0,
+                 "type":"spot",
+                 "visible":true,
+                 "width":80,
+                 "x":600,
+                 "y":408
+                }, 
+                {
+                 "height":166,
+                 "id":48,
+                 "name":"kitchen",
+                 "opacity":1,
+                 "rotation":0,
+                 "type":"spot",
+                 "visible":true,
+                 "width":200,
+                 "x":650,
+                 "y":204
+                }, 
+                {
+                 "height":16,
+                 "id":49,
+                 "name":"beside_seiva",
+                 "opacity":1,
+                 "rotation":0,
+                 "type":"spot",
+                 "visible":true,
+                 "width":16,
+                 "x":462,
+                 "y":392
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -1190,7 +1226,7 @@
          "y":0
         }],
  "nextlayerid":10,
- "nextobjectid":47,
+ "nextobjectid":50,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.12.2-2-geb83ddb9",

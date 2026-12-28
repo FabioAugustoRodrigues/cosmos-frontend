@@ -13,6 +13,7 @@ describe('asset checker', () => {
       problemsOf([
         'assets/portraits/character_seiva.png',
         'assets/voices/character_seiva.wav',
+        'assets/sounds/power_off.wav',
         'assets/fonts/dialogue.png',
         'assets/fonts/dialogue.xml',
         'assets/fonts/dialogue.OFL.txt',

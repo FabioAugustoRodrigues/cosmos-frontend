@@ -15,8 +15,10 @@ export class LoadingScene extends Scene {
     for (const [name, address] of assetsIn('portraits', '.png')) {
       this.load.image(assetKey('portraits', name), address);
     }
-    for (const [name, address] of assetsIn('voices', '.wav')) {
-      this.load.audio(assetKey('voices', name), address);
+    for (const folder of ['sounds', 'voices'] as const) {
+      for (const [name, address] of assetsIn(folder, '.wav')) {
+        this.load.audio(assetKey(folder, name), address);
+      }
     }
   }
 

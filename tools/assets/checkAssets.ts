@@ -11,6 +11,7 @@ export interface AssetsToCheck {
 
 const FORMATS = [
   /^assets\/fonts\/[a-z0-9_]+\.(png|xml|OFL\.txt)$/,
+  /^assets\/sounds\/[a-z0-9_]+\.wav$/,
   /^assets\/(portraits|voices)\/([^/]+)\.(png|wav)$/,
 ];
 
@@ -25,7 +26,8 @@ export function checkAssets({ paths, fonts, texts }: AssetsToCheck): Problem[] {
     if (!FORMATS.some((format) => format.test(path)) || (expected && expected !== ending)) {
       problems.push({
         path,
-        message: 'Must be a font, a ".png" in assets/portraits or a ".wav" in assets/voices.',
+        message:
+          'Must be a font, a ".png" in assets/portraits or a ".wav" in assets/voices or assets/sounds.',
       });
     } else if (expected !== undefined) {
       const id =

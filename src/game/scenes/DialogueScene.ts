@@ -1,9 +1,10 @@
 import { type GameObjects, Scene } from 'phaser';
 import type { ContentReader } from '../../core/ports/ContentReader';
+import type { Line } from '../../core/scenes/script';
 import { assetKey, FONT } from '../assets';
 import { colorNumber, GRAPHITE, IVORY, LIGHT_SILVER, SILVER_GRAY, SMOKE_BLACK } from '../colors';
 import { Controls } from '../Controls';
-import { Conversation, hasSound, type Line, type Page } from '../dialogue/Conversation';
+import { Conversation, hasSound, type Page } from '../dialogue/Conversation';
 import { boxArea } from '../dialogue/boxArea';
 import { splitPages } from '../dialogue/pages';
 import type { Area } from '../rooms/room';

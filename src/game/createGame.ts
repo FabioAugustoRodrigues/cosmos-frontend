@@ -1,5 +1,7 @@
 import { AUTO, Game, Scale } from 'phaser';
 import type { ContentReader } from '../core/ports/ContentReader';
+import type { SceneScript } from '../core/scenes/script';
+import { Story } from '../core/scenes/Story';
 import { SMOKE_BLACK } from './colors';
 import type { RoomFiles } from './rooms/room';
 import { DialogueScene } from './scenes/DialogueScene';
@@ -20,9 +22,10 @@ export interface GameSetup {
   roomFiles: RoomFiles;
   /** Where the game starts. */
   start: Arrival;
+  scenes: readonly SceneScript[];
 }
 
-export function createGame(parent: string, { content, roomFiles, start }: GameSetup): Game {
+export function createGame(parent: string, { content, roomFiles, start, scenes }: GameSetup): Game {
   const game = new Game({
     type: AUTO,
     parent,
@@ -33,7 +36,7 @@ export function createGame(parent: string, { content, roomFiles, start }: GameSe
     scale: { mode: Scale.NONE, zoom: currentZoom() },
     scene: [
       new LoadingScene(),
-      new RoomScene(content, roomFiles, start),
+      new RoomScene(content, roomFiles, new Story(scenes), start),
       new DialogueScene(content),
     ],
   });

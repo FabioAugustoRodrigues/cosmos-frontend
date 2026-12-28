@@ -10,6 +10,8 @@ const WALL = { name: 'wall', rotation: 0, x: 0, y: 0, width: 640, height: 16 };
 const COLLISION = { type: 'objectgroup', name: 'collision', objects: [WALL] };
 const DOOR = { ...TABLE, type: 'door', name: 'house/start' };
 
+const SPOT = { ...TABLE, type: 'spot', name: 'kitchen' };
+
 const FURNITURE = {
   tiles: [
     {
@@ -22,6 +24,8 @@ const FURNITURE = {
   ],
 };
 const JAR = { gid: 103, name: 'jar', rotation: 0, x: 200, y: 130, width: 20, height: 30 };
+
+const points = (...objects: object[]) => ({ type: 'objectgroup', name: 'points', objects });
 
 function map(objects: object[], changes: object = {}, furniture: object[] = []): object {
   return {
@@ -189,6 +193,25 @@ describe('map checker', () => {
 
     expect(problemsOf({ house: map([], { layers: [collision] }) })).toEqual([
       expect.stringContaining('a rectangle or a polygon'),
+    ]);
+  });
+
+  it('RF50: accepts a spot that people can reach', () => {
+    const { rooms, problems } = check({ house: map([START, SPOT]) });
+
+    expect(problems).toEqual([]);
+    expect(rooms.house?.points[1]).toMatchObject({ type: 'spot', name: 'kitchen' });
+  });
+
+  it('RF50: refuses a spot closed by something solid, and a repeated one', () => {
+    const wall = { ...WALL, y: 120, height: 8 };
+    const collision = { ...COLLISION, objects: [WALL, wall] };
+
+    expect(
+      problemsOf({ house: map([START, SPOT], { layers: [collision, points(START, SPOT)] }) }),
+    ).toEqual([expect.stringContaining('nobody can walk to its middle')]);
+    expect(problemsOf({ house: map([START, SPOT, SPOT]) })).toEqual([
+      expect.stringContaining('another spot with this name'),
     ]);
   });
 

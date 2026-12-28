@@ -1,6 +1,7 @@
 import { checkAssets } from '../assets/checkAssets.ts';
 import { readAssets } from '../assets/readAssets.ts';
 import { readMaps } from '../maps/readMaps.ts';
+import { readScenes } from '../scenes/readScenes.ts';
 import { formatProblem, type Problem } from './checkContent.ts';
 import { languages, readContent } from './readContent.ts';
 
@@ -27,13 +28,20 @@ for (const language of languages(root)) {
 }
 
 if (failed) {
-  console.error('\nmaps and assets: not checked, because the content has problems');
+  console.error('\nmaps, assets and scenes: not checked, because the content has problems');
 } else {
   const { rooms, problems } = readMaps(root);
   show('maps', `${Object.keys(rooms).length} room(s)`, problems);
 
   const assets = readAssets(root);
   show('assets', `${assets.paths.length} file(s)`, checkAssets({ ...assets, texts: allTexts }));
+
+  if (problems.length > 0) {
+    console.error('\nscenes: not checked, because the maps have problems');
+  } else {
+    const checked = readScenes(root);
+    show('scenes', `${checked.scenes.length} scene(s)`, checked.problems);
+  }
 }
 
 if (failed) process.exitCode = 1;

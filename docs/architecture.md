@@ -14,13 +14,16 @@ The general architecture (core, ports and adapters) is in [`../../cosmos-docs/pr
 | `src/game/rooms/`    | Rooms, doors, walking and collision. It does not depend on Phaser                       |
 | `src/game/dialogue/` | Pages and pace of a conversation. It does not depend on Phaser                          |
 | `src/core/`          | The rules of the game. It imports only its own files                                    |
+| `src/core/scenes/`   | What happens in the story, and when                                                     |
 | `src/core/ports/`    | The ports: what the core asks from the outside                                          |
 | `src/adapters/`      | Who answers each port, one folder per port                                              |
 | `content/`           | The texts of the game, one folder per language ([content.md](content.md))               |
 | `assets/`            | Fonts, portraits and the sounds of the characters ([content.md](content.md#characters)) |
+| `scenes/`            | The scripts of the scenes ([scenes.md](scenes.md))                                      |
 | `maps/`              | The rooms, made in Tiled ([maps.md](maps.md))                                           |
 | `tools/content/`     | The content checker and the conversion from YAML to JSON                                |
 | `tools/assets/`      | The checker of `assets/`                                                                |
+| `tools/scenes/`      | The checker of the scenes and their preparation for the game                            |
 | `tools/maps/`        | The map checker and the preparation of the rooms for the game                           |
 
 ## Core, ports and adapters
@@ -30,6 +33,7 @@ The general architecture (core, ports and adapters) is in [`../../cosmos-docs/pr
 | `ContentReader` | `JsonContentReader` (game and tests)                                           |
 | `ProgressStore` | `MemoryProgressStore` (tests)                                                  |
 | `EventSender`   | `MemoryEventSender` (tests), `SilentEventSender` (the MVP, ignores everything) |
+| `Stage`         | `RoomScene` (game), `MemoryStage` (tests)                                      |
 
 The core receives its adapters from outside and never creates them.
 
@@ -60,7 +64,11 @@ The calculation uses physical pixels, not CSS pixels. When the system enlarges t
 
 Every text uses the font in `assets/fonts/dialogue`, in the BMFont format: an image and a list of letters. To change it, replace both files ([decision 009](decisions.md)).
 
-The first conversation is temporary, in `testConversation.ts`, until item 2.4.
+## Scenes
+
+`Story`, in the core, chooses the scene that happens in a room and runs its steps ([scenes.md](scenes.md)). It asks the `Stage` port to show each one and waits for its promise. `RoomScene` is that stage: it is an adapter that stays in `src/game/`, because it is also the room.
+
+People who walk alone use `findPath`, in `rooms/path.ts`. If something closes the way, they stop as close as possible, so that a scene never gets stuck.
 
 ## Temporary drawings
 

@@ -1,5 +1,6 @@
 import {
   type Area,
+  centerOf,
   isInside,
   MIN_COLUMNS,
   MIN_ROWS,
@@ -10,7 +11,8 @@ import {
   type Solid,
   TILE_SIZE,
 } from '../../src/game/rooms/room.ts';
-import { touchesSolid } from '../../src/game/rooms/walking.ts';
+import { findPath } from '../../src/game/rooms/path.ts';
+import { personSolid, touchesSolid } from '../../src/game/rooms/walking.ts';
 import type { Problem } from '../content/checkContent.ts';
 import { checkTilesets, type Tileset } from './checkTilesets.ts';
 import { areaOf, besides, type Json, list, parse, solidOf } from './tiled.ts';
@@ -239,7 +241,7 @@ function readPoints(
   report: Report,
 ): RoomPoint[] {
   const points: RoomPoint[] = [];
-  const entrances = new Set<string>();
+  const named = new Set<string>();
 
   for (const object of objects) {
     const type = String(object.type ?? '');
@@ -248,7 +250,7 @@ function readPoints(
     const label = labelOf(type || 'point', object);
 
     const isRectangle = area.width > 0 && area.height > 0;
-    if ((type === 'object' || type === 'door') && !isRectangle) {
+    if ((type === 'object' || type === 'door' || type === 'spot') && !isRectangle) {
       report(`${label}: must be a rectangle.`);
     }
     if ((type === 'character' || type === 'entrance') && object.point !== true) {
@@ -274,16 +276,16 @@ function readPoints(
         continue;
       }
       points.push({ type, room, entrance, ...area });
-    } else if (type === 'entrance') {
+    } else if (type === 'entrance' || type === 'spot') {
       if (!NAME_FORMAT.test(name)) {
         report(`${label}: the name must have only lowercase letters, numbers and "_".`);
-      } else if (entrances.has(name)) {
-        report(`${label}: there is another entrance with this name in the room.`);
+      } else if (named.has(`${type} ${name}`)) {
+        report(`${label}: there is another ${type} with this name in the room.`);
       }
-      entrances.add(name);
+      named.add(`${type} ${name}`);
       points.push({ type, name, ...area });
     } else {
-      report(`${label}: the class must be character, object, door or entrance.`);
+      report(`${label}: the class must be character, object, door, entrance or spot.`);
     }
   }
 
@@ -303,11 +305,21 @@ function checkPlaces(points: RoomPoint[], solids: Solid[], room: Area, report: R
       report(`${label}: is outside the room.`);
     } else if (point.type === 'character' || point.type === 'entrance') {
       if (touchesSolid(point, solids)) report(`${label}: is on something solid (RF07).`);
+    } else if (point.type === 'spot' && !isReachable(centerOf(point), points, solids, room)) {
+      report(`${label}: nobody can walk to its middle from the first entrance (RF50).`);
     }
     if (point.type === 'entrance' && doors.some((door) => isInside(point, door))) {
       report(`${label}: is on a door, so Rember would leave right away (RF01).`);
     }
   }
+}
+
+function isReachable(goal: Position, points: RoomPoint[], solids: Solid[], room: Area): boolean {
+  const start = points.find((point) => point.type === 'entrance');
+  if (start === undefined) return !touchesSolid(goal, solids);
+
+  const people = points.filter((point) => point.type === 'character').map(personSolid);
+  return findPath(start, goal, [...solids, ...people], room).reached;
 }
 
 function checkDoors(rooms: Record<string, Room>, problems: Problem[]): void {

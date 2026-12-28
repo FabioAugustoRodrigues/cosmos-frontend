@@ -25,6 +25,8 @@ export type RoomPoint = Area &
     | { type: 'character' | 'object'; contentId: string }
     | { type: 'door'; room: string; entrance: string }
     | { type: 'entrance'; name: string }
+    /** A place that the scenes use. */
+    | { type: 'spot'; name: string }
   );
 
 /** Something nobody can walk through: the corners of its shape on the floor, in order. */
@@ -55,13 +57,22 @@ export interface RoomFiles {
   images: Record<string, string>;
 }
 
+/** The whole room, in pixels. */
+export function roomArea({ columns, rows }: Pick<Room, 'columns' | 'rows'>): Area {
+  return { x: 0, y: 0, width: columns * TILE_SIZE, height: rows * TILE_SIZE };
+}
+
+/** The middle of an area, on whole pixels. */
+export function centerOf({ x, y, width, height }: Area): Position {
+  return { x: Math.round(x + width / 2), y: Math.round(y + height / 2) };
+}
+
 /**
  * The part of the room the camera can show, in pixels. The screen is 22.5 tiles high, so a room of
  * 23 tiles loses half a tile at the top, where there is usually a wall (RN09).
  */
 export function cameraArea({ columns, rows }: Pick<Room, 'columns' | 'rows'>): Area {
-  const width = columns * TILE_SIZE;
-  const height = rows * TILE_SIZE;
+  const { width, height } = roomArea({ columns, rows });
   const top = rows === MIN_ROWS ? height - SCREEN_HEIGHT : 0;
 
   return { x: 0, y: top, width, height: height - top };
