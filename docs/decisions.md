@@ -13,3 +13,7 @@ The game needs no database or server, only Node. Running it directly on the comp
 ## 003: TypeScript 6.0 (2026-12-28)
 
 TypeScript 7 already exists, but `typescript-eslint` 8.77 only supports versions below 6.1. Move to 7 when it is supported.
+
+## 004: Checks on GitHub Actions (2026-12-28)
+
+Every push to `main` runs four jobs in parallel: `lint`, `test`, `build` and `audit`. Because we work directly on `main`, a failure is reported after the push and does not undo it. It must stop the publication of the game, when that exists (item 5.4). The audit covers only the packages that go into the game, because failures in development tools do not reach the player. Rule: RNF04.

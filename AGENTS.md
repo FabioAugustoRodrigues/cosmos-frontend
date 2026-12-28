@@ -31,3 +31,4 @@ npm run build    # final version in dist/
 - `npm run test`, `npm run lint` and `npm run build` pass
 - The game was opened in the browser, when the item has something to see
 - The files in `docs/` match the code
+- After the push, GitHub Actions is green (`gh run watch`, or the _Actions_ tab)

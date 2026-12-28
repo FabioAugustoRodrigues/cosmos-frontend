@@ -1,5 +1,7 @@
 # cosmos-frontend
 
+[![CI](https://github.com/FabioAugustoRodrigues/cosmos-frontend/actions/workflows/ci.yml/badge.svg)](https://github.com/FabioAugustoRodrigues/cosmos-frontend/actions/workflows/ci.yml)
+
 The game of **Cosmos**: Phaser with TypeScript, running in the browser.
 
 What the game does, its rules and the roadmap are in [`cosmos-docs`](https://github.com/FabioAugustoRodrigues/cosmos-docs), which must be cloned next to this repository.
