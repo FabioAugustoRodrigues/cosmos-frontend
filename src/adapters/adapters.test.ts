@@ -2,14 +2,14 @@ import { describe, expect, it } from 'vitest';
 import type { ContentReader } from '../core/ports/ContentReader';
 import type { EventSender } from '../core/ports/EventSender';
 import type { ProgressStore } from '../core/ports/ProgressStore';
-import { MemoryContentReader } from './content/MemoryContentReader';
+import { JsonContentReader } from './content/JsonContentReader';
 import { MemoryEventSender } from './events/MemoryEventSender';
 import { SilentEventSender } from './events/SilentEventSender';
 import { MemoryProgressStore } from './progress/MemoryProgressStore';
 
 describe('test versions of the ports', () => {
   it('RNF02: content is read without files', () => {
-    const content: ContentReader = new MemoryContentReader({ text_example: 'Exemplo' });
+    const content: ContentReader = new JsonContentReader({ text_example: 'Exemplo' });
 
     expect(content.text('text_example')).toBe('Exemplo');
     expect(() => content.text('text_missing')).toThrow('text_missing');

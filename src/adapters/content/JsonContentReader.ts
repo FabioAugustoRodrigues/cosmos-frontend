@@ -1,7 +1,7 @@
 import type { ContentReader } from '../../core/ports/ContentReader';
 
-/** Test version: reads from the texts it receives. */
-export class MemoryContentReader implements ContentReader {
+/** Reads the texts converted from the YAML files. Tests give it their own texts. */
+export class JsonContentReader implements ContentReader {
   readonly #texts: ReadonlyMap<string, string>;
 
   constructor(texts: Record<string, string>) {

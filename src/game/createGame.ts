@@ -1,6 +1,7 @@
 import { AUTO, Game, Scale } from 'phaser';
+import type { ContentReader } from '../core/ports/ContentReader';
 import { SMOKE_BLACK } from './colors';
-import { EmptyScene } from './scenes/EmptyScene';
+import { TitleScene } from './scenes/TitleScene';
 import { canvasZoom, SCREEN_HEIGHT, SCREEN_WIDTH } from './screen';
 
 function currentZoom(): number {
@@ -11,7 +12,7 @@ function currentZoom(): number {
   });
 }
 
-export function createGame(parent: string): Game {
+export function createGame(parent: string, content: ContentReader): Game {
   const game = new Game({
     type: AUTO,
     parent,
@@ -20,7 +21,7 @@ export function createGame(parent: string): Game {
     backgroundColor: SMOKE_BLACK,
     pixelArt: true,
     scale: { mode: Scale.NONE, zoom: currentZoom() },
-    scene: [EmptyScene],
+    scene: [new TitleScene(content)],
   });
 
   window.addEventListener('resize', () => game.scale.setZoom(currentZoom()));

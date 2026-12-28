@@ -4,24 +4,24 @@ The general architecture (core, ports and adapters) is in [`../../cosmos-docs/pr
 
 ## Folders
 
-| Path                 | What it has                                                  |
-| -------------------- | ------------------------------------------------------------ |
-| `index.html`         | The page that holds the game                                 |
-| `src/main.ts`        | Starting point: creates the game                             |
-| `src/game/`          | Everything that uses Phaser: screen, scenes, controls, sound |
-| `src/game/scenes/`   | Phaser scenes                                                |
-| `src/game/screen.ts` | Base resolution and scale. It does not depend on Phaser      |
-| `src/core/`          | The rules of the game. It imports only its own files         |
-| `src/core/ports/`    | The ports: what the core asks from the outside               |
-| `src/adapters/`      | Who answers each port, one folder per port                   |
-
-The content enters in item 1.5.
+| Path                 | What it has                                                               |
+| -------------------- | ------------------------------------------------------------------------- |
+| `index.html`         | The page that holds the game                                              |
+| `src/main.ts`        | Starting point: creates the game                                          |
+| `src/game/`          | Everything that uses Phaser: screen, scenes, controls, sound              |
+| `src/game/scenes/`   | Phaser scenes                                                             |
+| `src/game/screen.ts` | Base resolution and scale. It does not depend on Phaser                   |
+| `src/core/`          | The rules of the game. It imports only its own files                      |
+| `src/core/ports/`    | The ports: what the core asks from the outside                            |
+| `src/adapters/`      | Who answers each port, one folder per port                                |
+| `content/`           | The texts of the game, one folder per language ([content.md](content.md)) |
+| `tools/content/`     | The content checker and the conversion from YAML to JSON                  |
 
 ## Core, ports and adapters
 
 | Port            | Adapters                                                                       |
 | --------------- | ------------------------------------------------------------------------------ |
-| `ContentReader` | `MemoryContentReader` (tests)                                                  |
+| `ContentReader` | `JsonContentReader` (game and tests)                                           |
 | `ProgressStore` | `MemoryProgressStore` (tests)                                                  |
 | `EventSender`   | `MemoryEventSender` (tests), `SilentEventSender` (the MVP, ignores everything) |
 
