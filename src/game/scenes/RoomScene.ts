@@ -5,6 +5,7 @@ import type { Story } from '../../core/scenes/Story';
 import { assetKey } from '../assets';
 import { colorNumber, IVORY, SMOKE_BLACK } from '../colors';
 import { Controls } from '../Controls';
+import { addFilters } from '../filters';
 import { Person } from '../Person';
 import { findPath } from '../rooms/path';
 import { type Target, targetInReach } from '../rooms/reach';
@@ -128,6 +129,8 @@ export class RoomScene extends Scene implements Stage {
       .setBounds(x, y, width, height)
       .startFollow(this.#rember.figure, true, 1, 1, 0, 20)
       .fadeIn(FADE_TIME, ...rgb(SMOKE_BLACK));
+
+    addFilters(this, IN_FRONT * 3);
 
     this.#entered?.();
     this.#entered = undefined;

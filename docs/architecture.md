@@ -58,6 +58,8 @@ The calculation uses physical pixels, not CSS pixels. When the system enlarges t
 
 **In front and behind:** the depth of each piece of furniture and each person is the height of its base on the screen. The lower one is drawn last.
 
+**Filters** (RF92): `filters.ts` puts light that spreads, dark corners and film grain over the room, and not over the dialogue box, so that the text stays sharp. The strength of each one is at the top of the file.
+
 ## Dialogue
 
 `LoadingScene` loads what the whole game uses. `DialogueScene` shows the box over any other scene, which opens it with the lines and is told when they end. `pages.ts` separates the text into pages (RN58), `boxArea.ts` chooses the bottom or the top of the screen, and `Conversation.ts` decides which letters are visible and what the key does (RN59).

@@ -38,7 +38,7 @@ An image in `assets/people/` has one of two formats. In both, the feet are 4 pix
 
 A pose, such as carrying a candle, is another image with its name after the ID: `character_rember_candle.png` ([scenes.md](scenes.md#steps)). What each character looks like is in the [visual guide](../../cosmos-docs/design/visual-guide.md#people).
 
-The current portraits are temporary, until the end of item 2.6, and so are the sounds.
+The current sounds are temporary.
 
 ## How it reaches the game
 
