@@ -1,0 +1,56 @@
+{
+    "automappingRulesFile": "",
+    "commands": [],
+    "compatibilityVersion": 1100,
+    "extensionsPath": "extensions",
+    "folders": [
+        "."
+    ],
+    "properties": [],
+    "propertyTypes": [
+        {
+            "color": "#ffd9d2c4",
+            "drawFill": true,
+            "id": 1,
+            "members": [],
+            "name": "character",
+            "type": "class",
+            "useAs": [
+                "object"
+            ]
+        },
+        {
+            "color": "#ff487890",
+            "drawFill": true,
+            "id": 2,
+            "members": [],
+            "name": "object",
+            "type": "class",
+            "useAs": [
+                "object"
+            ]
+        },
+        {
+            "color": "#ffb5361f",
+            "drawFill": true,
+            "id": 3,
+            "members": [],
+            "name": "door",
+            "type": "class",
+            "useAs": [
+                "object"
+            ]
+        },
+        {
+            "color": "#ff909090",
+            "drawFill": true,
+            "id": 4,
+            "members": [],
+            "name": "entrance",
+            "type": "class",
+            "useAs": [
+                "object"
+            ]
+        }
+    ]
+}

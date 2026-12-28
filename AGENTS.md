@@ -13,7 +13,7 @@ Before changing anything, read the specification of the system in [`../cosmos-do
 ```bash
 npm run dev      # opens the game for development
 npm run test     # automated tests
-npm run content  # checks the content files
+npm run content  # checks the content files and the maps
 npm run lint     # common mistakes, formatting and types
 npm run fix      # fixes formatting and simple mistakes
 npm run build    # final version in dist/
@@ -25,7 +25,8 @@ npm run build    # final version in dist/
 2. **No player text in the code.** It comes from the content files (RN50). Guide: [`docs/content.md`](docs/content.md).
 3. **Every rule built has a test** with its ID at the start of the name: `it('RF90: ...')`. Guide: [`docs/testing.md`](docs/testing.md).
 4. **Exact versions** in `package.json`. Check the license of a new package before adding it: only free licenses (MIT, Apache, BSD, ISC).
-5. **Colors come from the palette** in [`../cosmos-docs/design/art-and-sound.md`](../cosmos-docs/design/art-and-sound.md), through `src/game/colors.ts`.
+5. **Rooms are made in Tiled**, and a person checks each one before it enters the game (RN08). Guide: [`docs/maps.md`](docs/maps.md).
+6. **Colors come from the palette** in [`../cosmos-docs/design/art-and-sound.md`](../cosmos-docs/design/art-and-sound.md), through `src/game/colors.ts`.
 
 ## Before saying it is done
 

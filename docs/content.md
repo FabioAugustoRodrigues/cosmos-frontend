@@ -23,7 +23,7 @@ When the game is built, `tools/content/contentPlugin.ts` checks the files and co
 
 ## Checker
 
-`npm run content` shows the file, the line and the reason of each problem. The same check stops the build and runs on GitHub Actions.
+`npm run content` checks the texts and then the maps ([maps.md](maps.md)). It shows the file, the line and the reason of each problem. The same check stops the build and runs on GitHub Actions.
 
 | Check                          | Rule |
 | ------------------------------ | ---- |

@@ -25,3 +25,7 @@ The browser answers immediately, but the API will take time. The `ProgressStore`
 ## 006: The content checker runs through Vite (2026-12-28)
 
 The checker is written in TypeScript. The official Node 22 can run it directly, but the version installed by some Linux distributions cannot. `tools/content/run.js` asks Vite, which the project already uses, to run it. No extra package is needed.
+
+## 007: Tilesets are separate files, joined when the game is built (2026-12-28)
+
+Several rooms share the same tileset, so it stays in its own file and is changed in one place. Phaser only reads tilesets that are inside the map. `tools/maps` joins them when the game is built, and nobody needs to export the maps by hand. Rule: RF02.

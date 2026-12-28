@@ -1,3 +1,6 @@
 /** Colors of the palette in ../cosmos-docs/design/art-and-sound.md. */
 export const SMOKE_BLACK = '#1A1A1A';
+export const LIGHT_SILVER = '#909090';
 export const IVORY = '#D9D2C4';
+export const DUST_BLUE = '#486078';
+export const LED_RED = '#B5361F';

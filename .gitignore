@@ -2,6 +2,7 @@ node_modules/
 dist/
 coverage/
 *.log
+*.tiled-session
 .env
 .env.*
 .DS_Store

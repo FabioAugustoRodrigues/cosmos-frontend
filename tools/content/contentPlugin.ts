@@ -1,5 +1,5 @@
-import { join, sep } from 'node:path';
 import type { Plugin } from 'vite';
+import { reloadOnChange } from '../reloadOnChange.ts';
 import { formatProblem } from './checkContent.ts';
 import { CONTENT_FOLDER, readContent } from './readContent.ts';
 
@@ -34,18 +34,8 @@ export function contentPlugin(): Plugin {
       return `export default ${JSON.stringify(texts)};`;
     },
 
-    // During development, reloads the game when a content file changes.
     configureServer(server) {
-      const folder = join(root, CONTENT_FOLDER);
-      server.watcher.add(folder);
-      server.watcher.on('all', (_event, file) => {
-        if (!file.startsWith(folder + sep)) return;
-
-        for (const [id, module] of server.moduleGraph.idToModuleMap) {
-          if (id.startsWith(`\0${PREFIX}`)) server.moduleGraph.invalidateModule(module);
-        }
-        server.ws.send({ type: 'full-reload' });
-      });
+      reloadOnChange(server, [CONTENT_FOLDER], PREFIX);
     },
   };
 }

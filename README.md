@@ -23,7 +23,7 @@ Open the address shown in the terminal, normally http://localhost:5173.
 | ----------------- | ------------------------------------------------------------- |
 | `npm run dev`     | Opens the game for development and reloads it on every change |
 | `npm run test`    | Runs the automated tests                                      |
-| `npm run content` | Checks the content files                                      |
+| `npm run content` | Checks the content files and the maps                         |
 | `npm run lint`    | Checks common mistakes, formatting and types                  |
 | `npm run fix`     | Fixes formatting and what can be fixed automatically          |
 | `npm run build`   | Builds the final version in `dist/`                           |
@@ -33,6 +33,7 @@ Open the address shown in the terminal, normally http://localhost:5173.
 
 - [`docs/architecture.md`](docs/architecture.md): folders and how the parts connect
 - [`docs/content.md`](docs/content.md): how to write the content of the game
+- [`docs/maps.md`](docs/maps.md): how to make and change rooms in Tiled
 - [`docs/testing.md`](docs/testing.md): how to write tests
 - [`docs/decisions.md`](docs/decisions.md): technical decisions and their reasons
 - [`AGENTS.md`](AGENTS.md): mandatory conventions, for people and AI agents

@@ -9,7 +9,8 @@ export interface ContentFile {
 
 export interface Problem {
   path: string;
-  line: number;
+  /** Not used for maps: Tiled does not show the lines of its files. */
+  line?: number;
   message: string;
 }
 
@@ -101,5 +102,5 @@ export function checkContent(files: readonly ContentFile[]): CheckedContent {
 }
 
 export function formatProblem({ path, line, message }: Problem): string {
-  return `${path}:${line}  ${message}`;
+  return `${line === undefined ? path : `${path}:${line}`}  ${message}`;
 }
