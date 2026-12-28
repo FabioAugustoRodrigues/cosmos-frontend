@@ -33,3 +33,7 @@ Several rooms share the same tileset, so it stays in its own file and is changed
 ## 008: Our own collision, with shapes (2026-12-28)
 
 The physics engines of Phaser bring gravity, speed and bounce, which this game does not use. The simplest one also only knows upright rectangles and circles, and the walls of Seiva's house are slanted. `walking.ts` solves it in one small file, tested without a browser. The solid shapes are drawn in Tiled instead of painted tile by tile, because painted tiles would turn a slanted wall into stairs. Rule: RF07.
+
+## 009: The font is an image (2026-12-28)
+
+The browser smooths the edges of normal fonts, which blurs pixel art and breaks RF90. The font is an image with every letter already drawn, so it is the same in every browser. The product owner chose Kodus Pixel, a serif font with a free license (SIL OFL 1.1). The license reserves the original name, so the converted version is called `dialogue`. The license file stays next to it and must be published with the game. A new letter must be added to the image, and the checker tells when one is missing.

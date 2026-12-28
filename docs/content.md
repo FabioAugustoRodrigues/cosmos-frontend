@@ -17,18 +17,31 @@ ui_title: COSMOS
 
 The format of the scenes is defined in item 2.4.
 
+## Characters
+
+The name of a character is the text of its ID, in `characters.yaml`. The rest is found by the name of the file, so adding or replacing one does not change the code (RN98):
+
+| File                                 | What it is                            | Without it                          |
+| ------------------------------------ | ------------------------------------- | ----------------------------------- |
+| `assets/portraits/character_<x>.png` | Portrait of 64 × 64 pixels            | The text uses the whole box         |
+| `assets/voices/character_<x>.wav`    | Sound of each letter, of up to 0.05 s | The lines of the character are mute |
+
+The current portraits are temporary, until item 2.6, and so are the sounds.
+
 ## How it reaches the game
 
 When the game is built, `tools/content/contentPlugin.ts` checks the files and converts them to JSON. The code reads a text by its ID, through the `ContentReader` port. With `npm run dev`, the game reloads when a content file is saved.
 
 ## Checker
 
-`npm run content` checks the texts and then the maps ([maps.md](maps.md)). It shows the file, the line and the reason of each problem. The same check stops the build and runs on GitHub Actions.
+`npm run content` checks the texts, then the maps ([maps.md](maps.md)) and then the files in `assets/`. It shows the file, the line and the reason of each problem. It runs on GitHub Actions. Problems in the texts and in the maps also stop the build.
 
-| Check                          | Rule |
-| ------------------------------ | ---- |
-| Valid YAML, with no empty text | RF57 |
-| Valid and unique IDs           | RN51 |
-| No measures of time from Earth | RN52 |
+| Check                                                  | Rule |
+| ------------------------------------------------------ | ---- |
+| Valid YAML, with no empty text                         | RF57 |
+| Valid and unique IDs                                   | RN51 |
+| No measures of time from Earth                         | RN52 |
+| Portraits and sounds belong to a character that exists | RF51 |
+| The font has every letter that the texts use           | RF51 |
 
 The forbidden words are in `tools/content/forbiddenWords.ts`. "Segunda", "quarta", "quinta" and "sexta" alone are allowed, because they are also ordinal numbers, so "volto na segunda" is not caught.

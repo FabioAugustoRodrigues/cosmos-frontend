@@ -1,5 +1,6 @@
 import { Cameras, Scene, Tilemaps } from 'phaser';
 import type { ContentReader } from '../../core/ports/ContentReader';
+import { FONT } from '../assets';
 import { colorNumber, DUST_BLUE, IVORY, LED_RED, SMOKE_BLACK } from '../colors';
 import { Controls } from '../Controls';
 import { Figure } from '../Figure';
@@ -13,6 +14,8 @@ import {
   type Solid,
 } from '../rooms/room';
 import { personSolid, stride, walk } from '../rooms/walking';
+import { TEST_CONVERSATION } from '../testConversation';
+import type { DialogueSetup } from './DialogueScene';
 
 /** The place where Rember appears. */
 export interface Arrival {
@@ -40,6 +43,7 @@ export class RoomScene extends Scene {
   #rember!: Figure;
   #position: Position = { x: 0, y: 0 };
   #leaving = false;
+  #talking = false;
 
   constructor(content: ContentReader, files: RoomFiles, start: Arrival) {
     super('room');
@@ -59,6 +63,7 @@ export class RoomScene extends Scene {
     }
     this.#room = found;
     this.#leaving = false;
+    this.#talking = false;
   }
 
   preload(): void {
@@ -91,7 +96,11 @@ export class RoomScene extends Scene {
   }
 
   override update(_time: number, milliseconds: number): void {
-    if (this.#leaving) return;
+    if (this.#leaving || this.#talking) return;
+    if (this.#controls.interacts()) {
+      this.#talk();
+      return;
+    }
 
     const direction = this.#controls.direction();
     const move = stride(direction, Math.min(milliseconds / 1000, LONGEST_FRAME));
@@ -101,6 +110,21 @@ export class RoomScene extends Scene {
 
     const door = doorAt(this.#position, this.#room.points);
     if (door !== undefined) this.#leaveTo({ room: door.room, entrance: door.entrance });
+  }
+
+  /** Temporary: the same conversation anywhere, until item 2.5. Rember waits for it to end. */
+  #talk(): void {
+    this.#talking = true;
+    const setup: DialogueSetup = {
+      lines: TEST_CONVERSATION,
+      personY: this.#position.y - this.cameras.main.worldView.y,
+      onEnd: () => {
+        // The key that ends a conversation must not start another.
+        this.#controls.interacts();
+        this.#talking = false;
+      },
+    };
+    this.scene.launch('dialogue', setup);
   }
 
   #leaveTo(arrival: Arrival): void {
@@ -160,12 +184,8 @@ export class RoomScene extends Scene {
 
   #showName(contentId: string, x: number, y: number, originY: number): void {
     this.add
-      .text(x, y, this.#content.text(contentId), {
-        // Temporary font: the final one enters with the dialogue box (item 2.3).
-        fontFamily: 'monospace',
-        fontSize: '12px',
-        color: IVORY,
-      })
+      .bitmapText(Math.round(x), Math.round(y), FONT, this.#content.text(contentId))
+      .setTint(colorNumber(IVORY))
       .setOrigin(0.5, originY)
       .setDepth(IN_FRONT * 2);
   }

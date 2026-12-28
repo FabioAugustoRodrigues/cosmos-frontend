@@ -4,21 +4,24 @@ The general architecture (core, ports and adapters) is in [`../../cosmos-docs/pr
 
 ## Folders
 
-| Path                 | What it has                                                               |
-| -------------------- | ------------------------------------------------------------------------- |
-| `index.html`         | The page that holds the game                                              |
-| `src/main.ts`        | Starting point: creates the game                                          |
-| `src/game/`          | Everything that uses Phaser: screen, scenes, controls, sound              |
-| `src/game/scenes/`   | Phaser scenes                                                             |
-| `src/game/screen.ts` | Base resolution and scale. It does not depend on Phaser                   |
-| `src/game/rooms/`    | Rooms, doors, walking and collision. It does not depend on Phaser         |
-| `src/core/`          | The rules of the game. It imports only its own files                      |
-| `src/core/ports/`    | The ports: what the core asks from the outside                            |
-| `src/adapters/`      | Who answers each port, one folder per port                                |
-| `content/`           | The texts of the game, one folder per language ([content.md](content.md)) |
-| `maps/`              | The rooms, made in Tiled ([maps.md](maps.md))                             |
-| `tools/content/`     | The content checker and the conversion from YAML to JSON                  |
-| `tools/maps/`        | The map checker and the preparation of the rooms for the game             |
+| Path                 | What it has                                                                             |
+| -------------------- | --------------------------------------------------------------------------------------- |
+| `index.html`         | The page that holds the game                                                            |
+| `src/main.ts`        | Starting point: creates the game                                                        |
+| `src/game/`          | Everything that uses Phaser: screen, scenes, controls, sound                            |
+| `src/game/scenes/`   | Phaser scenes                                                                           |
+| `src/game/screen.ts` | Base resolution and scale. It does not depend on Phaser                                 |
+| `src/game/rooms/`    | Rooms, doors, walking and collision. It does not depend on Phaser                       |
+| `src/game/dialogue/` | Pages and pace of a conversation. It does not depend on Phaser                          |
+| `src/core/`          | The rules of the game. It imports only its own files                                    |
+| `src/core/ports/`    | The ports: what the core asks from the outside                                          |
+| `src/adapters/`      | Who answers each port, one folder per port                                              |
+| `content/`           | The texts of the game, one folder per language ([content.md](content.md))               |
+| `assets/`            | Fonts, portraits and the sounds of the characters ([content.md](content.md#characters)) |
+| `maps/`              | The rooms, made in Tiled ([maps.md](maps.md))                                           |
+| `tools/content/`     | The content checker and the conversion from YAML to JSON                                |
+| `tools/assets/`      | The checker of `assets/`                                                                |
+| `tools/maps/`        | The map checker and the preparation of the rooms for the game                           |
 
 ## Core, ports and adapters
 
@@ -50,5 +53,15 @@ The calculation uses physical pixels, not CSS pixels. When the system enlarges t
 **Walking** (RF07): `Controls` reads the keys and `walking.ts` calculates the new position. The feet are a circle, and everything solid is a shape with corners. When the feet enter a shape, they are pushed out by the shortest way, which makes Rember slide along walls.
 
 **In front and behind:** the depth of each piece of furniture and each person is the height of its base on the screen. The lower one is drawn last.
+
+## Dialogue
+
+`LoadingScene` loads what the whole game uses. `DialogueScene` shows the box over any other scene, which opens it with the lines and is told when they end. `pages.ts` separates the text into pages (RN58), `boxArea.ts` chooses the bottom or the top of the screen, and `Conversation.ts` decides which letters are visible and what the key does (RN59).
+
+Every text uses the font in `assets/fonts/dialogue`, in the BMFont format: an image and a list of letters. To change it, replace both files ([decision 009](decisions.md)).
+
+The first conversation is temporary, in `testConversation.ts`, until item 2.4.
+
+## Temporary drawings
 
 The figures of the people, and the marks and names over the special points, are temporary, until the art of item 2.6.

@@ -6,6 +6,7 @@ const { KeyCodes } = Input.Keyboard;
 /** The keys of the game (RNF06). */
 export class Controls {
   readonly #keys;
+  #interacted = false;
 
   constructor(scene: Scene) {
     const keyboard = scene.input.keyboard;
@@ -17,6 +18,10 @@ export class Controls {
       left: [keyboard.addKey(KeyCodes.LEFT), keyboard.addKey(KeyCodes.A)],
       right: [keyboard.addKey(KeyCodes.RIGHT), keyboard.addKey(KeyCodes.D)],
     };
+    // Holding the key counts only once.
+    keyboard.addKey(KeyCodes.SPACE).on('down', (_key: unknown, event: KeyboardEvent) => {
+      if (!event.repeat) this.#interacted = true;
+    });
   }
 
   /** Where the player wants to walk. Opposite keys cancel each other. */
@@ -25,5 +30,12 @@ export class Controls {
     const pressed = (keys: Input.Keyboard.Key[]) => Number(keys.some((key) => key.isDown));
 
     return { x: pressed(right) - pressed(left), y: pressed(down) - pressed(up) };
+  }
+
+  /** Whether the player pressed the key to interact and advance since the last time this was asked. */
+  interacts(): boolean {
+    const interacted = this.#interacted;
+    this.#interacted = false;
+    return interacted;
   }
 }
