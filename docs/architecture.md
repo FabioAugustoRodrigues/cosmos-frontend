@@ -1,0 +1,21 @@
+# Architecture
+
+The general architecture (core, ports and adapters) is in [`../../cosmos-docs/project.md`](../../cosmos-docs/project.md#2-architecture). This file describes how it is organized in this repository.
+
+## Folders
+
+| Path                 | What it has                                                  |
+| -------------------- | ------------------------------------------------------------ |
+| `index.html`         | The page that holds the game                                 |
+| `src/main.ts`        | Starting point: creates the game                             |
+| `src/game/`          | Everything that uses Phaser: screen, scenes, controls, sound |
+| `src/game/scenes/`   | Phaser scenes                                                |
+| `src/game/screen.ts` | Base resolution and scale. It does not depend on Phaser      |
+
+The core and its ports enter in item 1.4, and the content in item 1.5.
+
+## Screen
+
+The game always draws 640 × 360 pixels. `screen.ts` calculates the largest whole number of times this fits in the window, and Phaser enlarges the canvas by it. The page around the canvas is filled with graphite.
+
+The calculation uses physical pixels, not CSS pixels. When the system enlarges the screen (125%, 150%), the zoom given to Phaser is not a whole number, but each game pixel still takes a whole number of physical pixels.
