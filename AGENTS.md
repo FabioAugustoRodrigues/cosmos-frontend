@@ -26,7 +26,8 @@ npm run build    # final version in dist/
 3. **Every rule built has a test** with its ID at the start of the name: `it('RF90: ...')`. Guide: [`docs/testing.md`](docs/testing.md).
 4. **Exact versions** in `package.json`. Check the license of a new package before adding it: only free licenses (MIT, Apache, BSD, ISC).
 5. **Rooms are made in Tiled**, and a person checks each one before it enters the game (RN08). Guide: [`docs/maps.md`](docs/maps.md).
-6. **Colors come from the palette** in [`../cosmos-docs/design/art-and-sound.md`](../cosmos-docs/design/art-and-sound.md), through `src/game/colors.ts`.
+6. **No drawing without its sheet.** Before making or changing any image, map or visual object, read and follow the visual guide, including its checklist (RN106, RN107): [`../cosmos-docs/design/visual-guide.md`](../cosmos-docs/design/visual-guide.md).
+7. **Colors come from the palette** in [`../cosmos-docs/design/art-and-sound.md`](../cosmos-docs/design/art-and-sound.md), through `src/game/colors.ts`.
 
 ## Before saying it is done
 
