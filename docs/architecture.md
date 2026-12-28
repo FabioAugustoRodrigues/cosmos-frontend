@@ -11,8 +11,28 @@ The general architecture (core, ports and adapters) is in [`../../cosmos-docs/pr
 | `src/game/`          | Everything that uses Phaser: screen, scenes, controls, sound |
 | `src/game/scenes/`   | Phaser scenes                                                |
 | `src/game/screen.ts` | Base resolution and scale. It does not depend on Phaser      |
+| `src/core/`          | The rules of the game. It imports only its own files         |
+| `src/core/ports/`    | The ports: what the core asks from the outside               |
+| `src/adapters/`      | Who answers each port, one folder per port                   |
 
-The core and its ports enter in item 1.4, and the content in item 1.5.
+The content enters in item 1.5.
+
+## Core, ports and adapters
+
+| Port            | Adapters                                                                       |
+| --------------- | ------------------------------------------------------------------------------ |
+| `ContentReader` | `MemoryContentReader` (tests)                                                  |
+| `ProgressStore` | `MemoryProgressStore` (tests)                                                  |
+| `EventSender`   | `MemoryEventSender` (tests), `SilentEventSender` (the MVP, ignores everything) |
+
+The core receives its adapters from outside and never creates them.
+
+Two checks keep the core independent (RNF01), and both run in `npm run lint`:
+
+- **Imports:** `eslint.config.js` stops core files from importing packages, `src/game/` or `src/adapters/`.
+- **Browser and network:** `tsconfig.core.json` checks the core without the browser types, so `window`, `localStorage` or `fetch` become errors.
+
+Test files inside `src/core/` are outside both checks, because they need the test tools and the test adapters.
 
 ## Screen
 

@@ -20,7 +20,7 @@ npm run build    # final version in dist/
 
 ## Non-negotiable rules
 
-1. **Phaser shows, the core decides.** Rules of the story and of progress never go inside `src/game/` ([`../cosmos-docs/project.md`](../cosmos-docs/project.md#2-architecture)).
+1. **Phaser shows, the core decides.** Rules of the story and of progress go in `src/core/`, never in `src/game/` or `src/adapters/`. The core imports only its own files (RNF01) ([`../cosmos-docs/project.md`](../cosmos-docs/project.md#2-architecture)).
 2. **No player text in the code.** It comes from the content files (RN50).
 3. **Every rule built has a test** with its ID at the start of the name: `it('RF90: ...')`. Guide: [`docs/testing.md`](docs/testing.md).
 4. **Exact versions** in `package.json`. Check the license of a new package before adding it: only free licenses (MIT, Apache, BSD, ISC).

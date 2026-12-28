@@ -9,11 +9,12 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "tsc && vite build",
+    "types": "tsc && tsc -p tsconfig.core.json",
+    "build": "npm run types && vite build",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "lint": "eslint . && prettier --check . && tsc",
+    "lint": "eslint . && prettier --check . && npm run types",
     "fix": "eslint . --fix && prettier --write ."
   },
   "dependencies": {
