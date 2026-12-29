@@ -1336,7 +1336,7 @@
                  "y":90
                 }, 
                 {
-                 "height":17,
+                 "height":47,
                  "id":53,
                  "name":"item_candle",
                  "opacity":1,
@@ -1345,7 +1345,7 @@
                  "visible":true,
                  "width":24,
                  "x":668,
-                 "y":190
+                 "y":160
                 }],
          "opacity":1,
          "type":"objectgroup",

@@ -11,6 +11,9 @@ const MAX_MOVE = 2;
 
 const TOLERANCE = 0.01;
 
+/** Deeper than any piece of furniture. */
+const FARTHEST_FLOOR = 64;
+
 /** How far someone walks in this direction, at the same speed in all eight (RF07). */
 export function stride(direction: Position, seconds: number): Position {
   const length = Math.hypot(direction.x, direction.y);
@@ -45,6 +48,15 @@ export function touchesSolid(position: Position, solids: readonly Solid[]): bool
     const { distance, inside } = nearestEdge(position, solid);
     return inside || distance < FEET_RADIUS - TOLERANCE;
   });
+}
+
+/** The first place in front of something, towards the screen, where a person can stand. */
+export function floorInFront({ x, y }: Position, solids: readonly Solid[]): Position {
+  for (let down = 0; down <= FARTHEST_FLOOR; down++) {
+    const place = { x, y: y + down };
+    if (!touchesSolid(place, solids)) return place;
+  }
+  return { x, y };
 }
 
 /** The space a standing person takes on the floor. */

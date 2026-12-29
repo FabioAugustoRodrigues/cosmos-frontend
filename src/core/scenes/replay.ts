@@ -78,7 +78,7 @@ export function waitOf(step: Step): string | undefined {
   return step.do === 'untilHappened' ? step.id : undefined;
 }
 
-function remembers({ steps }: SceneScript, fact: string): boolean {
+export function remembers({ steps }: SceneScript, fact: string): boolean {
   return steps.some((step) => step.do === 'remember' && step.fact === fact);
 }
 

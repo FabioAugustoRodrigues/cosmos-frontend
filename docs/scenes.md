@@ -60,7 +60,7 @@ steps:
 - **Mandatory or optional** (RN54): an interaction is mandatory when a scene waits for it with `until`. The other ones are free while the scene waits.
 - It cannot have `until`, `go` or `end`, because it can happen in the middle of a scene that is waiting.
 
-Rember must be close and looking at the target (RN113). The distance is in `src/game/rooms/reach.ts`.
+The star is always over what the scene waits for with `until`, and over the other ones only when Rember can reach them (RN113). To interact, Rember must be close and looking at the target. What the scene waits for also has a light on the floor, and doing it plays the next of the sounds `goal_1.wav` to `goal_6.wav` (RF58). The distance is in `src/game/rooms/reach.ts`.
 
 ## Conditions
 

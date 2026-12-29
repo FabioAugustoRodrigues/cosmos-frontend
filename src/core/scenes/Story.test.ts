@@ -170,6 +170,9 @@ describe('story', () => {
     const stage = new MemoryStage();
     const end = story.enter('house', stage);
     expect(story.playerInControl).toBe(true);
+    expect(story.isMandatory('item_candle', 'house')).toBe(true);
+    expect(story.isMandatory('item_shelf', 'house')).toBe(false);
+    expect(story.goalsReached).toBe(0);
 
     await story.interact('item_shelf', 'house', stage);
     expect(stage.events).toEqual(['say shelf']);
@@ -178,6 +181,8 @@ describe('story', () => {
     await story.interact('item_candle', 'house', stage);
     await end;
     expect(stage.events).toEqual(['say shelf', 'say candle', 'say end']);
+    expect(story.isMandatory('item_candle', 'house')).toBe(false);
+    expect(story.goalsReached).toBe(1);
   });
 
   it('RN54: does not wait for what already happened', async () => {

@@ -1,7 +1,7 @@
 import type { ProgressStore } from '../ports/ProgressStore';
 import type { Stage } from '../ports/Stage';
 import { type Progress, PROGRESS_VERSION, type SceneProgress } from '../progress';
-import { applies, replay, waitOf } from './replay';
+import { applies, remembers, replay, waitOf } from './replay';
 import type { Condition, Line, SceneScript, Step } from './script';
 
 export interface Saving {
@@ -79,6 +79,23 @@ export class Story {
   /** Whether something happens when Rember interacts with this person or object now. */
   canInteract(target: string, room: string): boolean {
     return this.#findInteraction(target, room) !== undefined;
+  }
+
+  /** Whether the scene is waiting for the player to interact with this person or object (RN54). */
+  isMandatory(target: string, room: string): boolean {
+    const interaction = this.#findInteraction(target, room);
+    if (interaction === undefined || typeof this.#waiting !== 'object') return false;
+
+    const { id } = this.#waiting;
+    return interaction.id === id || remembers(interaction, id);
+  }
+
+  /** How many of the things that the scenes wait for the player already did (RF58). */
+  get goalsReached(): number {
+    const goals = this.#scenes.flatMap(({ steps }) =>
+      steps.flatMap((step) => (step.do === 'untilHappened' ? [step.id] : [])),
+    );
+    return new Set(goals.filter((id) => this.hasHappened(id))).size;
   }
 
   /** Rember interacts with a person or an object. It can happen again (RF52, RN114). */

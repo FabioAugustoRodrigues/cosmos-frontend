@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { Position, Solid } from './room';
-import { FEET_RADIUS, personSolid, stride, touchesSolid, walk, WALK_SPEED } from './walking';
+import {
+  FEET_RADIUS,
+  personSolid,
+  stride,
+  touchesSolid,
+  walk,
+  WALK_SPEED,
+  floorInFront,
+} from './walking';
 
 const box = (x: number, y: number, width: number, height: number): Solid => [
   { x, y },
@@ -88,5 +96,17 @@ describe('walking', () => {
     const { x } = hold({ x: 0, y: 50 }, { x: 1, y: 0 }, 1, [personSolid({ x: 50, y: 50 })]);
 
     expect(x).toBeLessThan(50);
+  });
+
+  it('RF58: finds the floor in front of something solid', () => {
+    const table = [
+      { x: 0, y: 0 },
+      { x: 40, y: 0 },
+      { x: 40, y: 20 },
+      { x: 0, y: 20 },
+    ];
+
+    expect(floorInFront({ x: 20, y: 10 }, [table])).toEqual({ x: 20, y: 25 });
+    expect(floorInFront({ x: 80, y: 10 }, [table])).toEqual({ x: 80, y: 10 });
   });
 });

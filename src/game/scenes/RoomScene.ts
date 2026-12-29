@@ -6,6 +6,7 @@ import { assetKey } from '../assets';
 import { colorNumber, IVORY, SMOKE_BLACK } from '../colors';
 import { Controls } from '../Controls';
 import { addFilters } from '../filters';
+import { GoalLight } from '../GoalLight';
 import { Hints } from '../hints';
 import { Person } from '../Person';
 import { findPath } from '../rooms/path';
@@ -22,7 +23,7 @@ import {
   type RoomFiles,
   type RoomPoint,
 } from '../rooms/room';
-import { stride, walk, WALK_SPEED } from '../rooms/walking';
+import { floorInFront, stride, walk, WALK_SPEED } from '../rooms/walking';
 import { SCREEN_HEIGHT } from '../screen';
 import { drawStar } from '../star';
 import { boxArea } from '../dialogue/boxArea';
@@ -55,6 +56,12 @@ const STAR_ABOVE_PERSON = 6;
 const STAR_ABOVE_OBJECT = 8;
 const STAR_SPACE = 14;
 
+/** The files assets/sounds/goal_1.wav and on: the notes of Seiva's song, in order (RN97). */
+const GOAL_SOUNDS = 6;
+
+/** From the first free place on the floor to the middle of the goal light. */
+const FROM_FURNITURE = 5;
+
 const REMBER = 'character_rember';
 
 /** A target and the place of its star. */
@@ -78,8 +85,9 @@ export class RoomScene extends Scene implements Stage {
   readonly #layers = new Map<string, Tilemaps.TilemapLayerBase>();
   #controls!: Controls;
   #rember!: Person;
-  /** Shows what Rember can interact with (RN113). */
-  #star!: GameObjects.Graphics;
+  /** Show what Rember can interact with (RN113). There are as many as were needed at once. */
+  readonly #stars: GameObjects.Graphics[] = [];
+  #goalLight!: GoalLight;
   /** Who the camera follows. */
   #followed!: Person;
   readonly #hints = new Hints();
@@ -112,6 +120,7 @@ export class RoomScene extends Scene implements Stage {
     this.#people.clear();
     this.#objects.length = 0;
     this.#pieces.length = 0;
+    this.#stars.length = 0;
     this.#layers.clear();
   }
 
@@ -136,7 +145,7 @@ export class RoomScene extends Scene implements Stage {
     for (const point of this.#room.points) this.#showPoint(point);
 
     this.#controls = new Controls(this);
-    this.#star = drawStar(this, IVORY, SMOKE_BLACK).setDepth(IN_FRONT * 2);
+    this.#goalLight = new GoalLight(this, BEHIND / 2, IN_FRONT * 2);
     this.#rember = this.#addPerson(REMBER, this.#findEntrance());
 
     const { x, y, width, height } = cameraArea(this.#room);
@@ -151,29 +160,28 @@ export class RoomScene extends Scene implements Stage {
     void this.#story.enter(room, this, entrance);
   }
 
-  override update(_time: number, milliseconds: number): void {
+  override update(time: number, milliseconds: number): void {
     const seconds = Math.min(milliseconds / 1000, LONGEST_FRAME);
     for (const person of this.#people.values()) person.follow(WALK_SPEED * seconds);
 
     // Always asked, so that the key that ends a conversation does not start another.
     const interacts = this.#controls.interacts();
-    const target = this.#findTarget();
-    this.#star.setVisible(target !== undefined);
+    const targets = this.#findTargets();
+    const { position: feet, facing } = this.#rember;
+    const target = targetInReach(feet, facing, targets);
+    const goal = targets.find(({ id }) => this.#story.isMandatory(id, this.#arrival.room));
+    this.#goalLight.show(goal && this.#floorOf(goal), feet, time);
+    // What the scene waits for is always marked. The rest, only when Rember is near.
+    this.#showStars(targets.filter((t) => t === target || t === goal));
     this.#showHint(target !== undefined);
     if (this.#leaving || !this.#story.playerInControl) return;
 
-    if (target !== undefined) {
-      const { x, top } = this.#rember.figure;
-      const overHead = top - STAR_ABOVE_PERSON;
-      // Never over Rember's face.
-      const isOver = Math.abs(target.star.x - x) < STAR_SPACE && target.star.y > overHead;
-      this.#star.setPosition(target.star.x, isOver ? overHead : target.star.y);
-      if (interacts) {
-        this.#star.setVisible(false);
-        this.#hints.done('interact');
-        void this.#story.interact(target.id, this.#arrival.room, this);
-        return;
-      }
+    if (target !== undefined && interacts) {
+      this.#showStars([]);
+      this.#hints.done('interact');
+      if (target === goal) this.#reward(goal);
+      void this.#story.interact(target.id, this.#arrival.room, this);
+      return;
     }
 
     const direction = this.#controls.direction();
@@ -346,10 +354,43 @@ export class RoomScene extends Scene implements Stage {
     this.#overlay.showHint(hint, isBelow ? this.#box?.y : undefined);
   }
 
-  /** The person or object that Rember can interact with now, if there is one (RF52, RN113). */
-  #findTarget(): MarkedTarget | undefined {
+  /** Each goal plays the next notes of the song, until the player knows all of it (RF58). */
+  #reward(goal: MarkedTarget): void {
+    this.#goalLight.reward(this.#floorOf(goal), goal.star);
+    this.playSound(`goal_${(this.#story.goalsReached % GOAL_SOUNDS) + 1}`);
+  }
+
+  /** Where Rember stands to interact with this. */
+  #floorOf({ area: { x, y, width, height } }: MarkedTarget): Position {
+    const front = { x: x + width / 2, y: y + height };
+    const floor = floorInFront(front, this.#solidsFor(this.#rember));
+    // A little further, so that furniture does not hide the light.
+    return { x: floor.x, y: floor.y + FROM_FURNITURE };
+  }
+
+  #showStars(targets: readonly MarkedTarget[]): void {
+    while (this.#stars.length < targets.length) {
+      this.#stars.push(drawStar(this, IVORY, SMOKE_BLACK).setDepth(IN_FRONT * 2));
+    }
+
+    const { figure, position } = this.#rember;
+    const overHead = figure.top - STAR_ABOVE_PERSON;
+    this.#stars.forEach((object, i) => {
+      const star = targets[i]?.star;
+      object.setVisible(star !== undefined);
+      if (star === undefined) return;
+
+      // Never over Rember.
+      const isOver =
+        Math.abs(star.x - figure.x) < STAR_SPACE && star.y > overHead && star.y < position.y;
+      object.setPosition(star.x, isOver ? overHead : star.y);
+    });
+  }
+
+  /** The people and objects of the room with something to happen now (RF52). */
+  #findTargets(): MarkedTarget[] {
     const available = ({ id }: Target) => this.#story.canInteract(id, this.#arrival.room);
-    if (this.#leaving || !this.#story.playerInControl) return undefined;
+    if (this.#leaving || !this.#story.playerInControl) return [];
 
     const people = [...this.#people]
       .filter(([, person]) => person !== this.#rember)
@@ -358,8 +399,7 @@ export class RoomScene extends Scene implements Stage {
         area,
         star: { x: figure.x, y: figure.top - STAR_ABOVE_PERSON },
       }));
-    const { position, facing } = this.#rember;
-    return targetInReach(position, facing, [...people, ...this.#objects].filter(available));
+    return [...people, ...this.#objects].filter(available);
   }
 
   #addPerson(id: string, position: Position): Person {
