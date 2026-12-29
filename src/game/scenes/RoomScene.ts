@@ -95,6 +95,8 @@ export class RoomScene extends Scene implements Stage {
   #boxFor: number | undefined;
   #walked = 0;
   #leaving = false;
+  /** While the reward of a goal shows, before what it starts (RN121). */
+  #rewarding = false;
   /** The spot a scene is waiting for the player to reach. */
   #awaited: { spot: Area; reached: () => void } | undefined;
   /** Tells a scene that the new room is ready. */
@@ -116,6 +118,7 @@ export class RoomScene extends Scene implements Stage {
     }
     this.#room = found;
     this.#leaving = false;
+    this.#rewarding = false;
     this.#awaited = undefined;
     this.#people.clear();
     this.#objects.length = 0;
@@ -177,13 +180,12 @@ export class RoomScene extends Scene implements Stage {
     // What the scene waits for is always marked. The rest, only when Rember is near.
     this.#showStars(targets.filter((t) => t === target || t === goal));
     this.#showHint(target !== undefined);
-    if (this.#leaving || !this.#story.playerInControl) return;
+    if (!this.#playerInControl) return;
 
     if (target !== undefined && interacts) {
       this.#showStars([]);
       this.#hints.done('interact');
-      if (target === goal) this.#reward(goal);
-      void this.#story.interact(target.id, this.#arrival.room, this);
+      void this.#interact(target, target === goal);
       return;
     }
 
@@ -350,7 +352,7 @@ export class RoomScene extends Scene implements Stage {
   #showHint(canInteract: boolean): void {
     const hint = this.#hints.current({
       continue: this.#boxFor !== undefined,
-      walk: !this.#leaving && this.#story.playerInControl,
+      walk: this.#playerInControl,
       interact: canInteract,
     });
     const box = this.#boxFor === undefined ? undefined : boxArea(this.#boxFor, this.scale);
@@ -358,10 +360,20 @@ export class RoomScene extends Scene implements Stage {
     this.#overlay.showHint(hint, isBelow ? box.y : undefined);
   }
 
-  /** Each goal plays the next notes of the song, until the player knows all of it (RF58). */
-  #reward(goal: MarkedTarget): void {
-    this.#goalLight.reward(this.#floorOf(goal), goal.star);
-    this.playSound(`goal_${(this.#story.goalsReached % GOAL_SOUNDS) + 1}`);
+  get #playerInControl(): boolean {
+    return !this.#leaving && !this.#rewarding && this.#story.playerInControl;
+  }
+
+  /** The reward comes first, so that its notes and the voices do not mix (RN121). */
+  async #interact(target: MarkedTarget, isGoal: boolean): Promise<void> {
+    if (isGoal) {
+      this.#rewarding = true;
+      // Each goal plays the next notes of the song, until the player knows all of it (RF58).
+      this.playSound(`goal_${(this.#story.goalsReached % GOAL_SOUNDS) + 1}`);
+      await this.#goalLight.reward(this.#floorOf(target), target.star);
+      this.#rewarding = false;
+    }
+    await this.#story.interact(target.id, this.#arrival.room, this);
   }
 
   /** Where Rember stands to interact with this. */
@@ -394,7 +406,7 @@ export class RoomScene extends Scene implements Stage {
   /** The people and objects of the room with something to happen now (RF52). */
   #findTargets(): MarkedTarget[] {
     const available = ({ id }: Target) => this.#story.canInteract(id, this.#arrival.room);
-    if (this.#leaving || !this.#story.playerInControl) return [];
+    if (!this.#playerInControl) return [];
 
     const people = [...this.#people]
       .filter(([, person]) => person !== this.#rember)
