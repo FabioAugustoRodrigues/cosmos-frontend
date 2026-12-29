@@ -31,6 +31,9 @@ const texts = {
     character_rember: 'Rember',
     scene_a_1: 'Achei.',
     song_a: 'Uân',
+    objective_a: 'Achar',
+    objective_b: 'Sair',
+    room_house: 'Casa',
   },
 };
 
@@ -78,8 +81,8 @@ describe('scene checker', () => {
       '{ hide: [floor, light] }',
       '{ show: [light, candle] }',
       '{ wait: 500 }',
-      '{ until: kitchen }',
-      '{ search: fact_taken, hear: click }',
+      '{ until: kitchen, objective: objective_a }',
+      '{ search: fact_taken, hear: click, objective: objective_b }',
       '{ remember: fact_candle }',
       '{ go: ship/start, if: fact_candle }',
     );
@@ -113,8 +116,8 @@ describe('scene checker', () => {
             { do: 'hide', names: ['floor', 'light'] },
             { do: 'show', names: ['light', 'candle'] },
             { do: 'wait', milliseconds: 500 },
-            { do: 'until', spot: 'kitchen' },
-            { do: 'untilHappened', id: 'fact_taken', hear: 'click' },
+            { do: 'until', spot: 'kitchen', objective: 'objective_a' },
+            { do: 'untilHappened', id: 'fact_taken', hear: 'click', objective: 'objective_b' },
             { do: 'remember', fact: 'fact_candle' },
             { do: 'go', room: 'ship', entrance: 'start', if: ['fact_candle'] },
           ],
@@ -130,7 +133,7 @@ describe('scene checker', () => {
     ['{ say: scene_a_1 }', '"say" and "by"'],
     ['{ walk: character_unica, to: kitchen }', 'no character "character_unica"'],
     ['{ walk: character_kipi, to: garden }', 'no spot "garden"'],
-    ['{ until: garden }', 'no spot "garden"'],
+    ['{ until: garden, objective: objective_a }', 'no spot "garden"'],
     ['{ pose: character_kipi, as: candle }', 'no assets/people/character_kipi_candle.png'],
     ['{ pose: character_unica, as: normal }', 'no character "character_unica"'],
     ['{ look: character_rember, to: kitchen }', '"to" must be one of these'],
@@ -143,9 +146,12 @@ describe('scene checker', () => {
     ['{ place: character_kipi, at: garden }', 'no spot "garden"'],
     ['{ follow: character_rember }', 'cannot follow himself'],
     ['{ light: character_unica }', 'no character "character_unica"'],
+    ['{ until: kitchen }', '"until" and "objective"'],
+    ['{ until: kitchen, objective: scene_a_1 }', 'must be an objective'],
+    ['{ until: kitchen, objective: objective_c }', '"objective_c" does not exist'],
     ['{ search: fact_taken }', '"search" and "hear"'],
-    ['{ search: fact_taken, hear: boom }', 'no assets/sounds/boom.wav'],
-    ['{ search: kitchen, hear: click }', 'must be a fact or a scene'],
+    ['{ search: fact_taken, hear: boom, objective: objective_b }', 'no assets/sounds/boom.wav'],
+    ['{ search: kitchen, hear: click, objective: objective_b }', 'must be a fact or a scene'],
     ['{ end: ui_end }', '"ui_end" does not exist'],
     ['{ sound: boom }', 'no assets/sounds/boom.wav'],
     ['{ hide: roof }', 'no tile layer or piece of furniture "roof"'],
@@ -163,13 +169,15 @@ describe('scene checker', () => {
   });
 
   it('RF57: tells the line of the step', () => {
-    expect(problemsOf({ scene_a: withSteps('{ wait: 1 }', '{ until: garden }') })).toEqual([
-      'scenes/scene_a.yaml:4  The room has no spot "garden".',
-    ]);
+    expect(
+      problemsOf({
+        scene_a: withSteps('{ wait: 1 }', '{ until: garden, objective: objective_a }'),
+      }),
+    ).toEqual(['scenes/scene_a.yaml:4  The room has no spot "garden".']);
   });
 
   it('RF57: looks for spots in the room where Rember is after changing rooms', () => {
-    const until = '{ until: kitchen }';
+    const until = '{ until: kitchen, objective: objective_a }';
 
     expect(problemsOf({ scene_a: withSteps('{ go: ship/start }', until) })).toHaveLength(1);
     // He may be in the ship.
@@ -181,18 +189,22 @@ describe('scene checker', () => {
   });
 
   it('RF52: reads an interaction, and a scene that waits for it', () => {
-    const { scenes, problems } = check({ scene_a: withSteps('{ until: fact_taken }') });
+    const { scenes, problems } = check({
+      scene_a: withSteps('{ until: fact_taken, objective: objective_a }'),
+    });
 
     expect(problems).toEqual([]);
-    expect(scenes[0]?.steps).toEqual([{ do: 'untilHappened', id: 'fact_taken' }]);
+    expect(scenes[0]?.steps).toEqual([
+      { do: 'untilHappened', id: 'fact_taken', objective: 'objective_a' },
+    ]);
     expect(scenes[1]).toMatchObject({ id: 'scene_z_kipi', with: 'character_kipi' });
   });
 
   it('RN54: refuses a scene that would wait forever', () => {
     const problems = problemsOf({
-      scene_a: withSteps('{ until: fact_b }'),
+      scene_a: withSteps('{ until: fact_b, objective: objective_a }'),
       scene_b: withSteps('{ remember: fact_b }'),
-      scene_c: 'room: ship\nsteps: [{ until: fact_taken }]',
+      scene_c: 'room: ship\nsteps: [{ until: fact_taken, objective: objective_b }]',
     });
 
     expect(problems).toEqual([
@@ -208,7 +220,7 @@ describe('scene checker', () => {
     expect(interaction('item_lamp', '{ wait: 1 }')).toEqual([
       expect.stringContaining('no character or object "item_lamp"'),
     ]);
-    expect(interaction('item_candle', '{ until: kitchen }')).toEqual([
+    expect(interaction('item_candle', '{ until: kitchen, objective: objective_a }')).toEqual([
       expect.stringContaining('cannot have "until"'),
     ]);
     expect(interaction('item_candle', '{ go: ship/start }')).toEqual([
@@ -257,10 +269,33 @@ describe('scene checker', () => {
   });
 
   it('RF61: refuses two waits for the same thing, because a save could not tell them apart', () => {
-    const steps = ['{ until: kitchen }', '{ wait: 1 }', '{ until: kitchen }'];
+    const steps = [
+      '{ until: kitchen, objective: objective_a }',
+      '{ wait: 1 }',
+      '{ until: kitchen, objective: objective_b }',
+    ];
 
     expect(problemsOf({ scene_a: withSteps(...steps) })).toEqual([
       expect.stringContaining('already waits for "kitchen"'),
     ]);
+  });
+
+  it('RN144: two steps cannot have the same objective, also in different scenes', () => {
+    const until = withSteps('{ until: kitchen, objective: objective_a }');
+    expect(problemsOf({ scene_a: until, scene_b: until })).toEqual([
+      expect.stringContaining('already the objective'),
+    ]);
+  });
+
+  it('RF143: a room with something to look at has a name', () => {
+    const { problems } = checkScenes({
+      files: [],
+      rooms: { attic: room([], { type: 'object', contentId: 'item_candle', ...area }) },
+      texts,
+      sounds: new Set(),
+      people,
+      portraits,
+    });
+    expect(problems.map(formatProblem)).toContainEqual(expect.stringContaining('"room_attic"'));
   });
 });

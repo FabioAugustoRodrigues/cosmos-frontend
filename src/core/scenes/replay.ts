@@ -78,6 +78,11 @@ export function waitOf(step: Step): string | undefined {
   return step.do === 'untilHappened' ? step.id : undefined;
 }
 
+/** The text that says what to do in this step. */
+export function objectiveOf(step: Step): string | undefined {
+  return step.do === 'until' || step.do === 'untilHappened' ? step.objective : undefined;
+}
+
 export function remembers({ steps }: SceneScript, fact: string): boolean {
   return steps.some((step) => step.do === 'remember' && step.fact === fact);
 }

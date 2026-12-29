@@ -172,7 +172,6 @@ describe('story', () => {
     expect(story.playerInControl).toBe(true);
     expect(story.isMandatory('item_candle', 'house')).toBe(true);
     expect(story.isMandatory('item_shelf', 'house')).toBe(false);
-    expect(story.goalsReached).toBe(0);
 
     await story.interact('item_shelf', 'house', stage);
     expect(stage.events).toEqual(['say shelf']);
@@ -182,7 +181,6 @@ describe('story', () => {
     await end;
     expect(stage.events).toEqual(['say shelf', 'say candle', 'say end']);
     expect(story.isMandatory('item_candle', 'house')).toBe(false);
-    expect(story.goalsReached).toBe(1);
   });
 
   it('RN54: does not wait for what already happened', async () => {
@@ -303,5 +301,71 @@ describe('story', () => {
       'leave character_rember',
       'end ui_end',
     ]);
+  });
+
+  describe('objectives', () => {
+    const story = () =>
+      new Story([
+        scene('scene_a', [
+          say('one'),
+          { do: 'untilHappened', id: 'fact_candle', objective: 'objective_light' },
+          say('two'),
+          { do: 'until', spot: 'exit', objective: 'objective_ship' },
+          say('three'),
+        ]),
+        scene('scene_candle', [{ do: 'remember', fact: 'fact_candle' }], { with: 'item_candle' }),
+        scene('scene_shelf', [say('dust')], { with: 'item_shelf', unless: ['fact_candle'] }),
+        scene('scene_shelf_lit', [say('books')], { with: 'item_shelf', if: ['fact_candle'] }),
+        scene('scene_bed', [say('bed')], { with: 'item_bed' }),
+        scene('scene_panel', [say('panel')], { with: 'item_panel', room: 'ship' }),
+      ]);
+    const settle = () => new Promise((resolve) => setTimeout(resolve));
+
+    it('RF140, RN140, RN142: there is one only while the scene waits for the player', async () => {
+      const current = story();
+      const stage = new MemoryStage();
+      const during: (string | undefined)[] = [];
+      let arrive = () => {};
+      stage.say = () => Promise.resolve(void during.push(current.objective));
+      stage.playerReaches = () => new Promise((resolve) => (arrive = resolve));
+
+      const end = current.enter('house', stage);
+      await settle();
+      expect(current.objective).toBe('objective_light');
+
+      await current.interact('item_candle', 'house', stage);
+      await settle();
+      expect(current.objective).toBe('objective_ship');
+
+      arrive();
+      await end;
+      expect(current.objective).toBeUndefined();
+      expect(during).toEqual([undefined, undefined, undefined]);
+    });
+
+    it('RF142: keeps the completed ones, from the last to the first', async () => {
+      const current = story();
+      const stage = new MemoryStage();
+      const end = current.enter('house', stage);
+      await settle();
+      expect(current.completedObjectives).toEqual([]);
+
+      await current.interact('item_candle', 'house', stage);
+      await end;
+      expect(current.completedObjectives).toEqual(['objective_ship', 'objective_light']);
+    });
+
+    it('RF143, RN145: counts what is optional, once for each thing, in known rooms', async () => {
+      const current = story();
+      const stage = new MemoryStage();
+      void current.enter('house', stage);
+      await settle();
+      expect(current.discoveries).toEqual([{ room: 'house', seen: 0, total: 2 }]);
+
+      await current.interact('item_shelf', 'house', stage);
+      await current.interact('item_candle', 'house', stage);
+      await current.interact('item_shelf', 'house', stage);
+      expect(current.discoveries).toEqual([{ room: 'house', seen: 1, total: 2 }]);
+    });
   });
 });

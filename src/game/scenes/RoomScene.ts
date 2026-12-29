@@ -1,4 +1,4 @@
-import { Cameras, type GameObjects, Scene, Tilemaps } from 'phaser';
+import { Cameras, type GameObjects, Scene, Scenes, Tilemaps } from 'phaser';
 import type { Stage } from '../../core/ports/Stage';
 import type { HintAction, LastingStep, Line, Side } from '../../core/scenes/script';
 import type { Story } from '../../core/scenes/Story';
@@ -120,6 +120,8 @@ export class RoomScene extends Scene implements Stage {
   #awaited: { spot: Area; reached: () => void } | undefined;
   /** Since when the player searches for something, and when it made its last sound. */
   #search: { since: number; heard: number } | undefined;
+  /** How long this room was played, in milliseconds. It stops with the game menu. */
+  #played = 0;
   /** Tells a scene that the new room is ready. */
   #entered: (() => void) | undefined;
 
@@ -172,6 +174,11 @@ export class RoomScene extends Scene implements Stage {
     for (const point of this.#room.points) this.#showPoint(point);
 
     this.#controls = new Controls(this);
+    // A key released while the menu was open would count as still pressed.
+    this.events.on(Scenes.Events.RESUME, this.#releaseKeys, this);
+    this.events.once(Scenes.Events.SHUTDOWN, () =>
+      this.events.off(Scenes.Events.RESUME, this.#releaseKeys, this),
+    );
     this.#life = new RoomLife(this, this.#room, {
       floor: BEHIND / 2 - 1,
       front: IN_FRONT * 1.5,
@@ -203,11 +210,13 @@ export class RoomScene extends Scene implements Stage {
 
     // Always asked, so that the key that ends a conversation does not start another.
     const interacts = this.#controls.interacts();
+    const opensMenu = this.#controls.togglesMenu();
+    this.#played += milliseconds;
     const targets = this.#findTargets();
     const { position: feet, facing } = this.#rember;
     const target = targetInReach(feet, facing, targets);
     const goal = targets.find(({ id }) => this.#story.isMandatory(id, this.#arrival.room));
-    const isHidden = this.#searchFor(goal, time);
+    const isHidden = this.#searchFor(goal, this.#played);
     const spot = this.#playerInControl ? this.#awaited?.spot : undefined;
     const marked = goal === undefined || isHidden ? undefined : this.#floorOf(goal);
     this.#goalLight.show(spot === undefined ? marked : centerOf(spot), feet, time);
@@ -216,8 +225,19 @@ export class RoomScene extends Scene implements Stage {
       ...targets.filter((t) => t === target || (t === goal && !isHidden)).map(({ star }) => star),
       ...(spot === undefined ? [] : [{ x: centerOf(spot).x, y: spot.y - STAR_ABOVE_SPOT }]),
     ]);
-    this.#showHint(target !== undefined);
+    this.#showHint(target !== undefined, milliseconds);
+    this.#overlay.showObjective(
+      this.#playerInControl ? this.#story.objective : undefined,
+      milliseconds,
+    );
     if (!this.#playerInControl) return;
+
+    if (opensMenu) {
+      this.#hints.done('menu');
+      this.scene.launch('game_menu');
+      this.scene.pause();
+      return;
+    }
 
     if (target !== undefined && interacts) {
       this.#showStars([]);
@@ -236,8 +256,10 @@ export class RoomScene extends Scene implements Stage {
 
     if (this.#awaited !== undefined) {
       if (!isInside(this.#rember.position, this.#awaited.spot)) return;
-      this.#awaited.reached();
+      const { spot: goalSpot, reached } = this.#awaited;
       this.#awaited = undefined;
+      const place = centerOf(goalSpot);
+      void this.#reward(place, { x: place.x, y: goalSpot.y - STAR_ABOVE_SPOT }).then(reached);
     } else if (!this.#story.playing) {
       const door = doorAt(this.#rember.position, this.#room.points);
       if (door !== undefined) this.#leaveTo({ room: door.room, entrance: door.entrance });
@@ -486,12 +508,14 @@ export class RoomScene extends Scene implements Stage {
   }
 
   /** At the bottom, or above the dialogue box when it is there. */
-  #showHint(canInteract: boolean): void {
-    const hint = this.#hints.current({
+  #showHint(canInteract: boolean, milliseconds: number): void {
+    const canDo = {
       continue: this.#boxFor !== undefined,
       walk: this.#playerInControl,
       interact: canInteract,
-    });
+      menu: this.#playerInControl,
+    };
+    const hint = this.#hints.current(canDo, milliseconds);
     const box = this.#boxFor === undefined ? undefined : boxArea(this.#boxFor, this.scale);
     const isBelow = box !== undefined && box.y > this.scale.height / 2;
     this.#overlay.showHint(hint, isBelow ? box.y : undefined);
@@ -503,14 +527,22 @@ export class RoomScene extends Scene implements Stage {
 
   /** The reward comes first, so that its notes and the voices do not mix (RN121). */
   async #interact(target: MarkedTarget, isGoal: boolean): Promise<void> {
-    if (isGoal) {
-      this.#rewarding = true;
-      // Each goal plays the next notes of the song, until the player knows all of it (RF58).
-      this.playSound(`goal_${(this.#story.goalsReached % GOAL_SOUNDS) + 1}`);
-      await this.#goalLight.reward(this.#floorOf(target), target.star);
-      this.#rewarding = false;
-    }
+    if (isGoal) await this.#reward(this.#floorOf(target), target.star);
     await this.#story.interact(target.id, this.#arrival.room, this);
+  }
+
+  /** The player completed the objective (RF58, RF141). */
+  async #reward(place: Position, star: Position): Promise<void> {
+    this.#rewarding = true;
+    // Each goal plays the next notes of the song, until the player knows all of it.
+    this.playSound(`goal_${(this.#story.completedObjectives.length % GOAL_SOUNDS) + 1}`);
+    this.#overlay.completeObjective();
+    await this.#goalLight.reward(place, star);
+    this.#rewarding = false;
+  }
+
+  #releaseKeys(): void {
+    this.input.keyboard?.resetKeys();
   }
 
   /** Where Rember stands to interact with this. */

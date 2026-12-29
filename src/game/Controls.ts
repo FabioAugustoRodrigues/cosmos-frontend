@@ -8,6 +8,8 @@ export class Controls {
   readonly #keys;
   #interacted = false;
   #steps = 0;
+  #sideSteps = 0;
+  #menu = false;
 
   constructor(scene: Scene) {
     const keyboard = scene.input.keyboard;
@@ -21,9 +23,14 @@ export class Controls {
     };
     for (const key of this.#keys.up) key.on('down', () => this.#steps--);
     for (const key of this.#keys.down) key.on('down', () => this.#steps++);
+    for (const key of this.#keys.left) key.on('down', () => this.#sideSteps--);
+    for (const key of this.#keys.right) key.on('down', () => this.#sideSteps++);
     // Holding the key counts only once.
     keyboard.addKey(KeyCodes.SPACE).on('down', (_key: unknown, event: KeyboardEvent) => {
       if (!event.repeat) this.#interacted = true;
+    });
+    keyboard.addKey(KeyCodes.ESC).on('down', (_key: unknown, event: KeyboardEvent) => {
+      if (!event.repeat) this.#menu = true;
     });
   }
 
@@ -42,10 +49,24 @@ export class Controls {
     return steps;
   }
 
+  /** The same, to the right and to the left. */
+  sideSteps(): number {
+    const steps = this.#sideSteps;
+    this.#sideSteps = 0;
+    return steps;
+  }
+
   /** Whether the player pressed the key to interact and advance since the last time this was asked. */
   interacts(): boolean {
     const interacted = this.#interacted;
     this.#interacted = false;
     return interacted;
+  }
+
+  /** Whether the player pressed the key of the menu since the last time this was asked. */
+  togglesMenu(): boolean {
+    const menu = this.#menu;
+    this.#menu = false;
+    return menu;
   }
 }

@@ -6,6 +6,7 @@ import { Story } from '../core/scenes/Story';
 import { SMOKE_BLACK } from './colors';
 import type { RoomFiles } from './rooms/room';
 import { DialogueScene } from './scenes/DialogueScene';
+import { GameMenuScene } from './scenes/GameMenuScene';
 import { LoadingScene } from './scenes/LoadingScene';
 import { MenuScene } from './scenes/MenuScene';
 import { OverlayScene } from './scenes/OverlayScene';
@@ -52,6 +53,7 @@ export function createGame(
       new RoomScene(roomFiles, story),
       new DialogueScene(content),
       overlay,
+      new GameMenuScene(content, story),
     ],
   });
 

@@ -10,7 +10,7 @@ Each scene is a file in `scenes/`, and the name of the file is the ID of the sce
 # scenes/scene_example.yaml
 room: rember_house
 steps:
-  - until: kitchen
+  - { until: kitchen, objective: objective_example_kitchen }
   - { say: scene_example_1, by: character_rember }
   - remember: fact_example_candle
   - { walk: character_rember, to: beside_bed }
@@ -20,30 +20,39 @@ The scene starts when Rember is in `room`, and happens only once in each game (R
 
 ## Steps
 
-| Step                                          | What happens                                                                                                                                                                                                    |
-| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `say: <text ID>`, `by: <character ID>`        | A line in the dialogue box. Lines in a row are one conversation. With `face: <face>`, uses the portrait `<character ID>_<face>.png`                                                                             |
-| `sing: <song ID>`, `by: <character ID>`       | A line that is sung: slower, with letters that move, and with `assets/songs/<song ID>.wav`                                                                                                                      |
-| `walk: <character ID>`, `to: <spot>`          | The person walks to the middle of the spot, around the furniture                                                                                                                                                |
-| `place: <character ID>`, `at: <spot>`         | The person appears in the spot at once                                                                                                                                                                          |
-| `follow: <character ID>`                      | The person goes with Rember, a little behind, until another step moves them (RF59). They do not block the way                                                                                                   |
-| `light: <character ID>`                       | The person carries a flame until leaving the room: the light and the shadows go with them, and the rest is dark (RF59). Use it with `hide` for the layer that was dark, and with the pose that shows the candle |
-| `look: <character ID>`, `to: <side>`          | The person turns `up`, `down`, `left` or `right`, such as to face who speaks after a walk                                                                                                                       |
-| `pose: <character ID>`, `as: <pose>`          | Changes the drawing to `assets/people/<character ID>_<pose>.png`. `as: normal` changes it back                                                                                                                  |
-| `sound: <name>`                               | Plays `assets/sounds/<name>.wav`, without waiting for it to end                                                                                                                                                 |
-| `show: <name>` or `hide: <name>`              | Shows or hides tile layers, such as light, or pieces of furniture, by name. Also accepts a list                                                                                                                 |
-| `hint: <text ID>`, `for: <action>`            | A tutorial (RF54). It appears when the player can do the action, `continue`, `walk` or `interact`, and disappears for good when they do it. The scene does not wait for it                                      |
-| `camera: <character ID>`                      | The camera goes to this person and follows them from then on. With a spot, it goes there and stays                                                                                                              |
-| `leave: <character ID>`                       | The person disappears from the room                                                                                                                                                                             |
-| `end: <text ID>`                              | The screen gets dark and shows the text, and nothing else happens. Temporary, until the ship exists (item 3.1)                                                                                                  |
-| `wait: <milliseconds>`                        | Nothing happens for this time                                                                                                                                                                                   |
-| `until: <spot>`                               | The player controls Rember until he reaches the spot, which has the light and the star of a goal. In the other steps, he does not walk (RN112)                                                                  |
-| `until: <fact or scene ID>`                   | The player controls Rember until an interaction makes it happen, such as `fact_example_candle`                                                                                                                  |
-| `search: <fact or scene ID>`, `hear: <sound>` | The same, for what the player has to search for (RN122). The star only shows when Rember is near, and the sound repeats, louder when he is closer. After 45 seconds, the mark of the goal shows as a help       |
-| `go: <room>/<entrance>`                       | Rember goes to another room, and the scene continues there                                                                                                                                                      |
-| `remember: <fact>`                            | Keeps that something happened. The name starts with `fact_`                                                                                                                                                     |
+| Step                                                                  | What happens                                                                                                                                                                                                                                    |
+| --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `say: <text ID>`, `by: <character ID>`                                | A line in the dialogue box. Lines in a row are one conversation. With `face: <face>`, uses the portrait `<character ID>_<face>.png`                                                                                                             |
+| `sing: <song ID>`, `by: <character ID>`                               | A line that is sung: slower, with letters that move, and with `assets/songs/<song ID>.wav`                                                                                                                                                      |
+| `walk: <character ID>`, `to: <spot>`                                  | The person walks to the middle of the spot, around the furniture                                                                                                                                                                                |
+| `place: <character ID>`, `at: <spot>`                                 | The person appears in the spot at once                                                                                                                                                                                                          |
+| `follow: <character ID>`                                              | The person goes with Rember, a little behind, until another step moves them (RF59). They do not block the way                                                                                                                                   |
+| `light: <character ID>`                                               | The person carries a flame until leaving the room: the light and the shadows go with them, and the rest is dark (RF59). Use it with `hide` for the layer that was dark, and with the pose that shows the candle                                 |
+| `look: <character ID>`, `to: <side>`                                  | The person turns `up`, `down`, `left` or `right`, such as to face who speaks after a walk                                                                                                                                                       |
+| `pose: <character ID>`, `as: <pose>`                                  | Changes the drawing to `assets/people/<character ID>_<pose>.png`. `as: normal` changes it back                                                                                                                                                  |
+| `sound: <name>`                                                       | Plays `assets/sounds/<name>.wav`, without waiting for it to end                                                                                                                                                                                 |
+| `show: <name>` or `hide: <name>`                                      | Shows or hides tile layers, such as light, or pieces of furniture, by name. Also accepts a list                                                                                                                                                 |
+| `hint: <text ID>`, `for: <action>`                                    | A tutorial (RF54). It appears when the player can do the action, `continue`, `walk`, `interact` or `menu`, and disappears for good when they do it. The one of `menu` also disappears by itself after 6 seconds. The scene does not wait for it |
+| `camera: <character ID>`                                              | The camera goes to this person and follows them from then on. With a spot, it goes there and stays                                                                                                                                              |
+| `leave: <character ID>`                                               | The person disappears from the room                                                                                                                                                                                                             |
+| `end: <text ID>`                                                      | The screen gets dark and shows the text, and nothing else happens. Temporary, until the ship exists (item 3.1)                                                                                                                                  |
+| `wait: <milliseconds>`                                                | Nothing happens for this time                                                                                                                                                                                                                   |
+| `until: <spot>`, `objective: <text ID>`                               | The player controls Rember until he reaches the spot, which has the light and the star of a goal. In the other steps, he does not walk (RN112)                                                                                                  |
+| `until: <fact or scene ID>`, `objective: <text ID>`                   | The player controls Rember until an interaction makes it happen, such as `fact_example_candle`                                                                                                                                                  |
+| `search: <fact or scene ID>`, `hear: <sound>`, `objective: <text ID>` | The same, for what the player has to search for (RN122). The star only shows when Rember is near, and the sound repeats, louder when he is closer. After 45 seconds, the mark of the goal shows as a help                                       |
+| `go: <room>/<entrance>`                                               | Rember goes to another room, and the scene continues there                                                                                                                                                                                      |
+| `remember: <fact>`                                                    | Keeps that something happened. The name starts with `fact_`                                                                                                                                                                                     |
 
 A spot is a rectangle marked in Tiled ([maps.md](maps.md#special-points)). Layers and furniture return to how they are in Tiled, and poses to normal, when Rember leaves the room.
+
+## Objectives
+
+Every time a scene waits for the player, with `until` or `search`, it has an `objective`: the ID of a text in `content/<language>/objectives.yaml` that says what to do (RF140, RN144). The rules for the text are in [`../../cosmos-docs/design/objectives.md`](../../cosmos-docs/design/objectives.md).
+
+- Each objective belongs to only one step in the whole game, because the save keeps the completed ones by ID.
+- It is completed when the wait ends. The star of the sign lights up a little before, with the light on the floor.
+- The menu counts as a **discovery** each person or object with an interaction that no scene waits for (RF143). Nothing needs to be written for this, except the name of the room, `room_<room ID>`, in `content/<language>/rooms.yaml`.
+- The menu shows the last 4 completed objectives and the last 3 rooms. When the game has more than that, it needs a way to scroll.
 
 ## Interactions
 
@@ -79,11 +88,11 @@ With a list, `if` needs all of them, and `unless` needs none of them.
 
 ## Saving
 
-The game saves at each `until`, after each interaction and at the end of each scene. Whoever closes the game in the middle continues from the last `until` that started, with the room as it was, or from the start of the scene when there was none. A long scene without `until` is lost when the player closes it.
+The game saves at each `until` and `search`, after each interaction and at the end of each scene. Whoever closes the game in the middle continues from the last `until` that started, with the room as it was, or from the start of the scene when there was none. A long scene without `until` is lost when the player closes it.
 
 - A scene cannot wait twice for the same thing, because the save would not know where it stopped.
-- Changing the ID of a scene or of a fact makes old saves forget it.
+- Changing the ID of a scene, of a fact or of an objective makes old saves forget it.
 
 ## Checker
 
-`npm run content` shows the file and the line of each problem: a text, character, portrait, spot, layer, piece of furniture, pose, sound, room or entrance that does not exist, a step written in the wrong way, and a condition that nothing makes happen (RF57). It also finds a person or object without interaction (RF52) and a scene that would wait forever (RN54) or that waits twice for the same thing (RF61). The same check stops the build.
+`npm run content` shows the file and the line of each problem: a text, character, portrait, spot, layer, piece of furniture, pose, sound, room or entrance that does not exist, a step written in the wrong way, a wait without its own objective, a room without a name (RF143), and a condition that nothing makes happen (RF57). It also finds a person or object without interaction (RF52) and a scene that would wait forever (RN54) or that waits twice for the same thing (RF61). The same check stops the build.

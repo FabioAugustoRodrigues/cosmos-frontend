@@ -47,8 +47,9 @@ steps:
 
   - { hint: ui_hint_walk, for: walk }
   - { hint: ui_hint_interact, for: interact }
-  - until: fact_prologue_1_candle
-  - { search: fact_prologue_1_kipi, hear: shell_rattle }
+  - { hint: ui_hint_menu, for: menu }
+  - { until: fact_prologue_1_candle, objective: objective_prologue_1_light }
+  - { search: fact_prologue_1_kipi, hear: shell_rattle, objective: objective_prologue_1_kipi }
 
   # She comes out, and prints the work message on a strip of paper.
   - { pose: character_kipi, as: normal }
@@ -72,7 +73,7 @@ steps:
   - { say: scene_prologue_1_message_5, by: character_kipi, face: shy }
 
   # The player looks around with her, or goes to the door.
-  - until: exit
+  - { until: exit, objective: objective_prologue_1_ship }
   - { walk: character_rember, to: exit }
   - { look: character_rember, to: down }
   - wait: 500

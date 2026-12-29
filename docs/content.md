@@ -10,7 +10,7 @@ ui_title: COSMOS
 ```
 
 - Each line links an **ID** to a **text**. The IDs are in English and the texts in Portuguese.
-- An ID has lowercase letters without accents, numbers and `_`, and starts with its type: `character`, `excerpt`, `item`, `place`, `revelation`, `scene`, `song`, `statistic`, `symbol` or `ui`.
+- An ID has lowercase letters without accents, numbers and `_`, and starts with its type: `character`, `excerpt`, `item`, `objective`, `place`, `revelation`, `room`, `scene`, `song`, `statistic`, `symbol` or `ui`.
 - An ID is unique in the whole language, not only in its file.
 - Files can be separated as needed, also in subfolders. They end in `.yaml`.
 - Use quotes when the text has `: ` or ` #`, starts with a symbol, or is only a number.

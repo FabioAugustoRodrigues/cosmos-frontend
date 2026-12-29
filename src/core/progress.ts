@@ -8,7 +8,7 @@ export interface Progress {
   savedAt: string;
   room: string;
   entrance: string;
-  /** Scenes seen and facts remembered, in order. During a scene, only what came before it. */
+  /** Scenes seen, facts remembered and objectives completed, in order. During a scene, only what came before it. */
   happened: readonly string[];
   /** The scene that was happening, if there was one. */
   scene?: SceneProgress;

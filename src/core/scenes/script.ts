@@ -15,7 +15,7 @@ export const SIDES = ['down', 'up', 'left', 'right'] as const;
 export type Side = (typeof SIDES)[number];
 
 /** What the player learns to do in a tutorial (RF54). */
-export const HINT_ACTIONS = ['continue', 'walk', 'interact'] as const;
+export const HINT_ACTIONS = ['continue', 'walk', 'interact', 'menu'] as const;
 export type HintAction = (typeof HINT_ACTIONS)[number];
 
 /** When something happens. The IDs are of scenes already seen and of facts remembered (RF53). */
@@ -50,11 +50,13 @@ export type Step = Condition &
     /** The names of layers or of pieces of furniture. */
     | { do: 'show' | 'hide'; names: readonly string[] }
     | { do: 'wait'; milliseconds: number }
-    | { do: 'until'; spot: string }
+    | { do: 'until'; spot: string; objective?: string }
     /** Waits for the player to make something happen, through an interaction (RN54). */
     | {
         do: 'untilHappened';
         id: string;
+        /** ID of the text that says what to do (RN144). */
+        objective?: string;
         /** The player has to search for it, and hears this sound (RN122). */
         hear?: string;
       }

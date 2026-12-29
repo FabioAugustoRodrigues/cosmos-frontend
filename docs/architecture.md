@@ -69,17 +69,19 @@ The calculation uses physical pixels, not CSS pixels. When the system enlarges t
 
 Every text uses the font in `assets/fonts/dialogue`, in the BMFont format: an image and a list of letters. To change it, replace both files ([decision 009](decisions.md)).
 
-`OverlayScene` writes over everything: the tutorials and the text at the end. `hints.ts` decides which tutorial appears.
+`OverlayScene` writes over the room: the sign of the objective (`ObjectiveSign.ts`), the tutorials and the text at the end. `hints.ts` decides which tutorial appears.
 
 ## Menu
 
 After loading, `MenuScene` reads the progress and shows the menu. `menu.ts` decides which options exist and what each one does (RF61, RN66). A save in a room or an entrance that no longer exists counts as no save.
 
+During the game, Esc opens `GameMenuScene` over the room, which is paused (RF142). It has one tab for the objectives and one for the discoveries, in the list `TABS`. `Story` knows the current objective, the completed ones and the discoveries, and the menu only shows them.
+
 ## Saving
 
 `Story` saves by itself when Rember enters a room, when the player gets control during a scene, after each interaction and when a scene ends (RF60). A failure does not stop the game: `OverlayScene` shows a notice once.
 
-- **What is saved** (`progress.ts`): the version of the format, the date and time, the room and the entrance, and the IDs of what happened. In the middle of a scene, also its ID and the wait where it stopped.
+- **What is saved** (`progress.ts`): the version of the format, the date and time, the room and the entrance, and the IDs of what happened, completed objectives included. In the middle of a scene, also its ID and the wait where it stopped.
 - **How it continues** (`replay.ts`): the steps before that wait are read again without being shown, to find how the room was: light, furniture, places and poses. The stage receives all of it at once, in `restore`, and the scene goes on. If the scene changed and the wait no longer exists, the scene starts again.
 - **Where** (`BrowserProgressStore`): two places in `localStorage`. Each save goes over the older one, so the previous save is still there if the last one is damaged (RNF07).
 

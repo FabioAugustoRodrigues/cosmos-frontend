@@ -1,0 +1,166 @@
+import { type GameObjects, Scene } from 'phaser';
+import type { ContentReader } from '../../core/ports/ContentReader';
+import type { Story } from '../../core/scenes/Story';
+import { FONT } from '../assets';
+import { colorNumber, GRAPHITE, IVORY, LIGHT_SILVER, SILVER_GRAY, SMOKE_BLACK } from '../colors';
+import { Controls } from '../Controls';
+import { drawSign, MARK_X, SIGN_HEIGHT, TEXT_X } from '../ObjectiveSign';
+import { onResize } from '../onResize';
+import { drawLargeStar, drawStar } from '../star';
+
+/** It fits in the smallest screen of the game (screen.ts). */
+const WIDTH = 540;
+const HEIGHT = 238;
+const PADDING = 16;
+const TITLE_HEIGHT = 24;
+const TAB_SPACE = 6;
+const LINE = 24;
+/** The last ones, as many as fit. */
+const MOST_COMPLETED = 4;
+const MOST_ROOMS = 3;
+
+/** Each tab is the ID of its title. The first one is open when the menu opens. */
+const TABS = ['ui_objectives', 'ui_discoveries'] as const;
+const STAR_SPACE = 14;
+
+/** Over the room, which stops: what to do, what was done and what was found (RF142, RF143). */
+export class GameMenuScene extends Scene {
+  readonly #content: ContentReader;
+  readonly #story: Story;
+  #controls!: Controls;
+  #tab = 0;
+  /** What changes with the tab. */
+  #panel!: GameObjects.Container;
+
+  constructor(content: ContentReader, story: Story) {
+    super('game_menu');
+    this.#content = content;
+    this.#story = story;
+  }
+
+  create(): void {
+    this.#controls = new Controls(this);
+    const shade = this.add
+      .rectangle(0, 0, 1, 1, colorNumber(SMOKE_BLACK), 0.75)
+      .setOrigin(0)
+      .setScrollFactor(0);
+    // Everything is placed from the corner of the panel, in the middle of the window.
+    onResize(this, (width, height) => {
+      shade.setSize(width, height);
+      this.cameras.main.setScroll(
+        -Math.round((width - WIDTH) / 2),
+        -Math.round((height - HEIGHT + TITLE_HEIGHT) / 2),
+      );
+    });
+
+    this.#panel = this.add.container();
+    this.#open(0);
+  }
+
+  override update(): void {
+    const tab = this.#tab + this.#controls.sideSteps();
+    if (tab !== this.#tab && TABS[tab] !== undefined) this.#open(tab);
+
+    if (!this.#controls.togglesMenu()) return;
+    this.scene.resume('room');
+    this.scene.stop();
+  }
+
+  #open(tab: number): void {
+    this.#tab = tab;
+    this.#panel.removeAll(true);
+    this.#showFrame();
+    if (TABS[tab] === 'ui_objectives') this.#showObjectives();
+    else this.#showDiscoveries();
+  }
+
+  #showFrame(): void {
+    const frame = this.#draw();
+    frame
+      .fillStyle(colorNumber(LIGHT_SILVER))
+      .fillRect(0, 0, WIDTH, HEIGHT)
+      .fillStyle(colorNumber(GRAPHITE))
+      .fillRect(1, 1, WIDTH - 2, HEIGHT - 2);
+
+    let x = PADDING;
+    TABS.forEach((id, i) => {
+      const isOpen = i === this.#tab;
+      const title = this.#write(id, x + 10, 3 - TITLE_HEIGHT, isOpen ? IVORY : LIGHT_SILVER);
+      const width = title.width + 20;
+      // The open one has no line between it and the panel.
+      frame
+        .fillStyle(colorNumber(isOpen ? LIGHT_SILVER : SILVER_GRAY))
+        .fillRect(x, -TITLE_HEIGHT, width, TITLE_HEIGHT)
+        .fillStyle(colorNumber(isOpen ? GRAPHITE : SMOKE_BLACK))
+        .fillRect(x + 1, 1 - TITLE_HEIGHT, width - 2, TITLE_HEIGHT - (isOpen ? 0 : 1));
+      x += width + TAB_SPACE;
+    });
+
+    const bottom = HEIGHT - PADDING - 14;
+    this.#write('ui_menu_tabs', PADDING, bottom, LIGHT_SILVER);
+    const close = this.#write('ui_menu_close', 0, bottom, LIGHT_SILVER);
+    close.setX(WIDTH - PADDING - close.width);
+  }
+
+  #showObjectives(): void {
+    const { objective, completedObjectives } = this.#story;
+    let y = PADDING - 6;
+
+    if (objective !== undefined) {
+      this.#write('ui_objectives_now', PADDING, y, LIGHT_SILVER);
+      this.#showSign(objective, y + LINE, false);
+      y += LINE + SIGN_HEIGHT + 10;
+    }
+    if (completedObjectives.length === 0) return;
+
+    this.#write('ui_objectives_completed', PADDING, y, LIGHT_SILVER);
+    completedObjectives.slice(0, MOST_COMPLETED).forEach((id, i) => {
+      this.#showSign(id, y + LINE + i * (SIGN_HEIGHT + 4), true);
+    });
+  }
+
+  #showSign(id: string, y: number, completed: boolean): void {
+    const frame = this.#draw().setPosition(PADDING, y);
+    const text = this.#write(id, PADDING + TEXT_X, y + 3, IVORY);
+    drawSign(frame, text, completed, WIDTH - PADDING * 2);
+    if (completed) {
+      const star = drawLargeStar(this, IVORY, 6);
+      this.#panel.add(star.setPosition(PADDING + MARK_X, y + SIGN_HEIGHT / 2));
+    }
+  }
+
+  #showDiscoveries(): void {
+    this.#story.discoveries.slice(-MOST_ROOMS).forEach(({ room, seen, total }, i) => {
+      const y = PADDING - 4 + i * (LINE * 2 + 6);
+      this.#write(`room_${room}`, PADDING, y, IVORY);
+      const count = this.#content
+        .text('ui_discoveries_count')
+        .replace('#', String(seen))
+        .replace('#', String(total));
+      const number = this.#add(count, 0, y, IVORY);
+      number.setX(WIDTH - PADDING - number.width);
+
+      for (let n = 0; n < total; n++) {
+        const x = PADDING + 5 + n * STAR_SPACE;
+        const star = drawStar(this, n < seen ? IVORY : SILVER_GRAY);
+        this.#panel.add(star.setPosition(x, y + LINE + 8));
+      }
+    });
+  }
+
+  #write(id: string, x: number, y: number, color: string): GameObjects.BitmapText {
+    return this.#add(this.#content.text(id), x, y, color);
+  }
+
+  #add(text: string, x: number, y: number, color: string): GameObjects.BitmapText {
+    const object = this.add.bitmapText(x, y, FONT, text).setTint(colorNumber(color));
+    this.#panel.add(object);
+    return object;
+  }
+
+  #draw(): GameObjects.Graphics {
+    const graphics = this.add.graphics();
+    this.#panel.add(graphics);
+    return graphics;
+  }
+}

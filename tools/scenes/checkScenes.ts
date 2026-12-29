@@ -6,7 +6,7 @@ import {
   SIDES,
   type Step,
 } from '../../src/core/scenes/script.ts';
-import { waitOf } from '../../src/core/scenes/replay.ts';
+import { objectiveOf, waitOf } from '../../src/core/scenes/replay.ts';
 import type { Room } from '../../src/game/rooms/room.ts';
 import type { ContentFile, Problem } from '../content/checkContent.ts';
 
@@ -50,8 +50,8 @@ const STEPS: Record<string, readonly string[]> = {
   show: ['show'],
   hide: ['hide'],
   wait: ['wait'],
-  until: ['until'],
-  search: ['search', 'hear'],
+  until: ['until', 'objective'],
+  search: ['search', 'hear', 'objective'],
   go: ['go'],
   remember: ['remember'],
 };
@@ -71,6 +71,7 @@ const NORMAL = 'normal';
 const FILE_FORMAT = /(?:^|\/)(scene(?:_[a-z0-9]+)+)\.yaml$/;
 /** What can happen, and not a spot. */
 const HAPPENING_FORMAT = /^(fact|scene)_/;
+const OBJECTIVE_FORMAT = /^objective(?:_[a-z0-9]+)+$/;
 const FACT_FORMAT = /^fact(?:_[a-z0-9]+)+$/;
 
 /** Checks every scene, so that an error appears before anyone plays it (RF57). */
@@ -85,6 +86,7 @@ export function checkScenes({
   const scenes: SceneScript[] = [];
   const problems: Problem[] = [];
   const conditions: { id: string; report: Report }[] = [];
+  const objectives = new Set<string>();
   const waits: { id: string; current: readonly Room[]; report: Report }[] = [];
 
   for (const { path, source } of files) {
@@ -162,6 +164,12 @@ export function checkScenes({
         reportStep(`The scene already waits for "${wait}", and could not continue here (RF61).`);
       }
 
+      const objective = objectiveOf(step);
+      if (objective !== undefined && objectives.has(objective)) {
+        reportStep(`"${objective}" is already the objective of another step (RN144).`);
+      }
+      if (objective !== undefined) objectives.add(objective);
+
       checked.push({ ...step, ...condition });
       if (step.do === 'go') {
         const next = rooms[step.room];
@@ -202,6 +210,11 @@ export function checkScenes({
     problems.push({ path: 'assets/people', message: `Has no "${REMBER}.png" (RF102).` });
   }
   for (const [roomId, room] of Object.entries(rooms)) {
+    for (const [language, ids] of Object.entries(texts)) {
+      if (targetsOf(room).length === 0 || Object.hasOwn(ids, `room_${roomId}`)) continue;
+      const message = `"room_${roomId}" does not exist in content/${language} (RF143).`;
+      problems.push({ path: `maps/${roomId}.tmj`, message });
+    }
     for (const target of targetsOf(room)) {
       if (target.startsWith('character_') && !people.has(target)) {
         const message = `There is no assets/people/${target}.png (RF102).`;
@@ -275,6 +288,15 @@ function readStep(fields: Fields, context: StepContext): Step | undefined {
     const has = ({ points }: Room) =>
       points.some((p) => p.type === type && (p.type === 'spot' ? p.name : p.contentId) === id);
     if (!current.every(has)) report(`The room has no ${type} "${id}".`);
+  };
+
+  const readObjective = () => {
+    const objective = String(fields.objective);
+    if (!OBJECTIVE_FORMAT.test(objective)) {
+      report(`"${objective}" must be an objective, such as "objective_example" (RN144).`);
+    }
+    needsText(objective);
+    return objective;
   };
 
   switch (kind) {
@@ -363,9 +385,11 @@ function readStep(fields: Fields, context: StepContext): Step | undefined {
       }
       return { do: 'wait', milliseconds: Number(value) };
     case 'until':
-      if (HAPPENING_FORMAT.test(name)) return { do: 'untilHappened', id: name };
+      if (HAPPENING_FORMAT.test(name)) {
+        return { do: 'untilHappened', id: name, objective: readObjective() };
+      }
       needsPoint('spot', name);
-      return { do: 'until', spot: name };
+      return { do: 'until', spot: name, objective: readObjective() };
     case 'search': {
       const hear = String(fields.hear);
       if (!HAPPENING_FORMAT.test(name)) {
@@ -373,7 +397,7 @@ function readStep(fields: Fields, context: StepContext): Step | undefined {
         return undefined;
       }
       if (!sounds.has(hear)) report(`There is no assets/sounds/${hear}.wav.`);
-      return { do: 'untilHappened', id: name, hear };
+      return { do: 'untilHappened', id: name, hear, objective: readObjective() };
     }
     case 'go': {
       const [room = '', entrance = ''] = name.split('/');

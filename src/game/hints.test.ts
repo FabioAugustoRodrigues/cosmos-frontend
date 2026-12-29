@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Hints } from './hints';
 
-const NOTHING = { continue: false, walk: false, interact: false };
+const NOTHING = { continue: false, walk: false, interact: false, menu: false };
 
 describe('tutorials', () => {
   it('RF54: appear one at a time, only when the player can do the action', () => {
@@ -18,5 +18,15 @@ describe('tutorials', () => {
 
     hints.done('interact');
     expect(hints.current({ ...NOTHING, walk: true, interact: true })).toBeUndefined();
+  });
+
+  it('RF142: the one of the menu disappears by itself, and leaves room for the others', () => {
+    const hints = new Hints();
+    hints.add('ui_menu', 'menu');
+
+    expect(hints.current(NOTHING, 60_000)).toBeUndefined();
+    expect(hints.current({ ...NOTHING, menu: true }, 5000)).toBe('ui_menu');
+    hints.current({ ...NOTHING, menu: true }, 5000);
+    expect(hints.current({ ...NOTHING, menu: true }, 16)).toBeUndefined();
   });
 });

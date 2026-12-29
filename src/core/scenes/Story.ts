@@ -1,7 +1,7 @@
 import type { ProgressStore } from '../ports/ProgressStore';
 import type { Stage } from '../ports/Stage';
 import { type Progress, PROGRESS_VERSION, type SceneProgress } from '../progress';
-import { applies, remembers, replay, waitOf } from './replay';
+import { applies, objectiveOf, remembers, replay, waitOf } from './replay';
 import type { Condition, Line, SceneScript, Step } from './script';
 
 export interface Saving {
@@ -10,13 +10,20 @@ export interface Saving {
   onError: () => void;
 }
 
+/** The optional things of a room, and how many of them the player looked at (RF143). */
+export interface Discoveries {
+  room: string;
+  seen: number;
+  total: number;
+}
+
 /** Decides which scene happens, runs it step by step (RF50, RF53) and saves (RF60). */
 export class Story {
   readonly #scenes: readonly SceneScript[];
   readonly #saving: Saving | undefined;
   /** Each save starts when the one before it ends, so that they never change order. */
   #lastSave = Promise.resolve();
-  /** The scenes seen and the facts remembered, in order. */
+  /** The scenes seen, the facts remembered and the objectives completed, in order. */
   #happened = new Set<string>();
   #place = { room: '', entrance: '' };
   /** The scene that is happening, since its first wait. */
@@ -27,6 +34,8 @@ export class Story {
   #interacting = false;
   /** What a scene is waiting for the player to do. */
   #waiting: 'spot' | { id: string; hear?: string; happened: () => void } | undefined;
+  /** The text that says what to do now (RF140). Only one at a time (RN140). */
+  #objective: string | undefined;
 
   constructor(scenes: readonly SceneScript[], saving?: Saving) {
     this.#scenes = scenes;
@@ -95,12 +104,36 @@ export class Story {
     return typeof this.#waiting === 'object' ? this.#waiting.hear : undefined;
   }
 
-  /** How many of the things that the scenes wait for the player already did (RF58). */
-  get goalsReached(): number {
-    const goals = this.#scenes.flatMap(({ steps }) =>
-      steps.flatMap((step) => (step.do === 'untilHappened' ? [step.id] : [])),
-    );
-    return new Set(goals.filter((id) => this.hasHappened(id))).size;
+  /** What the player has to do now, while a scene waits for it (RF140). */
+  get objective(): string | undefined {
+    return this.#objective;
+  }
+
+  /** The objectives the player already completed, from the last to the first (RF142). */
+  get completedObjectives(): string[] {
+    const all = new Set(this.#scenes.flatMap(({ steps }) => steps.map(objectiveOf)));
+    return [...this.#happened].filter((id) => all.has(id)).reverse();
+  }
+
+  /** The rooms where something happened, with the optional things of each one (RF143, RN145). */
+  get discoveries(): Discoveries[] {
+    const waits = this.#scenes.flatMap(({ steps }) => steps.map(waitOf));
+    const isOptional = (scene: SceneScript) =>
+      !waits.some((id) => id !== undefined && (id === scene.id || remembers(scene, id)));
+    const isKnown = (room: string) =>
+      room === this.#place.room ||
+      this.#scenes.some((scene) => scene.room === room && this.hasHappened(scene.id));
+
+    return [...new Set(this.#scenes.map(({ room }) => room))].filter(isKnown).flatMap((room) => {
+      const byTarget = new Map<string, SceneScript[]>();
+      for (const scene of this.#scenes) {
+        if (scene.room !== room || scene.with === undefined) continue;
+        byTarget.set(scene.with, [...(byTarget.get(scene.with) ?? []), scene]);
+      }
+      const optional = [...byTarget.values()].filter((scenes) => scenes.every(isOptional));
+      const seen = optional.filter((scenes) => scenes.some(({ id }) => this.hasHappened(id)));
+      return optional.length === 0 ? [] : [{ room, seen: seen.length, total: optional.length }];
+    });
   }
 
   /** Rember interacts with a person or an object. It can happen again (RF52, RN114). */
@@ -223,6 +256,9 @@ export class Story {
       const until = waitOf(step);
       if (until !== undefined) onWait(until);
 
+      const objective = objectiveOf(step);
+      this.#objective = objective ?? this.#objective;
+
       if (step.do === 'remember') this.#happened.add(step.fact);
       else if (step.do === 'untilHappened') await this.#untilHappened(step);
       else if (step.do === 'until') {
@@ -230,6 +266,10 @@ export class Story {
         await stage.playerReaches(step.spot);
         this.#waiting = undefined;
       } else await perform(step, stage);
+      if (objective !== undefined) {
+        this.#happened.add(objective);
+        this.#objective = undefined;
+      }
       if (step.do === 'go') {
         current = step.room;
         this.#place = { room: step.room, entrance: step.entrance };

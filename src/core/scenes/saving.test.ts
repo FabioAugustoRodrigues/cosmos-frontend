@@ -20,7 +20,7 @@ const SCENES: SceneScript[] = [
       { do: 'remember', fact: 'fact_dark' },
       hide('light'),
       { do: 'hint', text: 'ui_walk', action: 'walk' },
-      { do: 'untilHappened', id: 'fact_candle' },
+      { do: 'untilHappened', id: 'fact_candle', objective: 'objective_light' },
       { do: 'walk', character: 'character_rember', spot: 'seat' },
       show('candle'),
       say('two'),
@@ -151,6 +151,16 @@ describe('saving and continuing', () => {
     // Without the tutorial, already learned.
     expect(stage.restored).toEqual([hide('light'), hide('item')]);
     expect(stage.events).toEqual(['walk character_rember seat', 'show candle', 'say two']);
+  });
+
+  it('RN149: whoever continues finds the same objectives and discoveries', async () => {
+    const store = new MemoryProgressStore();
+    await open(store);
+    for (const target of ['item_shelf', 'item_candle']) await (await open(store)).interact(target);
+
+    const { story } = await open(store);
+    expect(story.completedObjectives).toEqual(['objective_light']);
+    expect(story.discoveries).toEqual([{ room: 'house', seen: 1, total: 1 }]);
   });
 
   it('RF61: a scene that changed after the save starts again', async () => {
