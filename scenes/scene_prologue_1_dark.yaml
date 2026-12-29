@@ -41,7 +41,7 @@ steps:
   - sound: shell_roll
   - { place: character_kipi, at: behind_jars }
   - wait: 3000
-  - { say: scene_prologue_1_blackout_2, by: character_rember }
+  - { say: scene_prologue_1_blackout_2, by: character_rember, face: worried }
   - wait: 700
   - hide: pitch_dark
 
@@ -65,7 +65,7 @@ steps:
   - { pose: character_kipi, as: printed }
   - wait: 500
   - { say: scene_prologue_1_message_1, by: character_message }
-  - { say: scene_prologue_1_message_2, by: character_rember }
+  - { say: scene_prologue_1_message_2, by: character_rember, face: surprised }
   - { pose: character_kipi, as: normal }
   - { say: scene_prologue_1_message_3, by: character_kipi, face: shy }
   - { say: scene_prologue_1_message_4, by: character_rember }
