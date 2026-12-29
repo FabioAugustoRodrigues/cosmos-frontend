@@ -45,9 +45,9 @@ export interface Piece extends Area {
  * the scene hides it. With an empty name, it never stops.
  */
 export type LifePart = { goesWith: string } & (
-  | ({ type: 'slit' | 'flame' | 'dust' | 'dial' } & Area)
+  | ({ type: 'slit' | 'flame' | 'dust' | 'dial' | 'cloth' | 'passer' | 'hanging' | 'steam' } & Area)
   /** The corners of an area, or the places of a line in order. */
-  | { type: 'wind' | 'current'; shape: Position[] }
+  | { type: 'wind' | 'soft_floor' | 'current'; shape: Position[] }
   /** The name of a file of assets/sounds that repeats. */
   | { type: 'sound'; sound: string }
 );

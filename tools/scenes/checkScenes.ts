@@ -6,7 +6,7 @@ import {
   SIDES,
   type Step,
 } from '../../src/core/scenes/script.ts';
-import { objectiveOf, waitOf } from '../../src/core/scenes/replay.ts';
+import { isInteraction, objectiveOf, waitOf } from '../../src/core/scenes/replay.ts';
 import type { Room } from '../../src/game/rooms/room.ts';
 import type { ContentFile, Problem } from '../content/checkContent.ts';
 
@@ -40,6 +40,10 @@ const STEPS: Record<string, readonly string[]> = {
   place: ['place', 'at'],
   follow: ['follow'],
   light: ['light'],
+  shine: ['shine'],
+  send: ['send', 'to'],
+  wander: ['wander', 'to'],
+  wind: ['wind'],
   look: ['look', 'to'],
   pose: ['pose', 'as'],
   sound: ['sound'],
@@ -56,7 +60,7 @@ const STEPS: Record<string, readonly string[]> = {
   remember: ['remember'],
 };
 /** The fields that can be missing. */
-const OPTIONAL: Record<string, readonly string[]> = { say: ['face'] };
+const OPTIONAL: Record<string, readonly string[]> = { say: ['face'], send: ['then'] };
 const CONDITIONS = ['if', 'unless'];
 
 /** An interaction can happen while a scene waits, so it cannot wait or change rooms too. */
@@ -64,6 +68,8 @@ const NOT_IN_INTERACTIONS = ['until', 'search', 'go', 'end'];
 
 /** Rember is in every room, without a point on the map. */
 const REMBER = 'character_rember';
+
+const STRONGEST_WIND = 3;
 
 /** The pose that everybody has. */
 const NORMAL = 'normal';
@@ -119,7 +125,7 @@ export function checkScenes({
       continue;
     }
 
-    const { room, with: target, ...rest } = document.toJS() as Fields;
+    const { room, with: target, at, ...rest } = document.toJS() as Fields;
     delete rest.steps;
     const first = typeof room === 'string' ? rooms[room] : undefined;
     if (typeof room !== 'string' || first === undefined) {
@@ -133,6 +139,9 @@ export function checkScenes({
     if (target !== undefined && !targetsOf(first).includes(String(target))) {
       report(`The room has no character or object "${String(target)}".`);
     }
+    const isSpot = first.points.some((point) => point.type === 'spot' && point.name === at);
+    if (at !== undefined && !isSpot) report(`The room has no spot "${String(at)}".`);
+    if (at !== undefined && target !== undefined) report('A scene cannot have "with" and "at".');
 
     // After a "go" with a condition, Rember can be in more than one room.
     let current = [first];
@@ -154,7 +163,7 @@ export function checkScenes({
       if (step === undefined) continue;
 
       const kind = NOT_IN_INTERACTIONS.find((field) => field in fields);
-      if (target !== undefined && kind !== undefined) {
+      if ((target !== undefined || at !== undefined) && kind !== undefined) {
         reportStep(`An interaction cannot have "${kind}".`);
       }
       if (step.do === 'untilHappened') waits.push({ id: step.id, current, report: reportStep });
@@ -182,6 +191,7 @@ export function checkScenes({
       id,
       room,
       ...(target === undefined ? {} : { with: String(target) }),
+      ...(at === undefined ? {} : { at: String(at) }),
       ...readCondition(rest, report, conditions),
       steps: checked,
     });
@@ -197,9 +207,7 @@ export function checkScenes({
     const canHappen = (room: Room) =>
       scenes.some(
         (scene) =>
-          scene.with !== undefined &&
-          rooms[scene.room] === room &&
-          happeningsOf(scene).includes(id),
+          isInteraction(scene) && rooms[scene.room] === room && happeningsOf(scene).includes(id),
       );
     if (!current.every(canHappen)) {
       report(`The scene would wait forever: no interaction in this room makes "${id}" happen.`);
@@ -221,6 +229,9 @@ export function checkScenes({
         problems.push({ path: `maps/${roomId}.tmj`, message });
       }
       if (scenes.some((scene) => scene.room === roomId && scene.with === target)) continue;
+      // Someone can also only be part of the scenes, such as who goes with Rember.
+      const takesPart = (step: Step) => 'character' in step && step.character === target;
+      if (scenes.some(({ room: id, steps }) => id === roomId && steps.some(takesPart))) continue;
       const message = `"${target}" has no interaction in scenes/ (RF52, RN07).`;
       problems.push({ path: `maps/${roomId}.tmj`, message });
     }
@@ -337,6 +348,24 @@ function readStep(fields: Fields, context: StepContext): Step | undefined {
     case 'light':
       if (name !== REMBER) needsPoint('character', name);
       return { do: 'light', character: name };
+    case 'shine':
+      if (name !== REMBER) needsPoint('character', name);
+      return { do: 'shine', character: name };
+    case 'send':
+    case 'wander': {
+      if (name === REMBER) report(`Rember cannot have "${kind}".`);
+      else needsPoint('character', name);
+      const spot = String(fields.to);
+      needsPoint('spot', spot);
+      if (kind === 'wander') return { do: 'wander', character: name, spot };
+      if (fields.then !== undefined && fields.then !== 'leave') report('"then" must be "leave".');
+      return { do: 'send', character: name, spot, leaves: fields.then === 'leave' };
+    }
+    case 'wind':
+      if (typeof value !== 'number' || !(value >= 0 && value <= STRONGEST_WIND)) {
+        report(`"wind" must be a number from 0 to ${STRONGEST_WIND}. The normal one is 1.`);
+      }
+      return { do: 'wind', strength: Number(value) };
     case 'look': {
       if (name !== REMBER) needsPoint('character', name);
       const side = SIDES.find((s) => s === fields.to);

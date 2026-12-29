@@ -25,6 +25,22 @@ export class MemoryStage implements Stage {
     void this.#add('light', character);
   }
 
+  shine(character: string): void {
+    void this.#add('shine', character);
+  }
+
+  send(character: string, spot: string, leaves: boolean): void {
+    void this.#add('send', character, spot, ...(leaves ? ['leaves'] : []));
+  }
+
+  wander(character: string, spot: string): void {
+    void this.#add('wander', character, spot);
+  }
+
+  setWind(strength: number): void {
+    void this.#add('wind', String(strength));
+  }
+
   look(character: string, side: Side): void {
     void this.#add('look', character, side);
   }

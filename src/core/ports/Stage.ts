@@ -15,6 +15,14 @@ export interface Stage {
   follow(character: string): void;
   /** The character carries a flame from then on, until leaving the room (RF59). */
   light(character: string): void;
+  /** A soft light on the floor goes with the character, until leaving the room. */
+  shine(character: string): void;
+  /** The character starts to walk to a spot, without waiting, and can leave the room there. */
+  send(character: string, spot: string, leaves: boolean): void;
+  /** The character walks between here and a spot, again and again. */
+  wander(character: string, spot: string): void;
+  /** Changes the wind until Rember leaves the room. The normal strength is 1. */
+  setWind(strength: number): void;
   /** Turns a character to one side. */
   look(character: string, side: Side): void;
   /** Changes how a character is drawn, until leaving the room. Without a pose, returns to normal. */

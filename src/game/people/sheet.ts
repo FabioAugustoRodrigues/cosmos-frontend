@@ -10,6 +10,8 @@ const WALK_FRAMES = COLUMNS - 1;
 
 export const FRAME_WIDTH = 32;
 export const FRAME_HEIGHT = 48;
+/** Two people who carry something together are a single drawing, three times wider. */
+export const WIDE_FRAME = FRAME_WIDTH * 3;
 /** From the feet to the bottom of the image. */
 export const BELOW_FEET = 4;
 
@@ -39,7 +41,8 @@ export function isIdleSheet(
 
 /** An image of another size has a single drawing, such as someone sitting. */
 export function isWalkSheet(width: number, height: number): boolean {
-  return width === FRAME_WIDTH * COLUMNS && height === FRAME_HEIGHT * SIDES.length;
+  const widths = [FRAME_WIDTH, WIDE_FRAME].map((frame) => frame * COLUMNS);
+  return widths.includes(width) && height === FRAME_HEIGHT * SIDES.length;
 }
 
 /** Someone who floats: the rows are the sides, and the columns play with the time (RF59). */

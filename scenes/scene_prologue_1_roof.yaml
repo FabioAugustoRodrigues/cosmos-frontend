@@ -1,0 +1,5 @@
+room: poeira_baixa_village
+with: object_roof_neighbor
+steps:
+  - { say: scene_prologue_1_roof_1, by: character_rember }
+  - { say: scene_prologue_1_roof_2, by: character_roof_neighbor }

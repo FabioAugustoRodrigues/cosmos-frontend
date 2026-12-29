@@ -36,7 +36,7 @@ export function replay(
     if (entry === undefined) return;
 
     // The interactions happened while the scene was waiting.
-    const interaction = scenes.find((s) => s.id === entry && s.with !== undefined);
+    const interaction = scenes.find((s) => s.id === entry && isInteraction(s));
     for (const step of interaction?.steps ?? []) if (applies(step, happened)) apply(step);
     happened.add(entry);
   };
@@ -83,6 +83,11 @@ export function objectiveOf(step: Step): string | undefined {
   return step.do === 'until' || step.do === 'untilHappened' ? step.objective : undefined;
 }
 
+/** Whether it starts with something the player does, and not when Rember enters the room. */
+export function isInteraction({ with: target, at }: SceneScript): boolean {
+  return target !== undefined || at !== undefined;
+}
+
 export function remembers({ steps }: SceneScript, fact: string): boolean {
   return steps.some((step) => step.do === 'remember' && step.fact === fact);
 }
@@ -96,6 +101,10 @@ const LASTING: readonly Step['do'][] = [
   'place',
   'follow',
   'light',
+  'shine',
+  'send',
+  'wander',
+  'wind',
   'look',
   'pose',
   'show',

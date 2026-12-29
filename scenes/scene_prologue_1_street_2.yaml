@@ -1,0 +1,8 @@
+# The wind gets stronger, and the square starts to empty. Nobody speaks here.
+room: poeira_baixa_village
+at: street_2
+steps:
+  - wind: 1.4
+  - { send: character_neighbor_2, to: house_3_door, then: leave }
+  - { send: character_neighbor_4, to: house_3_door, then: leave }
+  - { send: character_neighbor_6, to: house_6_door, then: leave }

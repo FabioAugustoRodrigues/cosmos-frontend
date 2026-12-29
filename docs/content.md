@@ -35,11 +35,12 @@ The other sounds of the game are in `assets/sounds/`.
 
 An image in `assets/people/` has one of these formats. In all of them, the feet are 4 pixels above the bottom, in the middle.
 
-| Who      | Size                                | Drawings                                                                                                               |
-| -------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| Walks    | 160 × 192                           | Drawings of 32 × 48. Rows: down, up, left, right. Columns: standing, and the four moments of the walk                  |
-| Is still | 32 wide, any height                 | One. Someone sitting has empty space below, because the point on the map is on the floor, in front of the seat         |
-| Floats   | 32 × a number of drawings, 192 high | Drawings of 32 × 48. The rows are the same as for who walks. The columns play one after the other, all the time (RF59) |
+| Who                     | Size                                | Drawings                                                                                                               |
+| ----------------------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Walks                   | 160 × 192                           | Drawings of 32 × 48. Rows: down, up, left, right. Columns: standing, and the four moments of the walk                  |
+| Two who carry something | 480 × 192                           | The same as who walks, with drawings of 96 × 48                                                                        |
+| Is still                | 32 wide, any height                 | One. Someone sitting has empty space below, because the point on the map is on the floor, in front of the seat         |
+| Floats                  | 32 × a number of drawings, 192 high | Drawings of 32 × 48. The rows are the same as for who walks. The columns play one after the other, all the time (RF59) |
 
 Someone still can also have an image with `_idle` after the ID, such as `character_example_idle.png`, to breathe, blink and follow Rember with the eyes (RF96). It has 4 columns (looking to the left, ahead, to the right, and with the eyes closed) and 3 rows (breathing out, half and in), each with the size of the still drawing.
 

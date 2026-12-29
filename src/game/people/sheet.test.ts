@@ -40,6 +40,8 @@ describe('drawings of people', () => {
   it('RF102: tells who walks from who has a single drawing', () => {
     expect(isWalkSheet(160, 192)).toBe(true);
     expect(isWalkSheet(32, 69)).toBe(false);
+    // Two people who carry something together.
+    expect([isWalkSheet(480, 192), isFloatSheet(480, 192)]).toEqual([true, false]);
   });
 
   it.each(SIDES)('RF102: turning to the side "%s" draws that side', (side) => {

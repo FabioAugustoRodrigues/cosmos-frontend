@@ -1,0 +1,11 @@
+# On the way home, the windows of the village come into view.
+room: poeira_baixa_village
+at: windows
+steps:
+  - { look: character_rember, to: up }
+  - camera: village_view
+  - { hint: ui_hint_continue, for: continue }
+  - { say: scene_prologue_1_windows_1, by: character_kipi }
+  - { say: scene_prologue_1_windows_2, by: character_rember }
+  - { say: scene_prologue_1_windows_3, by: character_kipi }
+  - camera: character_rember

@@ -7,15 +7,17 @@ const MENU_HINT_TIME = 6000;
 export class Hints {
   readonly #waiting = new Map<HintAction, string>();
 
+  readonly #learned = new Set<HintAction>();
   #menuTime = MENU_HINT_TIME;
 
   add(text: string, action: HintAction): void {
-    this.#waiting.set(action, text);
+    if (!this.#learned.has(action)) this.#waiting.set(action, text);
   }
 
   /** The player did it, so the tutorial never appears again. */
   done(action: HintAction): void {
-    this.#waiting.delete(action);
+    // What was done before its tutorial still has to be taught.
+    if (this.#waiting.delete(action)) this.#learned.add(action);
   }
 
   /** The first tutorial of something the player can do now. */

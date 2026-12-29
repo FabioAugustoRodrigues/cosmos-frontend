@@ -85,6 +85,44 @@ export function random(seed: number): number {
   return value - Math.floor(value);
 }
 
+/** How far up or down a cloth is in the wind, at this part of its length. It moves more at the tip. */
+export function flap(time: number, part: number, strength: number): number {
+  const seconds = time / 1000;
+  const wave = Math.sin(seconds * 7 - part * 5) + 0.4 * Math.sin(seconds * 11.3 - part * 8 + 1);
+  return wave * part * strength * 2.4;
+}
+
+/** A strong gust that crosses the room from the left: its speed, its size and the space between two. */
+const SQUALL = { speed: 0.36, width: 300, every: 3400 };
+
+/** How strong the gust that crosses the room is in this place, from 0 to 1. */
+export function squall(time: number, x: number): number {
+  const front = (time * SQUALL.speed) % SQUALL.every;
+  const behind = front - x;
+  if (behind <= 0 || behind >= SQUALL.width) return 0;
+  return Math.sin((behind / SQUALL.width) * Math.PI);
+}
+
+/** How far to the right a cloth that hangs goes, at this part of its height, from 0 to 1. */
+export function swing(time: number, part: number, strength: number): number {
+  const seconds = time / 1000;
+  const wave = Math.sin(seconds * 2.6 - part * 3) + 0.4 * Math.sin(seconds * 6.1 - part * 5);
+  return part * strength * (5 + 3 * wave);
+}
+
+/** Someone crosses a room in this time, and only sometimes. */
+const CROSSING_TIME = 5200;
+const CROSSING_CHANCE = 0.22;
+
+/** Where someone is behind a window, from 0 to 1, or nothing when nobody passes. */
+export function crossing(time: number, seed: number): number | undefined {
+  const moment = time / CROSSING_TIME + random(seed);
+  const turn = Math.floor(moment);
+  if (random(turn * 13 + seed * 7) > CROSSING_CHANCE) return undefined;
+  const part = moment - turn;
+  return random(turn + seed) < 0.5 ? part : 1 - part;
+}
+
 export function isInShape({ x, y }: Position, corners: readonly Position[]): boolean {
   let inside = false;
   corners.forEach((a, i) => {

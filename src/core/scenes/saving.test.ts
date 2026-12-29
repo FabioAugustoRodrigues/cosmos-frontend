@@ -199,4 +199,20 @@ describe('saving and continuing', () => {
   ])('RNF07: refuses something that is not a progress: %j', (value) => {
     expect(readProgress(value)).toBeNull();
   });
+
+  it('RF61: who already went home is not back on the street', () => {
+    const door = { character: 'character_kipi', spot: 'door' };
+    const scenes: SceneScript[] = [
+      { id: 'scene_a', room: 'village', steps: [{ do: 'until', spot: 'home' }] },
+      {
+        id: 'scene_b',
+        room: 'village',
+        at: 'street',
+        steps: [{ do: 'send', ...door, leaves: true }],
+      },
+    ];
+    const saved = { id: 'scene_a', until: 'home', happened: ['scene_b'] };
+
+    expect(replay(scenes, [], saved)?.effects).toEqual([{ do: 'send', ...door, leaves: true }]);
+  });
 });

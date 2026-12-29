@@ -1,0 +1,8 @@
+# After the conversation, they go home.
+room: poeira_baixa_village
+with: character_cook
+steps:
+  - { say: scene_prologue_1_cook_1, by: character_cook }
+  - { say: scene_prologue_1_cook_2, by: character_rember, face: happy }
+  - { say: scene_prologue_1_cook_3, by: character_kipi }
+  - { send: character_cook, to: house_3_door, then: leave }

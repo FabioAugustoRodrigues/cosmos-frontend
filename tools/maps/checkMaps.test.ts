@@ -268,6 +268,11 @@ describe('map checker', () => {
       const house = withLife(
         { ...RECT, type: 'slit', name: 'light' },
         { ...RECT, type: 'dust', name: 'jar' },
+        { ...RECT, type: 'cloth', name: '' },
+        { ...RECT, type: 'passer', name: 'light' },
+        { ...RECT, type: 'hanging', name: 'jar' },
+        { ...RECT, type: 'steam', name: '' },
+        { ...LINE, type: 'soft_floor', name: '', polygon: corners },
         { ...LINE, type: 'wind', name: '', polygon: corners },
         { ...LINE, type: 'current', name: 'light', polyline: corners },
         { ...LINE, type: 'sound', name: 'light/hum' },
@@ -279,6 +284,11 @@ describe('map checker', () => {
       expect(rooms.house?.life).toMatchObject([
         { type: 'slit', goesWith: 'light', x: 32, height: 32 },
         { type: 'dust', goesWith: 'jar' },
+        { type: 'cloth', goesWith: '', width: 16 },
+        { type: 'passer', goesWith: 'light' },
+        { type: 'hanging', goesWith: 'jar' },
+        { type: 'steam', goesWith: '' },
+        { type: 'soft_floor', goesWith: '', shape: [{ x: 32, y: 32 }, { x: 41 }, { y: 41 }] },
         { type: 'wind', goesWith: '', shape: [{ x: 32, y: 32 }, { x: 41 }, { y: 41 }] },
         { type: 'current', goesWith: 'light', shape: [{ x: 32, y: 32 }, { x: 41 }, { y: 41 }] },
         { type: 'sound', goesWith: 'light', sound: 'hum' },
@@ -289,6 +299,7 @@ describe('map checker', () => {
     it.each([
       [{ ...RECT, type: 'slit', name: 'lihgt' }, 'no layer or piece of furniture "lihgt"'],
       [{ ...LINE, type: 'flame', name: 'light' }, 'must be a rectangle'],
+      [{ ...LINE, type: 'cloth', name: '' }, 'must be a rectangle'],
       [{ ...LINE, type: 'wind', name: '' }, 'must be a rectangle or a polygon'],
       [{ ...LINE, type: 'current', name: 'light' }, 'must be a line'],
       [{ ...LINE, type: 'sound', name: 'light/boom' }, 'no assets/sounds/boom.wav'],

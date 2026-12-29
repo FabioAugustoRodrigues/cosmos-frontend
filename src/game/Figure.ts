@@ -14,6 +14,7 @@ import {
   isStrip,
   isWalkSheet,
   playingColumn,
+  WIDE_FRAME,
 } from './people/sheet';
 import type { Position } from './rooms/room';
 
@@ -37,6 +38,16 @@ export class Figure extends GameObjects.Image {
     this.pose();
     this.standAt(position);
     scene.add.existing(this);
+  }
+
+  /** Whether it is two people who carry something together. */
+  get isWide(): boolean {
+    return this.#walks && this.texture.get('__BASE').width > FRAME_WIDTH * 5;
+  }
+
+  /** Whoever floats leaves no marks on the floor. */
+  get floats(): boolean {
+    return this.#plays === 'sides';
   }
 
   /** The top of the drawing, a little above the head. */
@@ -80,7 +91,9 @@ export class Figure extends GameObjects.Image {
   /** Turns the person and moves the legs. Someone with a single drawing stays the same. */
   show(side: Side, walked: number): void {
     if (this.#walks) {
-      this.#showPart(frameAt(side, walked), FRAME_WIDTH, FRAME_HEIGHT);
+      const { x, y } = frameAt(side, walked);
+      const width = this.isWide ? WIDE_FRAME : FRAME_WIDTH;
+      this.#showPart({ x: (x / FRAME_WIDTH) * width, y }, width, FRAME_HEIGHT);
     } else if (this.#isIdle) {
       const { width, height } = this.texture.get('__BASE');
       const [partWidth, partHeight] = [width / IDLE_COLUMNS, height / IDLE_ROWS];

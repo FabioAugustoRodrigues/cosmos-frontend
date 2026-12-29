@@ -20,6 +20,17 @@ describe('tutorials', () => {
     expect(hints.current({ ...NOTHING, walk: true, interact: true })).toBeUndefined();
   });
 
+  it('RF54: what was already learned is not taught again in another scene', () => {
+    const hints = new Hints();
+    hints.done('interact');
+    hints.add('ui_walk', 'walk');
+    hints.done('walk');
+    hints.add('ui_walk', 'walk');
+    hints.add('ui_interact', 'interact');
+
+    expect(hints.current({ ...NOTHING, walk: true, interact: true })).toBe('ui_interact');
+  });
+
   it('RF142: the one of the menu disappears by itself, and leaves room for the others', () => {
     const hints = new Hints();
     hints.add('ui_menu', 'menu');

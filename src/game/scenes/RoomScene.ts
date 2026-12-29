@@ -7,6 +7,7 @@ import { colorNumber, IVORY, SMOKE_BLACK } from '../colors';
 import { Controls } from '../Controls';
 import { addFilters } from '../filters';
 import { type Surroundings, RoomLife } from '../life/RoomLife';
+import { FloorLight } from '../FloorLight';
 import { GoalLight } from '../GoalLight';
 import { Hints } from '../hints';
 import { Person } from '../Person';
@@ -64,6 +65,14 @@ const COMPANION_SPEED = WALK_SPEED * 1.4;
 /** Closer than this, they give him room. */
 const COMPANION_SPACE = 15;
 
+/** Who walks alone while the player controls Rember goes slower than him. */
+const PACE = 0.62;
+/** Closer than this, whoever walks from side to side stops, so that Rember can talk to them. */
+const STOPS_NEAR = 42;
+/** How long the stone wheel of a door takes to roll. */
+const DOOR_TIME = 420;
+const DOOR_VOLUME = 0.35;
+
 /** What the player has to search for only shows its mark after this time, as a help (RN122). */
 const SEARCH_TIME = 45_000;
 /** How often it makes its sound, how loud, and from how far it is almost silent, in pixels. */
@@ -96,8 +105,14 @@ export class RoomScene extends Scene implements Stage {
   readonly #people = new Map<string, Person>();
   /** Who goes with Rember (RF59). */
   readonly #companions = new Map<Person, Trail>();
+  /** Who walks between two places (RF96). */
+  readonly #wanderers = new Map<Person, { to: Position; back: Position }>();
+  /** Who walks to somewhere without the scene waiting. They do not block the way. */
+  readonly #sent = new Set<Person>();
   /** Who carries the flame that lights the room (RF59). */
   #lightBearer: Person | undefined;
+  /** Who has a soft light on the floor around them. */
+  readonly #shining = new Map<Person, FloorLight>();
   readonly #objects: MarkedTarget[] = [];
   readonly #pieces: GameObjects.Image[] = [];
   readonly #layers = new Map<string, Tilemaps.TilemapLayerBase>();
@@ -146,6 +161,9 @@ export class RoomScene extends Scene implements Stage {
     this.#search = undefined;
     this.#lightBearer = undefined;
     this.#companions.clear();
+    this.#shining.clear();
+    this.#wanderers.clear();
+    this.#sent.clear();
     this.#people.clear();
     this.#objects.length = 0;
     this.#pieces.length = 0;
@@ -204,8 +222,9 @@ export class RoomScene extends Scene implements Stage {
   override update(time: number, milliseconds: number): void {
     const seconds = Math.min(milliseconds / 1000, LONGEST_FRAME);
     for (const { figure } of this.#people.values()) figure.live(time, this.#rember.position);
-    for (const person of this.#people.values()) person.follow(WALK_SPEED * seconds);
+    for (const person of this.#people.values()) this.#walkAlone(person, WALK_SPEED * seconds);
     for (const [person, trail] of this.#companions) this.#accompany(person, trail, seconds);
+    for (const [{ figure, position }, light] of this.#shining) light.show(position, figure.alpha);
     this.#life.update(time, seconds, this.#surroundings);
 
     // Always asked, so that the key that ends a conversation does not start another.
@@ -254,6 +273,17 @@ export class RoomScene extends Scene implements Stage {
     this.#walked += Math.hypot(next.x - position.x, next.y - position.y);
     if (this.#walked > LEARNED_TO_WALK) this.#hints.done('walk');
 
+    const passed = this.#room.points.find(
+      (point) =>
+        point.type === 'spot' &&
+        isInside(this.#rember.position, point) &&
+        this.#story.canInteract(point.name, this.#arrival.room),
+    );
+    if (passed?.type === 'spot') {
+      void this.#story.interact(passed.name, this.#arrival.room, this);
+      return;
+    }
+
     if (this.#awaited !== undefined) {
       if (!isInside(this.#rember.position, this.#awaited.spot)) return;
       const { spot: goalSpot, reached } = this.#awaited;
@@ -300,6 +330,34 @@ export class RoomScene extends Scene implements Stage {
     this.#lightBearer = this.#findPerson(character);
   }
 
+  shine(character: string): void {
+    this.#shining.set(this.#findPerson(character), new FloorLight(this, BEHIND / 2));
+  }
+
+  send(character: string, spot: string, leaves: boolean): void {
+    const person = this.#free(character);
+    person.pose();
+    this.#sent.add(person);
+    void person.walkAlong(this.#pathTo(person, spot)).then(async () => {
+      if (!leaves) {
+        this.#sent.delete(person);
+        return;
+      }
+      await this.#rollDoor(spot, true);
+      await this.leave(character);
+      await this.#rollDoor(spot, false);
+    });
+  }
+
+  wander(character: string, spot: string): void {
+    const person = this.#free(character);
+    this.#wanderers.set(person, { to: centerOf(this.#findSpot(spot)), back: person.position });
+  }
+
+  setWind(strength: number): void {
+    this.#life.setWind(strength);
+  }
+
   look(character: string, side: Side): void {
     this.#findPerson(character).look(side);
   }
@@ -344,6 +402,7 @@ export class RoomScene extends Scene implements Stage {
     const person = this.#findPerson(character);
     const { figure } = person;
     this.#companions.delete(person);
+    this.#wanderers.delete(person);
 
     return new Promise((resolve) => {
       this.tweens.add({
@@ -352,6 +411,7 @@ export class RoomScene extends Scene implements Stage {
         duration: FADE_TIME,
         onComplete: () => {
           this.#people.delete(character);
+          this.#sent.delete(person);
           if (person === this.#lightBearer) this.#lightBearer = undefined;
           resolve();
         },
@@ -420,6 +480,19 @@ export class RoomScene extends Scene implements Stage {
         case 'light':
           this.light(step.character);
           break;
+        case 'shine':
+          this.shine(step.character);
+          break;
+        case 'wander':
+          this.wander(step.character, step.spot);
+          break;
+        case 'wind':
+          this.setWind(step.strength);
+          break;
+        case 'send':
+          if (step.leaves) this.#remove(step.character);
+          else this.#free(step.character).appearAt(centerOf(this.#findSpot(step.spot)));
+          break;
         case 'walk': {
           const person = this.#findPerson(step.character);
           this.#companions.delete(person);
@@ -428,9 +501,7 @@ export class RoomScene extends Scene implements Stage {
           break;
         }
         case 'leave':
-          this.#findPerson(step.character).figure.setAlpha(0);
-          this.#companions.delete(this.#findPerson(step.character));
-          this.#people.delete(step.character);
+          this.#remove(step.character);
       }
     }
     for (const person of this.#companions.keys()) {
@@ -438,6 +509,56 @@ export class RoomScene extends Scene implements Stage {
       person.appearAt(walk(this.#rember.position, beside, this.#room.solids));
     }
     this.#life.settle();
+  }
+
+  /** Whoever starts to do something else forgets what they were doing. */
+  #free(character: string): Person {
+    const person = this.#findPerson(character);
+    this.#companions.delete(person);
+    this.#wanderers.delete(person);
+    return person;
+  }
+
+  /** Takes someone out of the room at once. */
+  #remove(character: string): void {
+    this.#free(character).figure.setAlpha(0);
+    this.#people.delete(character);
+  }
+
+  /** Walks along the path of the person, if there is one, or to the other end when they wander. */
+  #walkAlone(person: Person, distance: number): void {
+    const wandering = this.#wanderers.get(person);
+    if (wandering === undefined) {
+      person.follow(this.#sent.has(person) ? distance * PACE : distance);
+      return;
+    }
+
+    const { x, y } = this.#rember.position;
+    const isClose = Math.hypot(person.position.x - x, person.position.y - y) < STOPS_NEAR;
+    if (!isClose && !person.isWalking) {
+      const { to, back } = wandering;
+      const path = findPath(person.position, to, this.#room.solids, roomArea(this.#room)).points;
+      this.#wanderers.set(person, { to: back, back: to });
+      void person.walkAlong(path);
+    }
+    person.follow(isClose ? 0 : distance * PACE);
+  }
+
+  /** The door of a house is the piece of furniture with the name of the spot in front of it. */
+  #rollDoor(name: string, opens: boolean): Promise<void> {
+    const door = this.#pieces.find((piece) => piece.name === name);
+    if (door === undefined) return Promise.resolve();
+
+    if (!opens) this.playSound('door_close', DOOR_VOLUME);
+    return new Promise((resolve) => {
+      this.tweens.add({
+        targets: door,
+        x: door.x + (opens ? door.width : -door.width),
+        duration: DOOR_TIME,
+        ease: 'Sine.easeInOut',
+        onComplete: () => resolve(),
+      });
+    });
   }
 
   get #overlay(): OverlayScene {
@@ -461,6 +582,9 @@ export class RoomScene extends Scene implements Stage {
       isShowing: (name) =>
         this.#layers.get(name)?.visible === true || pieces.some((piece) => piece.name === name),
       setStrength: (name, alpha) => this.#layers.get(name)?.setAlpha(alpha),
+      walkers: [...this.#people.values()]
+        .filter(({ figure }) => !figure.floats)
+        .map((person) => ({ who: person, feet: person.position })),
       casters: [...pieces.map(({ x, y, width }) => ({ x, y, width })), ...people],
     };
   }
@@ -481,6 +605,7 @@ export class RoomScene extends Scene implements Stage {
       const side = apart === 0 ? { x: -1, y: 0 } : { x: away.x / apart, y: away.y / apart };
       const move = { x: side.x * distance, y: side.y * distance };
       person.moveTo(walk(from, move, this.#room.solids), { x: 0, y: 0 });
+      trail.restart();
       return;
     }
     const { position, direction } = trail.follow(from, leader, distance);
@@ -578,7 +703,7 @@ export class RoomScene extends Scene implements Stage {
     if (!this.#playerInControl) return [];
 
     const people = [...this.#people]
-      .filter(([, person]) => person !== this.#rember)
+      .filter(([, person]) => person !== this.#rember && !this.#sent.has(person))
       .map(([id, { area, figure }]) => ({
         id,
         area,
@@ -602,7 +727,7 @@ export class RoomScene extends Scene implements Stage {
   /** Everything this person cannot walk through, other people included (RF07, RF59). */
   #solidsFor(person: Person) {
     const others = [...this.#people.values()].filter(
-      (other) => other !== person && !this.#companions.has(other),
+      (other) => other !== person && !this.#companions.has(other) && !this.#sent.has(other),
     );
     return [...this.#room.solids, ...others.map(({ solid }) => solid)];
   }

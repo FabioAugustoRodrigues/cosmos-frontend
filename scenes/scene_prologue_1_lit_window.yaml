@@ -1,0 +1,5 @@
+room: poeira_baixa_village
+with: object_lit_window
+steps:
+  - { say: scene_prologue_1_lit_window_1, by: character_rember }
+  - { say: scene_prologue_1_lit_window_2, by: character_kipi }

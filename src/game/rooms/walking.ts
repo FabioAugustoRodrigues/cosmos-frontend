@@ -60,12 +60,12 @@ export function floorInFront({ x, y }: Position, solids: readonly Solid[]): Posi
 }
 
 /** The space a standing person takes on the floor. */
-export function personSolid({ x, y }: Position): Solid {
+export function personSolid({ x, y }: Position, halfWidth = 7): Solid {
   return [
-    { x: x - 7, y: y - 4 },
-    { x: x + 7, y: y - 4 },
-    { x: x + 7, y: y + 2 },
-    { x: x - 7, y: y + 2 },
+    { x: x - halfWidth, y: y - 4 },
+    { x: x + halfWidth, y: y - 4 },
+    { x: x + halfWidth, y: y + 2 },
+    { x: x - halfWidth, y: y + 2 },
   ];
 }
 

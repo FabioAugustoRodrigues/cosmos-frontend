@@ -139,6 +139,61 @@
             "useAs": [
                 "object"
             ]
+        },
+        {
+            "color": "#ff909090",
+            "drawFill": true,
+            "id": 13,
+            "members": [],
+            "name": "cloth",
+            "type": "class",
+            "useAs": [
+                "object"
+            ]
+        },
+        {
+            "color": "#ff909090",
+            "drawFill": true,
+            "id": 14,
+            "members": [],
+            "name": "passer",
+            "type": "class",
+            "useAs": [
+                "object"
+            ]
+        },
+        {
+            "color": "#ff909090",
+            "drawFill": true,
+            "id": 15,
+            "members": [],
+            "name": "hanging",
+            "type": "class",
+            "useAs": [
+                "object"
+            ]
+        },
+        {
+            "color": "#ffd9d2c4",
+            "drawFill": true,
+            "id": 16,
+            "members": [],
+            "name": "steam",
+            "type": "class",
+            "useAs": [
+                "object"
+            ]
+        },
+        {
+            "color": "#ff786048",
+            "drawFill": true,
+            "id": 17,
+            "members": [],
+            "name": "soft_floor",
+            "type": "class",
+            "useAs": [
+                "object"
+            ]
         }
     ]
 }

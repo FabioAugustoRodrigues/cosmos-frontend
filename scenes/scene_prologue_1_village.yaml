@@ -1,0 +1,24 @@
+# Scene 1, the way home. The player learns to walk (RF54, RF55).
+room: poeira_baixa_village
+steps:
+  - follow: character_kipi
+  - shine: character_kipi
+  # Everyone is busy, because the dust is rising.
+  - { pose: character_cook, as: stirring }
+  - { pose: character_cloth_neighbor, as: pulling }
+  - { pose: character_sweeper, as: sweeping }
+  - { pose: character_roof_neighbor, as: cleaning }
+  - { pose: character_neighbor_1, as: sitting }
+  - { pose: character_neighbor_2, as: eating }
+  - { pose: character_neighbor_3, as: sitting }
+  - { pose: character_neighbor_4, as: eating }
+  - { pose: character_neighbor_6, as: sitting }
+  - { send: character_carriers, to: carriers_stop }
+  - { wander: character_rope_child, to: child_end }
+  - { look: character_rember, to: right }
+  - { hint: ui_hint_walk, for: walk }
+  - { hint: ui_hint_interact, for: interact }
+  - { hint: ui_hint_menu, for: menu }
+  - { until: home_door, objective: objective_prologue_1_home }
+  - sound: door_close
+  - go: rember_house/desk

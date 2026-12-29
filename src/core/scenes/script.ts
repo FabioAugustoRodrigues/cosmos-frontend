@@ -37,6 +37,14 @@ export type Step = Condition &
     | { do: 'follow'; character: string }
     /** The character carries a flame, and its light goes with them (RF59). */
     | { do: 'light'; character: string }
+    /** A soft light on the floor goes with the character, until leaving the room. */
+    | { do: 'shine'; character: string }
+    /** Starts to walk to the spot while the scene goes on. With "leaves", goes in there. */
+    | { do: 'send'; character: string; spot: string; leaves: boolean }
+    /** Walks between here and the spot all the time, and stops when Rember is close. */
+    | { do: 'wander'; character: string; spot: string }
+    /** How strong the wind of the room is. The normal one is 1. */
+    | { do: 'wind'; strength: number }
     | { do: 'look'; character: string; side: Side }
     /** Without a pose, the character returns to normal. */
     | { do: 'pose'; character: string; pose?: string }
@@ -73,6 +81,10 @@ export type LastingStep = Extract<
       | 'place'
       | 'follow'
       | 'light'
+      | 'shine'
+      | 'send'
+      | 'wander'
+      | 'wind'
       | 'look'
       | 'pose'
       | 'show'
@@ -92,5 +104,7 @@ export interface SceneScript extends Condition {
   room: string;
   /** ID of the person or object of the interaction (RF52). */
   with?: string;
+  /** Starts, only once, when Rember passes by this spot and the player controls him. */
+  at?: string;
   steps: readonly Step[];
 }

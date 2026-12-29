@@ -36,7 +36,8 @@ export class Person {
   /** The space on the floor, to interact with. */
   get area(): Area {
     const { x, y } = this.#position;
-    return { x: x - 7, y: y - 4, width: 14, height: 6 };
+    const half = this.#halfWidth;
+    return { x: x - half, y: y - 4, width: half * 2, height: 6 };
   }
 
   /** The flame of the candle in the hands, and whether the body hides it (RF59). */
@@ -47,7 +48,16 @@ export class Person {
   }
 
   get solid(): Solid {
-    return personSolid(this.#position);
+    return personSolid(this.#position, this.#halfWidth);
+  }
+
+  /** Whether the person is on the way to somewhere, alone. */
+  get isWalking(): boolean {
+    return this.#arrived !== undefined;
+  }
+
+  get #halfWidth(): number {
+    return this.figure.isWide ? 38 : 7;
   }
 
   moveTo(position: Position, direction: Position): void {

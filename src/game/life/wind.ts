@@ -39,9 +39,10 @@ export class Wind {
     this.grains = Array.from({ length: total }, () => this.#newGrain(this.#next()));
   }
 
-  /** The strength goes from 0 to 1. */
-  blow(seconds: number, strength: number): void {
+  /** The strength of each place is 1 in a normal gust. */
+  blow(seconds: number, strengthAt: (x: number) => number): void {
     this.grains.forEach((grain, i) => {
+      const strength = strengthAt(grain.trail[0]?.x ?? 0);
       let ahead = grain.speed * strength * seconds;
       while (ahead > 0) {
         const place = this.#after(grain.trail[0], Math.min(1, ahead));

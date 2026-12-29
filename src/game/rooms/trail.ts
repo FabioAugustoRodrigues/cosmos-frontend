@@ -10,6 +10,11 @@ const CLOSE = TRAIL_GAP / 2;
 export class Trail {
   #points: Position[] = [];
 
+  /** Whoever follows left the way, such as to make room, so the old places are of no use. */
+  restart(): void {
+    this.#points = [];
+  }
+
   /** Moves whoever is here up to this distance, along the way of the leader. */
   follow(from: Position, leader: Position, distance: number) {
     const last = this.#points.at(-1);

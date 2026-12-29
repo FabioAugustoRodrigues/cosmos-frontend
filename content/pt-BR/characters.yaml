@@ -3,3 +3,21 @@ character_kipi: Kípi
 character_message: Mensagem
 character_radio: Rádio
 character_rember: Rember
+
+# The people of Poeira Baixa. The box shows what they do, and not their names (product decision).
+character_carrier_man: Carregador
+character_carrier_woman: Carregadora
+character_cloth_neighbor: Moradora
+character_cook: Cozinheira
+character_roof_neighbor: Morador
+character_rope_child: Menina
+character_sweeper: Senhor
+
+# They do not speak, so the player never sees these.
+character_carriers: Carregadores
+character_neighbor_1: Moradora
+character_neighbor_2: Menino
+character_neighbor_3: Morador
+character_neighbor_4: Morador
+character_neighbor_5: Morador
+character_neighbor_6: Moradora

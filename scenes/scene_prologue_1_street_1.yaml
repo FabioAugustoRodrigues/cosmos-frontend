@@ -1,0 +1,5 @@
+# The first one goes in. Nobody speaks here.
+room: poeira_baixa_village
+at: street_1
+steps:
+  - { send: character_neighbor_5, to: house_5_door, then: leave }

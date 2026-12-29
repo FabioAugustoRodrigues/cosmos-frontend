@@ -69,6 +69,11 @@ describe('scene checker', () => {
       '{ place: character_kipi, at: kitchen }',
       '{ follow: character_kipi }',
       '{ light: character_rember }',
+      '{ shine: character_kipi }',
+      '{ send: character_kipi, to: kitchen, then: leave }',
+      '{ send: character_kipi, to: kitchen }',
+      '{ wander: character_kipi, to: kitchen }',
+      '{ wind: 1.5 }',
       '{ look: character_rember, to: up }',
       '{ pose: character_rember, as: candle }',
       '{ pose: character_rember, as: normal }',
@@ -104,6 +109,11 @@ describe('scene checker', () => {
             { do: 'place', character: 'character_kipi', spot: 'kitchen' },
             { do: 'follow', character: 'character_kipi' },
             { do: 'light', character: 'character_rember' },
+            { do: 'shine', character: 'character_kipi' },
+            { do: 'send', character: 'character_kipi', spot: 'kitchen', leaves: true },
+            { do: 'send', character: 'character_kipi', spot: 'kitchen', leaves: false },
+            { do: 'wander', character: 'character_kipi', spot: 'kitchen' },
+            { do: 'wind', strength: 1.5 },
             { do: 'look', character: 'character_rember', side: 'up' },
             { do: 'pose', character: 'character_rember', pose: 'candle' },
             { do: 'pose', character: 'character_rember' },
@@ -226,6 +236,41 @@ describe('scene checker', () => {
     expect(interaction('item_candle', '{ go: ship/start }')).toEqual([
       expect.stringContaining('cannot have "go"'),
     ]);
+  });
+
+  it('RN125: reads a scene that starts at a spot, and refuses what it cannot do', () => {
+    const at = (spot: string, step: string) => ({ scene_a: `at: ${spot}\n${withSteps(step)}` });
+
+    const { scenes, problems } = check(at('kitchen', '{ wait: 1 }'));
+    expect(problems).toEqual([]);
+    expect(scenes[0]).toMatchObject({ id: 'scene_a', at: 'kitchen' });
+    expect(problemsOf(at('garden', '{ wait: 1 }'))).toEqual([
+      expect.stringContaining('no spot "garden"'),
+    ]);
+    expect(problemsOf(at('kitchen', '{ go: ship/start }'))).toEqual([
+      expect.stringContaining('cannot have "go"'),
+    ]);
+    expect(problemsOf(at('kitchen\nwith: item_candle', '{ wait: 1 }'))).toEqual([
+      expect.stringContaining('cannot have "with" and "at"'),
+    ]);
+  });
+
+  it.each([
+    ['{ send: character_kipi, to: garden }', 'no spot "garden"'],
+    ['{ send: character_kipi, to: kitchen, then: sleep }', '"then" must be "leave"'],
+    ['{ send: character_rember, to: kitchen }', 'Rember cannot have "send"'],
+    ['{ wander: character_rember, to: kitchen }', 'Rember cannot have "wander"'],
+    ['{ wind: strong }', '"wind" must be a number'],
+    ['{ wind: 9 }', '"wind" must be a number'],
+  ])('RF57: refuses %s', (step, message) => {
+    expect(problemsOf({ scene_a: withSteps(step) })).toEqual([expect.stringContaining(message)]);
+  });
+
+  it('RF59: who goes with Rember needs no interaction', () => {
+    const { scene_z_candle } = INTERACTIONS;
+    const scene = { scene_a: withSteps('{ follow: character_kipi }') };
+
+    expect(check(scene, { scene_z_candle }).problems).toEqual([]);
   });
 
   it('RF52: refuses a person or an object without interaction', () => {

@@ -54,6 +54,18 @@ interface UsedTileset {
 /** The types of content each point can refer to. */
 const CONTENT_TYPES = { character: ['character'], object: ['item', 'object'] } as const;
 
+/** The kinds of life that are a rectangle. */
+const AREAS_OF_LIFE = [
+  'slit',
+  'flame',
+  'dust',
+  'dial',
+  'cloth',
+  'passer',
+  'hanging',
+  'steam',
+] as const;
+
 const NAME = '[a-z0-9]+(?:_[a-z0-9]+)*';
 const NAME_FORMAT = new RegExp(`^${NAME}$`);
 const DOOR_FORMAT = new RegExp(`^(${NAME})/(${NAME})$`);
@@ -329,10 +341,10 @@ function readLife(
       report(`${label}: there is no layer or piece of furniture "${goesWith}" (RN130).`);
     }
 
-    if (type === 'slit' || type === 'flame' || type === 'dust' || type === 'dial') {
+    if (isAreaOfLife(type)) {
       if (!(area.width > 0 && area.height > 0)) report(`${label}: must be a rectangle.`);
       life.push({ type, goesWith, ...area });
-    } else if (type === 'wind') {
+    } else if (type === 'wind' || type === 'soft_floor') {
       const shape = solidOf(object);
       if (shape === null) report(`${label}: must be a rectangle or a polygon, not turned.`);
       else life.push({ type, goesWith, shape: [...shape] });
@@ -350,11 +362,17 @@ function readLife(
       if (!sounds.has(sound)) report(`${label}: there is no assets/sounds/${sound}.wav.`);
       life.push({ type, goesWith, sound });
     } else {
-      report(`${label}: the class must be slit, flame, dust, dial, wind, current or sound.`);
+      report(
+        `${label}: the class must be ${AREAS_OF_LIFE.join(', ')}, wind, soft_floor, current or sound.`,
+      );
     }
   }
 
   return life;
+}
+
+function isAreaOfLife(type: string): type is (typeof AREAS_OF_LIFE)[number] {
+  return AREAS_OF_LIFE.some((area) => area === type);
 }
 
 /** Whoever stands on a point needs a free place. */

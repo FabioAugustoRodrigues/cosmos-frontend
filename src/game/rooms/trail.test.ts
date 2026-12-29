@@ -36,6 +36,15 @@ describe('trail', () => {
     expect(follow({ x: 0, y: 0 }, still).at(-1)).toEqual({ x: 0, y: 0 });
   });
 
+  it('RF59: after making room, does not walk back through the old places', () => {
+    const trail = new Trail();
+    trail.follow({ x: 0, y: 0 }, { x: 0, y: 100 }, 0);
+    trail.restart();
+
+    const { direction } = trail.follow({ x: 0, y: 0 }, { x: 60, y: 0 }, 2);
+    expect(direction).toEqual({ x: 1, y: 0 });
+  });
+
   it('RF59: never goes faster than its speed', () => {
     const [from, to] = follow({ x: 0, y: 0 }, [{ x: 300, y: 0 }], 2);
     expect((to?.x ?? 0) - (from?.x ?? 0)).toBe(2);

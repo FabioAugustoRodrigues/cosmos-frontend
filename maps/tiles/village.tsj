@@ -1,0 +1,705 @@
+{
+ "columns": 0,
+ "grid": {
+  "height": 1,
+  "orientation": "orthogonal",
+  "width": 1
+ },
+ "margin": 0,
+ "name": "village",
+ "spacing": 0,
+ "tilecount": 23,
+ "tiledversion": "1.12.2",
+ "tileheight": 73,
+ "tilewidth": 121,
+ "tiles": [
+  {
+   "id": 0,
+   "image": "village/pot_large.png",
+   "imagewidth": 35,
+   "imageheight": 43,
+   "objectgroup": {
+    "draworder": "index",
+    "name": "",
+    "objects": [
+     {
+      "height": 9,
+      "width": 27,
+      "x": 2,
+      "y": 31,
+      "id": 1,
+      "name": "",
+      "rotation": 0,
+      "type": "",
+      "visible": true
+     }
+    ],
+    "opacity": 1,
+    "type": "objectgroup",
+    "visible": true,
+    "x": 0,
+    "y": 0
+   }
+  },
+  {
+   "id": 1,
+   "image": "village/pot_medium.png",
+   "imagewidth": 27,
+   "imageheight": 33,
+   "objectgroup": {
+    "draworder": "index",
+    "name": "",
+    "objects": [
+     {
+      "height": 7,
+      "width": 19,
+      "x": 2,
+      "y": 23,
+      "id": 1,
+      "name": "",
+      "rotation": 0,
+      "type": "",
+      "visible": true
+     }
+    ],
+    "opacity": 1,
+    "type": "objectgroup",
+    "visible": true,
+    "x": 0,
+    "y": 0
+   }
+  },
+  {
+   "id": 2,
+   "image": "village/pot_small.png",
+   "imagewidth": 21,
+   "imageheight": 22,
+   "objectgroup": {
+    "draworder": "index",
+    "name": "",
+    "objects": [
+     {
+      "height": 6,
+      "width": 13,
+      "x": 2,
+      "y": 13,
+      "id": 1,
+      "name": "",
+      "rotation": 0,
+      "type": "",
+      "visible": true
+     }
+    ],
+    "opacity": 1,
+    "type": "objectgroup",
+    "visible": true,
+    "x": 0,
+    "y": 0
+   }
+  },
+  {
+   "id": 3,
+   "image": "village/bench.png",
+   "imagewidth": 47,
+   "imageheight": 20,
+   "objectgroup": {
+    "draworder": "index",
+    "name": "",
+    "objects": [
+     {
+      "height": 10,
+      "width": 42,
+      "x": 1,
+      "y": 7,
+      "id": 1,
+      "name": "",
+      "rotation": 0,
+      "type": "",
+      "visible": true
+     }
+    ],
+    "opacity": 1,
+    "type": "objectgroup",
+    "visible": true,
+    "x": 0,
+    "y": 0
+   }
+  },
+  {
+   "id": 4,
+   "image": "village/sled.png",
+   "imagewidth": 85,
+   "imageheight": 41,
+   "objectgroup": {
+    "draworder": "index",
+    "name": "",
+    "objects": [
+     {
+      "height": 11,
+      "width": 72,
+      "x": 7,
+      "y": 25,
+      "id": 1,
+      "name": "",
+      "rotation": 0,
+      "type": "",
+      "visible": true
+     }
+    ],
+    "opacity": 1,
+    "type": "objectgroup",
+    "visible": true,
+    "x": 0,
+    "y": 0
+   }
+  },
+  {
+   "id": 5,
+   "image": "village/flutes_tall.png",
+   "imagewidth": 62,
+   "imageheight": 56,
+   "objectgroup": {
+    "draworder": "index",
+    "name": "",
+    "objects": [
+     {
+      "height": 8,
+      "width": 58,
+      "x": 2,
+      "y": 47,
+      "id": 1,
+      "name": "",
+      "rotation": 0,
+      "type": "",
+      "visible": true
+     }
+    ],
+    "opacity": 1,
+    "type": "objectgroup",
+    "visible": true,
+    "x": 0,
+    "y": 0
+   }
+  },
+  {
+   "id": 6,
+   "image": "village/flutes_low.png",
+   "imagewidth": 53,
+   "imageheight": 54,
+   "objectgroup": {
+    "draworder": "index",
+    "name": "",
+    "objects": [
+     {
+      "height": 8,
+      "width": 48,
+      "x": 2,
+      "y": 45,
+      "id": 1,
+      "name": "",
+      "rotation": 0,
+      "type": "",
+      "visible": true
+     }
+    ],
+    "opacity": 1,
+    "type": "objectgroup",
+    "visible": true,
+    "x": 0,
+    "y": 0
+   }
+  },
+  {
+   "id": 7,
+   "image": "village/windbreak.png",
+   "imagewidth": 75,
+   "imageheight": 73,
+   "objectgroup": {
+    "draworder": "index",
+    "name": "",
+    "objects": [
+     {
+      "height": 16,
+      "width": 12,
+      "x": 28,
+      "y": 41,
+      "id": 1,
+      "name": "",
+      "rotation": 0,
+      "type": "",
+      "visible": true
+     },
+     {
+      "height": 8,
+      "width": 16,
+      "x": 36,
+      "y": 53,
+      "id": 2,
+      "name": "",
+      "rotation": 0,
+      "type": "",
+      "visible": true
+     },
+     {
+      "height": 8,
+      "width": 16,
+      "x": 50,
+      "y": 59,
+      "id": 3,
+      "name": "",
+      "rotation": 0,
+      "type": "",
+      "visible": true
+     },
+     {
+      "height": 7,
+      "width": 10,
+      "x": 64,
+      "y": 67,
+      "id": 4,
+      "name": "",
+      "rotation": 0,
+      "type": "",
+      "visible": true
+     }
+    ],
+    "opacity": 1,
+    "type": "objectgroup",
+    "visible": true,
+    "x": 0,
+    "y": 0
+   }
+  },
+  {
+   "id": 8,
+   "image": "village/hot_plate.png",
+   "imagewidth": 115,
+   "imageheight": 69,
+   "objectgroup": {
+    "draworder": "index",
+    "name": "",
+    "objects": [
+     {
+      "height": 16,
+      "width": 104,
+      "x": 2,
+      "y": 34,
+      "id": 1,
+      "name": "",
+      "rotation": 0,
+      "type": "",
+      "visible": true
+     },
+     {
+      "height": 12,
+      "width": 72,
+      "x": 18,
+      "y": 50,
+      "id": 2,
+      "name": "",
+      "rotation": 0,
+      "type": "",
+      "visible": true
+     }
+    ],
+    "opacity": 1,
+    "type": "objectgroup",
+    "visible": true,
+    "x": 0,
+    "y": 0
+   }
+  },
+  {
+   "id": 9,
+   "image": "village/door.png",
+   "imagewidth": 23,
+   "imageheight": 23,
+   "objectgroup": {
+    "draworder": "index",
+    "name": "",
+    "objects": [],
+    "opacity": 1,
+    "type": "objectgroup",
+    "visible": true,
+    "x": 0,
+    "y": 0
+   }
+  },
+  {
+   "id": 10,
+   "image": "village/door_large.png",
+   "imagewidth": 31,
+   "imageheight": 31,
+   "objectgroup": {
+    "draworder": "index",
+    "name": "",
+    "objects": [],
+    "opacity": 1,
+    "type": "objectgroup",
+    "visible": true,
+    "x": 0,
+    "y": 0
+   }
+  },
+  {
+   "id": 11,
+   "image": "village/rope_1.png",
+   "imagewidth": 117,
+   "imageheight": 40,
+   "objectgroup": {
+    "draworder": "index",
+    "name": "",
+    "objects": [
+     {
+      "height": 5,
+      "width": 8,
+      "x": 1,
+      "y": 33,
+      "id": 1,
+      "name": "",
+      "rotation": 0,
+      "type": "",
+      "visible": true
+     }
+    ],
+    "opacity": 1,
+    "type": "objectgroup",
+    "visible": true,
+    "x": 0,
+    "y": 0
+   }
+  },
+  {
+   "id": 12,
+   "image": "village/rope_2.png",
+   "imagewidth": 117,
+   "imageheight": 48,
+   "objectgroup": {
+    "draworder": "index",
+    "name": "",
+    "objects": [
+     {
+      "height": 5,
+      "width": 8,
+      "x": 1,
+      "y": 41,
+      "id": 1,
+      "name": "",
+      "rotation": 0,
+      "type": "",
+      "visible": true
+     }
+    ],
+    "opacity": 1,
+    "type": "objectgroup",
+    "visible": true,
+    "x": 0,
+    "y": 0
+   }
+  },
+  {
+   "id": 13,
+   "image": "village/rope_3.png",
+   "imagewidth": 121,
+   "imageheight": 40,
+   "objectgroup": {
+    "draworder": "index",
+    "name": "",
+    "objects": [
+     {
+      "height": 5,
+      "width": 8,
+      "x": 1,
+      "y": 33,
+      "id": 1,
+      "name": "",
+      "rotation": 0,
+      "type": "",
+      "visible": true
+     }
+    ],
+    "opacity": 1,
+    "type": "objectgroup",
+    "visible": true,
+    "x": 0,
+    "y": 0
+   }
+  },
+  {
+   "id": 14,
+   "image": "village/rope_4.png",
+   "imagewidth": 121,
+   "imageheight": 50,
+   "objectgroup": {
+    "draworder": "index",
+    "name": "",
+    "objects": [
+     {
+      "height": 5,
+      "width": 8,
+      "x": 1,
+      "y": 43,
+      "id": 1,
+      "name": "",
+      "rotation": 0,
+      "type": "",
+      "visible": true
+     }
+    ],
+    "opacity": 1,
+    "type": "objectgroup",
+    "visible": true,
+    "x": 0,
+    "y": 0
+   }
+  },
+  {
+   "id": 15,
+   "image": "village/rope_5.png",
+   "imagewidth": 121,
+   "imageheight": 48,
+   "objectgroup": {
+    "draworder": "index",
+    "name": "",
+    "objects": [
+     {
+      "height": 5,
+      "width": 8,
+      "x": 1,
+      "y": 41,
+      "id": 1,
+      "name": "",
+      "rotation": 0,
+      "type": "",
+      "visible": true
+     }
+    ],
+    "opacity": 1,
+    "type": "objectgroup",
+    "visible": true,
+    "x": 0,
+    "y": 0
+   }
+  },
+  {
+   "id": 16,
+   "image": "village/rope_6.png",
+   "imagewidth": 121,
+   "imageheight": 40,
+   "objectgroup": {
+    "draworder": "index",
+    "name": "",
+    "objects": [
+     {
+      "height": 5,
+      "width": 8,
+      "x": 1,
+      "y": 33,
+      "id": 1,
+      "name": "",
+      "rotation": 0,
+      "type": "",
+      "visible": true
+     }
+    ],
+    "opacity": 1,
+    "type": "objectgroup",
+    "visible": true,
+    "x": 0,
+    "y": 0
+   }
+  },
+  {
+   "id": 17,
+   "image": "village/rope_7.png",
+   "imagewidth": 105,
+   "imageheight": 46,
+   "objectgroup": {
+    "draworder": "index",
+    "name": "",
+    "objects": [
+     {
+      "height": 5,
+      "width": 8,
+      "x": 1,
+      "y": 33,
+      "id": 1,
+      "name": "",
+      "rotation": 0,
+      "type": "",
+      "visible": true
+     }
+    ],
+    "opacity": 1,
+    "type": "objectgroup",
+    "visible": true,
+    "x": 0,
+    "y": 0
+   }
+  },
+  {
+   "id": 18,
+   "image": "village/rope_8.png",
+   "imagewidth": 91,
+   "imageheight": 46,
+   "objectgroup": {
+    "draworder": "index",
+    "name": "",
+    "objects": [
+     {
+      "height": 5,
+      "width": 8,
+      "x": 1,
+      "y": 33,
+      "id": 1,
+      "name": "",
+      "rotation": 0,
+      "type": "",
+      "visible": true
+     }
+    ],
+    "opacity": 1,
+    "type": "objectgroup",
+    "visible": true,
+    "x": 0,
+    "y": 0
+   }
+  },
+  {
+   "id": 19,
+   "image": "village/rope_9.png",
+   "imagewidth": 69,
+   "imageheight": 52,
+   "objectgroup": {
+    "draworder": "index",
+    "name": "",
+    "objects": [
+     {
+      "height": 5,
+      "width": 8,
+      "x": 1,
+      "y": 45,
+      "id": 1,
+      "name": "",
+      "rotation": 0,
+      "type": "",
+      "visible": true
+     }
+    ],
+    "opacity": 1,
+    "type": "objectgroup",
+    "visible": true,
+    "x": 0,
+    "y": 0
+   }
+  },
+  {
+   "id": 20,
+   "image": "village/rope_10.png",
+   "imagewidth": 11,
+   "imageheight": 40,
+   "objectgroup": {
+    "draworder": "index",
+    "name": "",
+    "objects": [
+     {
+      "height": 5,
+      "width": 8,
+      "x": 1,
+      "y": 33,
+      "id": 1,
+      "name": "",
+      "rotation": 0,
+      "type": "",
+      "visible": true
+     }
+    ],
+    "opacity": 1,
+    "type": "objectgroup",
+    "visible": true,
+    "x": 0,
+    "y": 0
+   }
+  },
+  {
+   "id": 21,
+   "image": "village/clothes_line_1.png",
+   "imagewidth": 98,
+   "imageheight": 54,
+   "objectgroup": {
+    "draworder": "index",
+    "name": "",
+    "objects": [
+     {
+      "height": 5,
+      "width": 8,
+      "x": 1,
+      "y": 47,
+      "id": 1,
+      "name": "",
+      "rotation": 0,
+      "type": "",
+      "visible": true
+     },
+     {
+      "height": 5,
+      "width": 8,
+      "x": 87,
+      "y": 47,
+      "id": 2,
+      "name": "",
+      "rotation": 0,
+      "type": "",
+      "visible": true
+     }
+    ],
+    "opacity": 1,
+    "type": "objectgroup",
+    "visible": true,
+    "x": 0,
+    "y": 0
+   }
+  },
+  {
+   "id": 22,
+   "image": "village/clothes_line_2.png",
+   "imagewidth": 104,
+   "imageheight": 54,
+   "objectgroup": {
+    "draworder": "index",
+    "name": "",
+    "objects": [
+     {
+      "height": 5,
+      "width": 8,
+      "x": 1,
+      "y": 47,
+      "id": 1,
+      "name": "",
+      "rotation": 0,
+      "type": "",
+      "visible": true
+     },
+     {
+      "height": 5,
+      "width": 8,
+      "x": 93,
+      "y": 47,
+      "id": 2,
+      "name": "",
+      "rotation": 0,
+      "type": "",
+      "visible": true
+     }
+    ],
+    "opacity": 1,
+    "type": "objectgroup",
+    "visible": true,
+    "x": 0,
+    "y": 0
+   }
+  }
+ ],
+ "type": "tileset",
+ "version": "1.10"
+}

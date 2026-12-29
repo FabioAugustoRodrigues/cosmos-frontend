@@ -1,7 +1,7 @@
 import type { ProgressStore } from '../ports/ProgressStore';
 import type { Stage } from '../ports/Stage';
 import { type Progress, PROGRESS_VERSION, type SceneProgress } from '../progress';
-import { applies, objectiveOf, remembers, replay, waitOf } from './replay';
+import { applies, isInteraction, objectiveOf, remembers, replay, waitOf } from './replay';
 import type { Condition, Line, SceneScript, Step } from './script';
 
 export interface Saving {
@@ -85,7 +85,7 @@ export class Story {
     }
   }
 
-  /** Whether something happens when Rember interacts with this person or object now. */
+  /** Whether something happens when Rember interacts with this now, or passes by this spot. */
   canInteract(target: string, room: string): boolean {
     return this.#findInteraction(target, room) !== undefined;
   }
@@ -159,14 +159,17 @@ export class Story {
 
   #findInteraction(target: string, room: string): SceneScript | undefined {
     return this.#scenes.find(
-      (scene) => scene.with === target && scene.room === room && this.#applies(scene),
+      (scene) =>
+        (scene.with === target || (scene.at === target && !this.hasHappened(scene.id))) &&
+        scene.room === room &&
+        this.#applies(scene),
     );
   }
 
   #nextScene(room: string): SceneScript | undefined {
     return this.#scenes.find(
       (scene) =>
-        scene.with === undefined &&
+        !isInteraction(scene) &&
         scene.room === room &&
         !this.hasHappened(scene.id) &&
         this.#applies(scene),
@@ -305,6 +308,14 @@ async function perform(
       return stage.follow(step.character);
     case 'light':
       return stage.light(step.character);
+    case 'shine':
+      return stage.shine(step.character);
+    case 'send':
+      return stage.send(step.character, step.spot, step.leaves);
+    case 'wander':
+      return stage.wander(step.character, step.spot);
+    case 'wind':
+      return stage.setWind(step.strength);
     case 'look':
       return stage.look(step.character, step.side);
     case 'pose':

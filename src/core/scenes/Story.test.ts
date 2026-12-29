@@ -247,13 +247,14 @@ describe('story', () => {
     ]);
   });
 
-  it('RF59: places someone, makes them go with Rember and gives a light', async () => {
+  it('RF59: places someone, makes them go with Rember and gives them light', async () => {
     const character = 'character_kipi';
     const story = new Story([
       scene('scene_a', [
         { do: 'place', character, spot: 'jars' },
         { do: 'follow', character },
         { do: 'light', character: 'character_rember' },
+        { do: 'shine', character },
       ]),
     ]);
 
@@ -261,7 +262,57 @@ describe('story', () => {
       'place character_kipi jars',
       'follow character_kipi',
       'light character_rember',
+      'shine character_kipi',
     ]);
+  });
+
+  it('RF96: people walk by themselves and the wind changes, without the scene waiting', async () => {
+    const story = new Story([
+      scene('scene_a', [
+        { do: 'send', character: 'character_kipi', spot: 'door', leaves: true },
+        { do: 'send', character: 'character_kipi', spot: 'square', leaves: false },
+        { do: 'wander', character: 'character_kipi', spot: 'rope' },
+        { do: 'wind', strength: 1.5 },
+      ]),
+    ]);
+
+    expect(await enter(story)).toEqual([
+      'send character_kipi door leaves',
+      'send character_kipi square',
+      'wander character_kipi rope',
+      'wind 1.5',
+    ]);
+  });
+
+  it('RN125: a scene of a spot happens once, while another one waits', async () => {
+    const story = new Story([
+      scene('scene_a', [{ do: 'untilHappened', id: 'scene_door' }, say('home')]),
+      scene('scene_door', [say('door')], { with: 'door' }),
+      scene('scene_view', [say('view')], { at: 'hill' }),
+    ]);
+    const stage = new MemoryStage();
+    const ending = story.enter('house', stage);
+
+    expect(stage.events).not.toContain('say view');
+    expect(story.canInteract('hill', 'ship')).toBe(false);
+    expect(await interact(story, 'hill')).toEqual(['say view']);
+    expect(story.canInteract('hill', 'house')).toBe(false);
+    expect(story.playing).toBe(true);
+
+    await interact(story, 'door');
+    await ending;
+    expect(stage.events).toContain('say home');
+  });
+
+  it('RF143: passing by a spot is not a discovery', async () => {
+    const story = new Story([
+      scene('scene_view', [say('view')], { at: 'hill' }),
+      scene('scene_rope', [say('rope')], { with: 'rope' }),
+    ]);
+    await enter(story);
+    await interact(story, 'hill');
+
+    expect(story.discoveries).toMatchObject([{ room: 'house', total: 1 }]);
   });
 
   it('RN122: tells the sound of what the player searches for, until it is found', async () => {

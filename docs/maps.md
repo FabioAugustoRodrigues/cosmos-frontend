@@ -43,6 +43,8 @@ Tile layers below `furniture` in the panel stay behind people, and the ones abov
 
 The solid part of a piece is only its base on the floor. To change it, open the tileset `furniture` and use _View > Views and Toolbars > Tile Collision Editor_.
 
+The village uses its own tilesets: `poeira_baixa_village` (the whole drawing, cut into tiles) and `village` (loose pieces, which people can walk behind: pots, benches, flutes, the hot plate, doors and the stretches of the guide rope).
+
 ## Special points
 
 They are in the object layer `points`. Each one has a **Class** and a **Name**, in the _Properties_ panel:
@@ -67,15 +69,20 @@ The object layer `life` says what moves by itself in the room (RF96). The moveme
 
 The **Name** is the layer or the piece of furniture that the object goes with: it moves while that layer is showing and stops when a scene hides it (RN130). An object without a name never stops.
 
-| Class     | Shape                | What it does                                                                                                                                   |
-| --------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `slit`    | Rectangle            | Its layer beats like a heart. When the layer is hidden, the slits go out one by one, in the order of the panel _Objects_                       |
-| `current` | Line (`L`)           | A light that runs from the start to the end of the line                                                                                        |
-| `flame`   | Rectangle            | A flame that stays in one place, of this size, its light, and the shadows of the furniture and the people. Do not paint the flame in the tiles |
-| `dust`    | Rectangle            | Grains that shine while they float in the light                                                                                                |
-| `dial`    | Rectangle            | The needle of a radio, which trembles, and lies on the left without power                                                                      |
-| `wind`    | Polygon or rectangle | Dust that runs to the right, only inside the shape. To go around a house, the shape goes to the house, around it, and back                     |
-| `sound`   | Point                | A file of `assets/sounds/` that repeats. The name is `layer/sound`, such as `power_on/column_hum`, or only the sound if it never stops         |
+| Class        | Shape                | What it does                                                                                                                                                                             |
+| ------------ | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `slit`       | Rectangle            | Its layer beats like a heart. When the layer is hidden, the slits go out one by one, in the order of the panel _Objects_                                                                 |
+| `current`    | Line (`L`)           | A light that runs from the start to the end of the line                                                                                                                                  |
+| `flame`      | Rectangle            | A flame that stays in one place, of this size, its light, and the shadows of the furniture and the people. Do not paint the flame in the tiles                                           |
+| `dust`       | Rectangle            | Grains that shine while they float in the light                                                                                                                                          |
+| `dial`       | Rectangle            | The needle of a radio, which trembles, and lies on the left without power                                                                                                                |
+| `cloth`      | Rectangle            | A strip of cloth tied at the top left, which flaps in the wind. The bottom of the rectangle is on the floor: people below it pass in front of the cloth, and people above it pass behind |
+| `passer`     | Rectangle            | A window with light. Sometimes the shadow of someone passes behind it                                                                                                                    |
+| `hanging`    | Rectangle            | A cloth tied by the top side. It takes the first 60% of the height, and the bottom is on the floor                                                                                       |
+| `steam`      | Rectangle            | Steam that goes up from the bottom left and leans with the wind                                                                                                                          |
+| `soft_floor` | Polygon or rectangle | Dust on the floor: who walks there leaves footprints, and the wind covers them. Who floats leaves none                                                                                   |
+| `wind`       | Polygon or rectangle | Dust that runs to the right, only inside the shape. To go around a house, the shape goes to the house, around it, and back                                                               |
+| `sound`      | Point                | A file of `assets/sounds/` that repeats. The name is `layer/sound`, such as `power_on/column_hum`, or only the sound if it never stops                                                   |
 
 To make a new kind of movement, such as snow:
 

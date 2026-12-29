@@ -2,14 +2,19 @@ import { describe, expect, it } from 'vitest';
 import {
   alongLine,
   breathAt,
+  crossing,
+  flap,
   gust,
   heartbeat,
   isBlinking,
   isInShape,
   lookAt,
   slitsLeft,
+  squall,
   sway,
+  swing,
 } from './motion';
+import { Footprints } from './Footprints';
 import { shadowOf } from './shadows';
 import { Wind } from './wind';
 
@@ -52,6 +57,53 @@ describe('life of a room', () => {
     expect(closed).toBeLessThan(0.1);
   });
 
+  it('RF96: a cloth is still where it is tied, and moves more at the tip', () => {
+    const reach = (part: number) => Math.max(...times.map((t) => Math.abs(flap(t, part, 1))));
+
+    expect(reach(0)).toBe(0);
+    expect(reach(1)).toBeGreaterThan(reach(0.4));
+    expect(reach(1)).toBeLessThan(4);
+  });
+
+  it('RF96, RN132: only sometimes someone passes behind a window, without jumps', () => {
+    const places = Array.from({ length: 20000 }, (_, i) => crossing(i * 16, 3));
+    const seen = places.filter((place) => place !== undefined);
+
+    expect(seen.every((place) => place >= 0 && place <= 1)).toBe(true);
+    expect(seen.length).toBeGreaterThan(0);
+    expect(seen.length / places.length).toBeLessThan(0.4);
+    const middle = (place?: number) => place !== undefined && place > 0.1 && place < 0.9;
+    const jumps = places.filter((place, i) => {
+      const before = places[i - 1];
+      return i > 0 && middle(place) && Math.abs((place ?? 0) - (before ?? 9)) > 0.01;
+    });
+    expect(jumps).toEqual([]);
+  });
+
+  it('RF96: a gust crosses the room from the left to the right, and then there is a rest', () => {
+    const strongest = (x: number) => times.find((time) => squall(time, x) > 0.99) ?? 0;
+
+    expect(strongest(100)).toBeGreaterThan(0);
+    expect(strongest(900)).toBeGreaterThan(strongest(100));
+    expect(times.filter((time) => squall(time, 500) === 0).length).toBeGreaterThan(2000);
+  });
+
+  it('RF96: a hanging cloth does not move where it is tied, and always leans to the right', () => {
+    expect(times.every((time) => swing(time, 0, 1) === 0)).toBe(true);
+    expect(times.every((time) => swing(time, 1, 1) > 0)).toBe(true);
+  });
+
+  it('RF96: who walks on dust leaves marks, and the wind covers them', () => {
+    const prints = new Footprints();
+    const who = {};
+    for (let x = 0; x <= 100; x++) prints.update(16, 1, [{ who, feet: { x, y: 50 } }]);
+
+    expect(prints.all).toHaveLength(10);
+    expect(new Set(prints.all.map(({ y }) => y))).toEqual(new Set([48, 52]));
+    prints.update(5000, 2, []);
+    expect(prints.all).toEqual([]);
+  });
+
   it('RF96: the eyes follow Rember', () => {
     const kipi = { x: 348, y: 386 };
     expect(lookAt(kipi, { x: 563, y: 196 })).toBe('right');
@@ -86,7 +138,7 @@ describe('wind', () => {
     const wind = new Wind(shape);
 
     for (let i = 0; i < 600; i++) {
-      wind.blow(1 / 60, 1);
+      wind.blow(1 / 60, () => 1);
       for (const { trail } of wind.grains) {
         expect(trail.every((place) => isInShape(place, shape))).toBe(true);
         expect((trail[0]?.x ?? 0) >= (trail.at(-1)?.x ?? 0)).toBe(true);
