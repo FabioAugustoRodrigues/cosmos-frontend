@@ -10,10 +10,10 @@ import { LoadingScene } from './scenes/LoadingScene';
 import { MenuScene } from './scenes/MenuScene';
 import { OverlayScene } from './scenes/OverlayScene';
 import { type Arrival, RoomScene } from './scenes/RoomScene';
-import { canvasZoom, SCREEN_HEIGHT, SCREEN_WIDTH } from './screen';
+import { type View, viewOf } from './screen';
 
-function currentZoom(): number {
-  return canvasZoom({
+function currentView(): View {
+  return viewOf({
     width: window.innerWidth,
     height: window.innerHeight,
     pixelRatio: window.devicePixelRatio,
@@ -37,14 +37,15 @@ export function createGame(
   const onError = () => overlay.showNotice('ui_save_failed');
   const story = new Story(scenes, { store, onError });
 
+  const { width, height, zoom } = currentView();
   const game = new Game({
     type: AUTO,
     parent,
-    width: SCREEN_WIDTH,
-    height: SCREEN_HEIGHT,
+    width,
+    height,
     backgroundColor: SMOKE_BLACK,
     pixelArt: true,
-    scale: { mode: Scale.NONE, zoom: currentZoom() },
+    scale: { mode: Scale.NONE, zoom },
     scene: [
       new LoadingScene(),
       new MenuScene({ content, store, story, rooms: roomFiles.rooms, start }),
@@ -54,7 +55,11 @@ export function createGame(
     ],
   });
 
-  window.addEventListener('resize', () => game.scale.setZoom(currentZoom()));
+  window.addEventListener('resize', () => {
+    const view = currentView();
+    // The zoom comes last: resizing does not change the canvas when the zoom is 1.
+    game.scale.resize(view.width, view.height).setZoom(view.zoom);
+  });
 
   return game;
 }

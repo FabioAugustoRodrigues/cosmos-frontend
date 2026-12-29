@@ -1,6 +1,6 @@
-import { Actions, Math as PhaserMath, type Scene, WEBGL } from 'phaser';
-import { IVORY, SMOKE_BLACK } from './colors';
-import { SCREEN_HEIGHT, SCREEN_WIDTH } from './screen';
+import { Actions, Math as PhaserMath, type Scene, Textures, WEBGL } from 'phaser';
+import { colorNumber, IVORY, SMOKE_BLACK } from './colors';
+import { onResize } from './onResize';
 
 /** Only what is almost ivory shines, such as the flame and the slits of the column. */
 const GLOW = { threshold: 0.7, blurRadius: 2, blurSteps: 2, blendAmount: 0.45 };
@@ -24,15 +24,21 @@ const GRAIN_TIME = 90;
 export function addFilters(scene: Scene, depth: number): void {
   if (scene.game.renderer.type === WEBGL) Actions.AddEffectBloom(scene.cameras.main, GLOW);
 
-  if (!scene.textures.exists(VIGNETTE)) drawVignette(scene);
-  scene.add.image(0, 0, VIGNETTE).setOrigin(0).setScrollFactor(0).setDepth(depth);
+  if (!scene.textures.exists(VIGNETTE)) scene.textures.createCanvas(VIGNETTE, 1, 1);
+  const vignette = scene.add.image(0, 0, VIGNETTE).setOrigin(0).setScrollFactor(0).setDepth(depth);
 
   if (!scene.textures.exists(GRAIN)) drawGrain(scene);
   const grain = scene.add
-    .tileSprite(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, GRAIN)
+    .tileSprite(0, 0, scene.scale.width, scene.scale.height, GRAIN)
     .setOrigin(0)
     .setScrollFactor(0)
     .setDepth(depth);
+
+  onResize(scene, (width, height) => {
+    drawVignette(scene, width, height);
+    vignette.setTexture(VIGNETTE);
+    grain.setSize(width, height);
+  });
   scene.time.addEvent({
     delay: GRAIN_TIME,
     loop: true,
@@ -43,22 +49,29 @@ export function addFilters(scene: Scene, depth: number): void {
   });
 }
 
-function drawVignette(scene: Scene): void {
-  const texture = scene.textures.createCanvas(VIGNETTE, SCREEN_WIDTH, SCREEN_HEIGHT);
-  if (texture === null) return;
+function drawVignette(scene: Scene, width: number, height: number): void {
+  const texture = scene.textures.get(VIGNETTE);
+  if (!(texture instanceof Textures.CanvasTexture)) return;
+  if (texture.width === width && texture.height === height) return;
 
+  texture.setSize(width, height);
   const { context } = texture;
-  context.fillStyle = SMOKE_BLACK;
-  for (let y = 0; y < SCREEN_HEIGHT; y++) {
-    for (let x = 0; x < SCREEN_WIDTH; x++) {
-      const distance = Math.hypot(x / SCREEN_WIDTH - 0.5, y / SCREEN_HEIGHT - 0.5) / Math.SQRT1_2;
+  const image = context.createImageData(width, height);
+  const color = colorNumber(SMOKE_BLACK);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const distance = Math.hypot(x / width - 0.5, y / height - 0.5) / Math.SQRT1_2;
       const dark = Math.max(0, (distance - VIGNETTE_START) / (1 - VIGNETTE_START));
       if (dark === 0) continue;
       // A little chance in each dot avoids visible rings.
-      context.globalAlpha = Math.min(1, dark * VIGNETTE_ALPHA + Math.random() * 0.02);
-      context.fillRect(x, y, 1, 1);
+      const alpha = Math.min(1, dark * VIGNETTE_ALPHA + Math.random() * 0.02);
+      image.data.set(
+        [color >> 16, (color >> 8) & 255, color & 255, alpha * 255],
+        (y * width + x) * 4,
+      );
     }
   }
+  context.putImageData(image, 0, 0);
   texture.refresh();
 }
 

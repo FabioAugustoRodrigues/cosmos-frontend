@@ -74,11 +74,24 @@ export function centerOf({ x, y, width, height }: Area): Position {
  * The part of the room the camera can show, in pixels. The screen is 22.5 tiles high, so a room of
  * 23 tiles loses half a tile at the top, where there is usually a wall (RN09).
  */
-export function cameraArea({ columns, rows }: Pick<Room, 'columns' | 'rows'>): Area {
-  const { width, height } = roomArea({ columns, rows });
-  const top = rows === MIN_ROWS ? height - SCREEN_HEIGHT : 0;
+export function cameraArea(
+  { columns, rows }: Pick<Room, 'columns' | 'rows'>,
+  view: Pick<Area, 'width' | 'height'> = { width: SCREEN_WIDTH, height: SCREEN_HEIGHT },
+): Area {
+  const room = roomArea({ columns, rows });
+  const top = rows === MIN_ROWS ? room.height - SCREEN_HEIGHT : 0;
+  const [width, height] = [
+    Math.max(room.width, view.width),
+    Math.max(room.height - top, view.height),
+  ];
 
-  return { x: 0, y: top, width, height: height - top };
+  // A room smaller than the window stays in the middle of it.
+  return {
+    x: Math.round((room.width - width) / 2) + 0,
+    y: top + Math.round((room.height - top - height) / 2),
+    width,
+    height,
+  };
 }
 
 export function isInside({ x, y }: Position, area: Area): boolean {

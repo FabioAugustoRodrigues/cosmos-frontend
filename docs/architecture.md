@@ -47,7 +47,9 @@ Test files inside `src/core/` are outside both checks, because they need the tes
 
 ## Screen
 
-The game always draws 640 × 360 pixels. `screen.ts` calculates the largest whole number of times this fits in the window, and Phaser enlarges the canvas by it. The page around the canvas is filled with graphite.
+The game fills the whole window (RF90). `screen.ts` chooses how many times each pixel is enlarged, always a whole number, and how much of the game appears: about 640 × 360 pixels, never less than 640 wide or 288 high ([decision 010](decisions.md)).
+
+The size changes with the window, so a scene never uses 640 × 360 as the size of the screen. It uses `this.scale.width` and `this.scale.height`, or places things in `onResize`, which runs at the start and at each change. The dialogue box keeps its size, so that the pages of a text are the same for everyone.
 
 The calculation uses physical pixels, not CSS pixels. When the system enlarges the screen (125%, 150%), the zoom given to Phaser is not a whole number, but each game pixel still takes a whole number of physical pixels.
 

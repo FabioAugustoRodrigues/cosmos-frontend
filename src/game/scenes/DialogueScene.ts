@@ -7,6 +7,7 @@ import { Controls } from '../Controls';
 import { Conversation, hasSound, type Page } from '../dialogue/Conversation';
 import { boxArea } from '../dialogue/boxArea';
 import { splitPages } from '../dialogue/pages';
+import { onResize } from '../onResize';
 import type { Area } from '../rooms/room';
 import { drawStar } from '../star';
 
@@ -51,7 +52,7 @@ export class DialogueScene extends Scene {
 
   init(setup: DialogueSetup): void {
     this.#setup = setup;
-    this.#box = boxArea(setup.personY);
+    this.#box = boxArea(setup.personY, this.scale);
     this.#page = undefined;
   }
 
@@ -81,6 +82,11 @@ export class DialogueScene extends Scene {
       this.#box.x + this.#box.width - 12,
       this.#box.y + this.#box.height - 12,
     );
+    // The box moves with the window, and what is in it stays as it is.
+    onResize(this, (width, height) => {
+      const { x, y } = boxArea(this.#setup.personY, { width, height });
+      this.cameras.main.setScroll(this.#box.x - x, this.#box.y - y);
+    });
     this.#controls = new Controls(this);
     this.#conversation = new Conversation(
       this.#setup.lines.flatMap(({ speaker, text, sung }) =>

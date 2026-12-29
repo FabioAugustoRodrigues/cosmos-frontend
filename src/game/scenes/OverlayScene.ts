@@ -2,7 +2,7 @@ import { type GameObjects, Scene } from 'phaser';
 import type { ContentReader } from '../../core/ports/ContentReader';
 import { FONT } from '../assets';
 import { colorNumber, IVORY, SMOKE_BLACK } from '../colors';
-import { SCREEN_HEIGHT, SCREEN_WIDTH } from '../screen';
+import { onResize } from '../onResize';
 
 /** From the bottom of the text to the bottom of the screen, or to the dialogue box. */
 const HINT_MARGIN = 8;
@@ -24,17 +24,21 @@ export class OverlayScene extends Scene {
   create(): void {
     const text = () =>
       this.add
-        .bitmapText(SCREEN_WIDTH / 2, 0, FONT)
+        .bitmapText(0, 0, FONT)
         .setTint(colorNumber(IVORY))
         .setDropShadow(1, 1, colorNumber(SMOKE_BLACK), 1)
         .setVisible(false);
     this.#hint = text();
     this.#notice = text();
     this.#end = text();
+    onResize(this, () => {
+      this.#place(this.#notice, HINT_MARGIN);
+      this.#place(this.#end, (this.scale.height - this.#end.height) / 2);
+    });
   }
 
   /** Shows the tutorial above this height, or none. */
-  showHint(id: string | undefined, bottom = SCREEN_HEIGHT): void {
+  showHint(id: string | undefined, bottom = this.scale.height): void {
     this.#hint.setVisible(id !== undefined);
     if (id !== undefined) this.#show(this.#hint, id, bottom - HINT_MARGIN - this.#hint.height);
   }
@@ -49,12 +53,15 @@ export class OverlayScene extends Scene {
   }
 
   showEnd(id: string): void {
-    this.#show(this.#end.setVisible(true), id, (SCREEN_HEIGHT - this.#end.height) / 2);
+    this.#show(this.#end.setVisible(true), id, (this.scale.height - this.#end.height) / 2);
+  }
+
+  #show(object: GameObjects.BitmapText, id: string, y: number): void {
+    this.#place(object.setText(this.#content.text(id)), y);
   }
 
   /** In the middle, on whole pixels, so that the letters stay sharp. */
-  #show(object: GameObjects.BitmapText, id: string, y: number): void {
-    object.setText(this.#content.text(id));
-    object.setPosition(Math.round((SCREEN_WIDTH - object.width) / 2), Math.round(y));
+  #place(object: GameObjects.BitmapText, y: number): void {
+    object.setPosition(Math.round((this.scale.width - object.width) / 2), Math.round(y));
   }
 }

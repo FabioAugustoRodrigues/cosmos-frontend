@@ -13,6 +13,12 @@ describe('room size', () => {
   it('RN09: a higher room can be seen from top to bottom', () => {
     expect(cameraArea({ columns: 50, rows: 30 })).toEqual({ x: 0, y: 0, width: 800, height: 480 });
   });
+
+  it('RF90: a room smaller than the window stays in the middle', () => {
+    const area = cameraArea({ columns: 50, rows: 30 }, { width: 860, height: 500 });
+
+    expect(area).toEqual({ x: -30, y: -10, width: 860, height: 500 });
+  });
 });
 
 describe('doors', () => {

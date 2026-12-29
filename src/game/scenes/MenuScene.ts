@@ -9,7 +9,8 @@ import { Controls } from '../Controls';
 import { addFilters } from '../filters';
 import { canContinue, Menu } from '../menu';
 import type { Room } from '../rooms/room';
-import { SCREEN_WIDTH } from '../screen';
+import { onResize } from '../onResize';
+import { SCREEN_HEIGHT, SCREEN_WIDTH } from '../screen';
 import { drawLargeStar, drawStar } from '../star';
 import type { Arrival } from './RoomScene';
 
@@ -57,6 +58,13 @@ export class MenuScene extends Scene {
     this.#options = [this.#addText(), this.#addText()];
     addFilters(this, FILTERS_DEPTH);
     this.cameras.main.fadeIn(FADE_TIME);
+    // Everything is placed for the base resolution, in the middle of the window.
+    onResize(this, (width, height) =>
+      this.cameras.main.setScroll(
+        Math.round((SCREEN_WIDTH - width) / 2),
+        Math.round((SCREEN_HEIGHT - height) / 2),
+      ),
+    );
 
     void this.#open();
   }

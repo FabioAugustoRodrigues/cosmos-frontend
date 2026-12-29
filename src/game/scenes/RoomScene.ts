@@ -24,7 +24,7 @@ import {
   type RoomPoint,
 } from '../rooms/room';
 import { floorInFront, stride, walk, WALK_SPEED } from '../rooms/walking';
-import { SCREEN_HEIGHT } from '../screen';
+import { onResize } from '../onResize';
 import { drawStar } from '../star';
 import { boxArea } from '../dialogue/boxArea';
 import type { DialogueSetup } from './DialogueScene';
@@ -91,8 +91,8 @@ export class RoomScene extends Scene implements Stage {
   /** Who the camera follows. */
   #followed!: Person;
   readonly #hints = new Hints();
-  /** Where the dialogue box is, while there is one. */
-  #box: Area | undefined;
+  /** Where the feet were when the dialogue box opened, while there is one. */
+  #boxFor: number | undefined;
   #walked = 0;
   #leaving = false;
   /** The spot a scene is waiting for the player to reach. */
@@ -148,8 +148,11 @@ export class RoomScene extends Scene implements Stage {
     this.#goalLight = new GoalLight(this, BEHIND / 2, IN_FRONT * 2);
     this.#rember = this.#addPerson(REMBER, this.#findEntrance());
 
-    const { x, y, width, height } = cameraArea(this.#room);
-    this.cameras.main.setBounds(x, y, width, height).fadeIn(FADE_TIME, ...rgb(SMOKE_BLACK));
+    onResize(this, () => {
+      const { x, y, width, height } = cameraArea(this.#room, this.scale);
+      this.cameras.main.setBounds(x, y, width, height);
+    });
+    this.cameras.main.fadeIn(FADE_TIME, ...rgb(SMOKE_BLACK));
     this.#follow(this.#rember);
 
     addFilters(this, IN_FRONT * 3);
@@ -206,12 +209,12 @@ export class RoomScene extends Scene implements Stage {
     return new Promise((resolve) => {
       const personY = this.#followed.position.y - this.cameras.main.worldView.y;
       const onEnd = () => {
-        this.#box = undefined;
+        this.#boxFor = undefined;
         this.#hints.done('continue');
         resolve();
       };
       const setup: DialogueSetup = { lines, personY, onEnd };
-      this.#box = boxArea(personY);
+      this.#boxFor = personY;
       this.scene.launch('dialogue', setup);
     });
   }
@@ -346,12 +349,13 @@ export class RoomScene extends Scene implements Stage {
   /** At the bottom, or above the dialogue box when it is there. */
   #showHint(canInteract: boolean): void {
     const hint = this.#hints.current({
-      continue: this.#box !== undefined,
+      continue: this.#boxFor !== undefined,
       walk: !this.#leaving && this.#story.playerInControl,
       interact: canInteract,
     });
-    const isBelow = this.#box !== undefined && this.#box.y > SCREEN_HEIGHT / 2;
-    this.#overlay.showHint(hint, isBelow ? this.#box?.y : undefined);
+    const box = this.#boxFor === undefined ? undefined : boxArea(this.#boxFor, this.scale);
+    const isBelow = box !== undefined && box.y > this.scale.height / 2;
+    this.#overlay.showHint(hint, isBelow ? box.y : undefined);
   }
 
   /** Each goal plays the next notes of the song, until the player knows all of it (RF58). */
