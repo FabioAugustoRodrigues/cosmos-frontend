@@ -15,7 +15,6 @@ import { findPath } from '../rooms/path';
 import { type Target, targetInReach } from '../rooms/reach';
 import {
   type Area,
-  cameraArea,
   centerOf,
   doorAt,
   isInside,
@@ -27,7 +26,6 @@ import {
 } from '../rooms/room';
 import { Trail, TRAIL_GAP } from '../rooms/trail';
 import { floorInFront, stride, walk, WALK_SPEED } from '../rooms/walking';
-import { onResize } from '../onResize';
 import { drawStar } from '../star';
 import { boxArea } from '../dialogue/boxArea';
 import type { DialogueSetup } from './DialogueScene';
@@ -42,6 +40,9 @@ export interface Arrival {
 /** Furniture and people use their position on the floor as depth, always between these two. */
 const BEHIND = -1000;
 const IN_FRONT = 100_000;
+
+/** How far around the room the drawing continues, in pixels. */
+const AROUND = 1200;
 
 const FADE_TIME = 250;
 const END_FADE_TIME = 2000;
@@ -69,6 +70,8 @@ const COMPANION_SPACE = 15;
 const PACE = 0.62;
 /** Closer than this, whoever walks from side to side stops, so that Rember can talk to them. */
 const STOPS_NEAR = 42;
+/** Closer than this, who goes with Rember looks at what he has not seen yet. */
+const NOTICES = 90;
 /** How long the stone wheel of a door takes to roll. */
 const DOOR_TIME = 420;
 const DOOR_VOLUME = 0.35;
@@ -178,6 +181,7 @@ export class RoomScene extends Scene implements Stage {
   }
 
   create(): void {
+    this.#showOutside();
     this.#showLayers();
     for (const { image, name, visible, x, y, width, height } of this.#room.pieces) {
       const piece = this.add
@@ -204,10 +208,6 @@ export class RoomScene extends Scene implements Stage {
     this.#goalLight = new GoalLight(this, BEHIND / 2, IN_FRONT * 2);
     this.#rember = this.#addPerson(REMBER, this.#findEntrance());
 
-    onResize(this, () => {
-      const { x, y, width, height } = cameraArea(this.#room, this.scale);
-      this.cameras.main.setBounds(x, y, width, height);
-    });
     this.cameras.main.fadeIn(FADE_TIME, ...rgb(SMOKE_BLACK));
     this.#follow(this.#rember);
 
@@ -221,7 +221,7 @@ export class RoomScene extends Scene implements Stage {
 
   override update(time: number, milliseconds: number): void {
     const seconds = Math.min(milliseconds / 1000, LONGEST_FRAME);
-    for (const { figure } of this.#people.values()) figure.live(time, this.#rember.position);
+    for (const person of this.#people.values()) person.figure.live(time, this.#attention(person));
     for (const person of this.#people.values()) this.#walkAlone(person, WALK_SPEED * seconds);
     for (const [person, trail] of this.#companions) this.#accompany(person, trail, seconds);
     for (const [{ figure, position }, light] of this.#shining) light.show(position, figure.alpha);
@@ -760,6 +760,37 @@ export class RoomScene extends Scene implements Stage {
     return { x: point.x, y: point.y };
   }
 
+  /**
+   * What the eyes of someone follow: Rember. Who goes with him also notices what he has not seen
+   * yet, and so shows the player where to look.
+   */
+  #attention(person: Person): Position {
+    if (!this.#companions.has(person) || !this.#playerInControl) return this.#rember.position;
+
+    const { x, y } = person.position;
+    const near = this.#findTargets()
+      .filter(({ id }) => this.#story.isNew(id, this.#arrival.room))
+      .map(({ area }) => ({ place: centerOf(area), far: distanceTo(area, { x, y }) }))
+      .filter(({ far }) => far < NOTICES)
+      .sort((a, b) => a.far - b.far);
+    return near[0]?.place ?? this.#rember.position;
+  }
+
+  /** The camera never stops at the edge of the room, so what is around it can be seen (RF07). */
+  #showOutside(): void {
+    const { outside } = this.#room;
+    if (outside === undefined) return;
+
+    const { width, height } = this.textures.getFrame(outside);
+    const room = roomArea(this.#room);
+    // Whole images, so that the drawing continues the one of the room.
+    const [left, top] = [Math.ceil(AROUND / width) * width, Math.ceil(AROUND / height) * height];
+    this.add
+      .tileSprite(-left, -top, left + room.width + AROUND, top + room.height + AROUND, outside)
+      .setOrigin(0)
+      .setDepth(BEHIND - 1);
+  }
+
   #showLayers(): void {
     const key = this.#arrival.room;
     this.cache.tilemap.add(key, { format: Tilemaps.Formats.TILED_JSON, data: this.#room.map });
@@ -784,6 +815,11 @@ export class RoomScene extends Scene implements Stage {
       this.#objects.push({ id: point.contentId, area: point, star });
     }
   }
+}
+
+function distanceTo({ x, y, width, height }: Area, from: Position): number {
+  const across = Math.max(x - from.x, 0, from.x - (x + width));
+  return Math.hypot(across, Math.max(y - from.y, 0, from.y - (y + height)));
 }
 
 function rgb(color: string): [number, number, number] {

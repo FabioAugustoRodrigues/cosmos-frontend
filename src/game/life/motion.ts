@@ -123,6 +123,21 @@ export function crossing(time: number, seed: number): number | undefined {
   return random(turn + seed) < 0.5 ? part : 1 - part;
 }
 
+/** A small whirl of dust crosses its place in this time, and then the dust rests. */
+const WHIRL_TIME = 7000;
+const WHIRL_EVERY = 19_000;
+
+/** Where the whirl is, from 0 at the left to 1 at the right, or nothing while the dust rests. */
+export function whirlAt(time: number, seed: number): number | undefined {
+  const moment = (time + random(seed) * WHIRL_EVERY) % WHIRL_EVERY;
+  return moment < WHIRL_TIME ? moment / WHIRL_TIME : undefined;
+}
+
+/** How much a cloth shakes when someone passes this far from it, in pixels: from 0 to 1. */
+export function brush(distance: number): number {
+  return Math.max(0, 1 - distance / 34);
+}
+
 export function isInShape({ x, y }: Position, corners: readonly Position[]): boolean {
   let inside = false;
   corners.forEach((a, i) => {

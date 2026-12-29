@@ -194,6 +194,28 @@
             "useAs": [
                 "object"
             ]
+        },
+        {
+            "color": "#ff606060",
+            "drawFill": true,
+            "id": 18,
+            "members": [],
+            "name": "color_loss",
+            "type": "class",
+            "useAs": [
+                "object"
+            ]
+        },
+        {
+            "color": "#ff9cc8ca",
+            "drawFill": true,
+            "id": 19,
+            "members": [],
+            "name": "whirl",
+            "type": "class",
+            "useAs": [
+                "object"
+            ]
         }
     ]
 }

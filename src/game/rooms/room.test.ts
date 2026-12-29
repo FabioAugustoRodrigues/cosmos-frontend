@@ -1,23 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { cameraArea, doorAt, MIN_COLUMNS, MIN_ROWS, type RoomPoint } from './room';
+import { doorAt, MIN_COLUMNS, MIN_ROWS, type RoomPoint } from './room';
 
 describe('room size', () => {
   it('RN09: the smallest room is 40 x 23 tiles', () => {
     expect([MIN_COLUMNS, MIN_ROWS]).toEqual([40, 23]);
-  });
-
-  it('RN09: the smallest room fills the screen and hides half a tile at the top', () => {
-    expect(cameraArea({ columns: 40, rows: 23 })).toEqual({ x: 0, y: 8, width: 640, height: 360 });
-  });
-
-  it('RN09: a higher room can be seen from top to bottom', () => {
-    expect(cameraArea({ columns: 50, rows: 30 })).toEqual({ x: 0, y: 0, width: 800, height: 480 });
-  });
-
-  it('RF90: a room smaller than the window stays in the middle', () => {
-    const area = cameraArea({ columns: 50, rows: 30 }, { width: 860, height: 500 });
-
-    expect(area).toEqual({ x: -30, y: -10, width: 860, height: 500 });
   });
 });
 

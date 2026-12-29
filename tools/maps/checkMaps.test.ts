@@ -89,6 +89,17 @@ describe('map checker', () => {
     });
   });
 
+  it('RF07: reads what is seen around the room', () => {
+    const around = (value: string) => ({ properties: [{ name: 'outside', value }] });
+    const { rooms, images } = check({ house: map([START], around('tiles/a.png')) });
+
+    expect(rooms.house?.outside).toBe('tiles/a.png');
+    expect(images['tiles/a.png']).toBe('tiles/a.png');
+    expect(problemsOf({ house: map([START], around('tiles/sand.png')) })).toEqual([
+      expect.stringContaining('"tiles/sand.png" does not exist'),
+    ]);
+  });
+
   it('RN07: refuses a character that does not exist in the content', () => {
     const unknown = { ...KIPI, name: 'character_unica' };
 
@@ -272,6 +283,7 @@ describe('map checker', () => {
         { ...RECT, type: 'passer', name: 'light' },
         { ...RECT, type: 'hanging', name: 'jar' },
         { ...RECT, type: 'steam', name: '' },
+        { ...RECT, type: 'whirl', name: '' },
         { ...LINE, type: 'soft_floor', name: '', polygon: corners },
         { ...LINE, type: 'wind', name: '', polygon: corners },
         { ...LINE, type: 'current', name: 'light', polyline: corners },
@@ -288,12 +300,21 @@ describe('map checker', () => {
         { type: 'passer', goesWith: 'light' },
         { type: 'hanging', goesWith: 'jar' },
         { type: 'steam', goesWith: '' },
+        { type: 'whirl', goesWith: '' },
         { type: 'soft_floor', goesWith: '', shape: [{ x: 32, y: 32 }, { x: 41 }, { y: 41 }] },
         { type: 'wind', goesWith: '', shape: [{ x: 32, y: 32 }, { x: 41 }, { y: 41 }] },
         { type: 'current', goesWith: 'light', shape: [{ x: 32, y: 32 }, { x: 41 }, { y: 41 }] },
         { type: 'sound', goesWith: 'light', sound: 'hum' },
         { type: 'sound', goesWith: '', sound: 'hum' },
       ]);
+    });
+
+    it('RN136: reads the layer that takes the color away', () => {
+      const house = withLife({ ...LINE, type: 'color_loss', name: 'light' });
+      const { rooms, problems } = check({ house });
+
+      expect(problems).toEqual([]);
+      expect(rooms.house?.life).toEqual([{ type: 'color_loss', goesWith: 'light' }]);
     });
 
     it.each([

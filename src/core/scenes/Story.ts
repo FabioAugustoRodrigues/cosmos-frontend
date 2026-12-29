@@ -90,6 +90,12 @@ export class Story {
     return this.#findInteraction(target, room) !== undefined;
   }
 
+  /** Whether something the player has not seen yet happens when Rember interacts with this now. */
+  isNew(target: string, room: string): boolean {
+    const interaction = this.#findInteraction(target, room);
+    return interaction !== undefined && !this.hasHappened(interaction.id);
+  }
+
   /** Whether the scene is waiting for the player to interact with this person or object (RN54). */
   isMandatory(target: string, room: string): boolean {
     const interaction = this.#findInteraction(target, room);

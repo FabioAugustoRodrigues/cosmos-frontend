@@ -159,6 +159,15 @@ describe('story', () => {
     expect(story.canInteract('item_candle', 'house')).toBe(false);
   });
 
+  it('RF59: tells what the player has not seen yet', async () => {
+    const story = new Story([scene('scene_shelf', [say('dust')], { with: 'item_shelf' })]);
+
+    expect(story.isNew('item_shelf', 'house')).toBe(true);
+    await interact(story, 'item_shelf');
+    expect(story.isNew('item_shelf', 'house')).toBe(false);
+    expect(story.isNew('item_window', 'house')).toBe(false);
+  });
+
   it('RN54: the scene waits for the mandatory interaction, and the optional one is free', async () => {
     const story = new Story([
       scene('scene_a', [{ do: 'untilHappened', id: 'fact_candle' }, say('end')]),

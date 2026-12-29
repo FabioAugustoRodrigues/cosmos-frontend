@@ -1,5 +1,5 @@
 import { BlendModes, type GameObjects, type Scene } from 'phaser';
-import { OLD_GOLD } from '../colors';
+import { CANDLELIGHT } from '../colors';
 import type { Position } from '../rooms/room';
 import { random } from './motion';
 
@@ -63,7 +63,7 @@ function drawGlow(scene: Scene, size: number): void {
   if (texture === null) return;
 
   const { context } = texture;
-  context.fillStyle = OLD_GOLD;
+  context.fillStyle = CANDLELIGHT;
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
       const distance = Math.hypot((x + 0.5) / width - 0.5, (y + 0.5) / height - 0.5) * 2;

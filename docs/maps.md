@@ -69,20 +69,22 @@ The object layer `life` says what moves by itself in the room (RF96). The moveme
 
 The **Name** is the layer or the piece of furniture that the object goes with: it moves while that layer is showing and stops when a scene hides it (RN130). An object without a name never stops.
 
-| Class        | Shape                | What it does                                                                                                                                                                             |
-| ------------ | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `slit`       | Rectangle            | Its layer beats like a heart. When the layer is hidden, the slits go out one by one, in the order of the panel _Objects_                                                                 |
-| `current`    | Line (`L`)           | A light that runs from the start to the end of the line                                                                                                                                  |
-| `flame`      | Rectangle            | A flame that stays in one place, of this size, its light, and the shadows of the furniture and the people. Do not paint the flame in the tiles                                           |
-| `dust`       | Rectangle            | Grains that shine while they float in the light                                                                                                                                          |
-| `dial`       | Rectangle            | The needle of a radio, which trembles, and lies on the left without power                                                                                                                |
-| `cloth`      | Rectangle            | A strip of cloth tied at the top left, which flaps in the wind. The bottom of the rectangle is on the floor: people below it pass in front of the cloth, and people above it pass behind |
-| `passer`     | Rectangle            | A window with light. Sometimes the shadow of someone passes behind it                                                                                                                    |
-| `hanging`    | Rectangle            | A cloth tied by the top side. It takes the first 60% of the height, and the bottom is on the floor                                                                                       |
-| `steam`      | Rectangle            | Steam that goes up from the bottom left and leans with the wind                                                                                                                          |
-| `soft_floor` | Polygon or rectangle | Dust on the floor: who walks there leaves footprints, and the wind covers them. Who floats leaves none                                                                                   |
-| `wind`       | Polygon or rectangle | Dust that runs to the right, only inside the shape. To go around a house, the shape goes to the house, around it, and back                                                               |
-| `sound`      | Point                | A file of `assets/sounds/` that repeats. The name is `layer/sound`, such as `power_on/column_hum`, or only the sound if it never stops                                                   |
+| Class        | Shape                | What it does                                                                                                                                                                                                            |
+| ------------ | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `slit`       | Rectangle            | Its layer beats like a heart. When the layer is hidden, the slits go out one by one, in the order of the panel _Objects_                                                                                                |
+| `current`    | Line (`L`)           | A light that runs from the start to the end of the line                                                                                                                                                                 |
+| `flame`      | Rectangle            | A flame that stays in one place, of this size, its light, and the shadows of the furniture and the people. Do not paint the flame in the tiles                                                                          |
+| `dust`       | Rectangle            | Grains that shine while they float in the light                                                                                                                                                                         |
+| `dial`       | Rectangle            | The needle of a radio, which trembles, and lies on the left without power                                                                                                                                               |
+| `cloth`      | Rectangle            | A strip of cloth tied at the top left, which flaps in the wind and shakes when someone passes. The bottom of the rectangle is on the floor: people below it pass in front of the cloth, and people above it pass behind |
+| `passer`     | Rectangle            | A window with light. Sometimes the shadow of someone passes behind it                                                                                                                                                   |
+| `hanging`    | Rectangle            | A cloth tied by the top side. It takes the first 60% of the height, and the bottom is on the floor                                                                                                                      |
+| `steam`      | Rectangle            | Steam that goes up from the bottom left and leans with the wind                                                                                                                                                         |
+| `whirl`      | Rectangle            | Now and then, a small whirl of dust crosses it to the right                                                                                                                                                             |
+| `soft_floor` | Polygon or rectangle | Dust on the floor: who walks there leaves footprints, and the wind covers them. Who floats leaves none                                                                                                                  |
+| `wind`       | Polygon or rectangle | Dust that runs to the right, only inside the shape. To go around a house, the shape goes to the house, around it, and back                                                                                              |
+| `color_loss` | Point                | While its layer shows, the room has no color (RN136). Whoever carries a flame has color around them                                                                                                                     |
+| `sound`      | Point                | A file of `assets/sounds/` that repeats. The name is `layer/sound`, such as `power_on/column_hum`, or only the sound if it never stops                                                                                  |
 
 To make a new kind of movement, such as snow:
 
@@ -100,7 +102,7 @@ A movement never has the name of a room in the code: the map says where it happe
 4. Use only tile layers and object layers, each with its own name, as in [Layers](#layers). Draw the walls in `collision`.
 5. Create the object layer `life` with what the sheet of the place says ([Life](#life), RN131). Someone still needs drawings that move ([content.md](content.md#characters)).
 
-The screen is 22.5 tiles high. In a room of exactly 23, it hides the top half of the first row, so put nothing important there.
+Rember is always in the middle of the screen (RF07), so the player also sees what is around the room. To continue the floor there, add the property `outside` to the map (_Map > Map Properties_), with an image such as `tiles/poeira_baixa_dust.png`. It repeats from the corner of the room, so the floor near the edges must be the same drawing. Without it, what is around the room is dark.
 
 ## Checker
 

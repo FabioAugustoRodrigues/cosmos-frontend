@@ -45,9 +45,13 @@ export interface Piece extends Area {
  * the scene hides it. With an empty name, it never stops.
  */
 export type LifePart = { goesWith: string } & (
-  | ({ type: 'slit' | 'flame' | 'dust' | 'dial' | 'cloth' | 'passer' | 'hanging' | 'steam' } & Area)
+  | ({
+      type: 'whirl' | 'slit' | 'flame' | 'dust' | 'dial' | 'cloth' | 'passer' | 'hanging' | 'steam';
+    } & Area)
   /** The corners of an area, or the places of a line in order. */
   | { type: 'wind' | 'soft_floor' | 'current'; shape: Position[] }
+  /** The room has no color while its layer shows (RN136). */
+  | { type: 'color_loss' }
   /** The name of a file of assets/sounds that repeats. */
   | { type: 'sound'; sound: string }
 );
@@ -64,6 +68,8 @@ export interface Room {
   life: LifePart[];
   /** The tile layers that stay in front of the furniture and the people, such as light. */
   frontLayers: string[];
+  /** The image that repeats around the room, if there is one. Its corner is on the corner of the room. */
+  outside?: string;
   /** The tile layers in the format of Tiled, with their tilesets inside. Only Phaser reads it. */
   map: object;
 }
@@ -83,30 +89,6 @@ export function roomArea({ columns, rows }: Pick<Room, 'columns' | 'rows'>): Are
 /** The middle of an area, on whole pixels. */
 export function centerOf({ x, y, width, height }: Area): Position {
   return { x: Math.round(x + width / 2), y: Math.round(y + height / 2) };
-}
-
-/**
- * The part of the room the camera can show, in pixels. The screen is 22.5 tiles high, so a room of
- * 23 tiles loses half a tile at the top, where there is usually a wall (RN09).
- */
-export function cameraArea(
-  { columns, rows }: Pick<Room, 'columns' | 'rows'>,
-  view: Pick<Area, 'width' | 'height'> = { width: SCREEN_WIDTH, height: SCREEN_HEIGHT },
-): Area {
-  const room = roomArea({ columns, rows });
-  const top = rows === MIN_ROWS ? room.height - SCREEN_HEIGHT : 0;
-  const [width, height] = [
-    Math.max(room.width, view.width),
-    Math.max(room.height - top, view.height),
-  ];
-
-  // A room smaller than the window stays in the middle of it.
-  return {
-    x: Math.round((room.width - width) / 2) + 0,
-    y: top + Math.round((room.height - top - height) / 2),
-    width,
-    height,
-  };
 }
 
 export function isInside({ x, y }: Position, area: Area): boolean {

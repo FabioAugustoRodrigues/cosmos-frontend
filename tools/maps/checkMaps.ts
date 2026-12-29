@@ -64,6 +64,7 @@ const AREAS_OF_LIFE = [
   'passer',
   'hanging',
   'steam',
+  'whirl',
 ] as const;
 
 const NAME = '[a-z0-9]+(?:_[a-z0-9]+)*';
@@ -137,6 +138,8 @@ export function checkMaps({
       if (tileset.image !== undefined) usedImages[name] = tileset.image;
     }
     for (const { image } of pieces) usedImages[image] = image;
+    const outside = readOutside(map, path, images, report);
+    if (outside !== undefined) usedImages[outside] = outside;
 
     rooms[roomId] = {
       columns,
@@ -146,6 +149,7 @@ export function checkMaps({
       solids,
       walls,
       life,
+      ...(outside !== undefined && { outside }),
       frontLayers: tileLayers
         .filter((layer) => furnitureAt !== -1 && layers.indexOf(layer) > furnitureAt)
         .map((layer) => String(layer.name)),
@@ -163,6 +167,22 @@ export function checkMaps({
 
   checkDoors(rooms, problems);
   return { rooms, images: usedImages, problems };
+}
+
+/** The map property that says what repeats around the room, because Rember is always in the middle. */
+function readOutside(
+  map: Json,
+  path: string,
+  images: readonly string[],
+  report: Report,
+): string | undefined {
+  const property = list(map.properties).find(({ name }) => name === 'outside');
+  if (property === undefined) return undefined;
+
+  const image = besides(path, String(property.value));
+  if (images.includes(image)) return image;
+  report(`The map property "outside" must be an image: "${image}" does not exist (RF07).`);
+  return undefined;
 }
 
 function findTilesets(
@@ -357,13 +377,15 @@ function readLife(
         report(`${label}: must be a line, not turned.`);
       }
       life.push({ type, goesWith, shape });
+    } else if (type === 'color_loss') {
+      life.push({ type, goesWith });
     } else if (type === 'sound') {
       const sound = name.slice(name.lastIndexOf('/') + 1);
       if (!sounds.has(sound)) report(`${label}: there is no assets/sounds/${sound}.wav.`);
       life.push({ type, goesWith, sound });
     } else {
       report(
-        `${label}: the class must be ${AREAS_OF_LIFE.join(', ')}, wind, soft_floor, current or sound.`,
+        `${label}: the class must be ${AREAS_OF_LIFE.join(', ')}, wind, soft_floor, current, color_loss or sound.`,
       );
     }
   }

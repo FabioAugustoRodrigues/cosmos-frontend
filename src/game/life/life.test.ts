@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   alongLine,
   breathAt,
+  brush,
   crossing,
   flap,
   gust,
@@ -13,6 +14,7 @@ import {
   squall,
   sway,
   swing,
+  whirlAt,
 } from './motion';
 import { Footprints } from './Footprints';
 import { shadowOf } from './shadows';
@@ -78,6 +80,20 @@ describe('life of a room', () => {
       return i > 0 && middle(place) && Math.abs((place ?? 0) - (before ?? 9)) > 0.01;
     });
     expect(jumps).toEqual([]);
+  });
+
+  it('RF96, RN132: a whirl of dust goes to the right without jumps, and then the dust rests', () => {
+    const places = Array.from({ length: 4000 }, (_, i) => whirlAt(i * 16, 2));
+    const seen = places.filter((place) => place !== undefined);
+
+    expect(seen.every((place) => place >= 0 && place <= 1)).toBe(true);
+    expect(seen.length / places.length).toBeLessThan(0.5);
+    const back = places.filter((p, i) => p !== undefined && p < (places[i - 1] ?? 0) && p > 0.01);
+    expect(back).toEqual([]);
+  });
+
+  it('RF96: a cloth shakes only when someone passes close to it', () => {
+    expect([brush(0), brush(34), brush(300)]).toEqual([1, 0, 0]);
   });
 
   it('RF96: a gust crosses the room from the left to the right, and then there is a rest', () => {

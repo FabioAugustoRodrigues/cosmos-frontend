@@ -1,6 +1,19 @@
 import { type GameObjects, type Scene, Scenes, type Sound } from 'phaser';
 import { assetKey } from '../assets';
-import { colorNumber, IVORY, LIGHT_SILVER, SILVER_GRAY, SMOKE_BLACK } from '../colors';
+import {
+  colorNumber,
+  CREAM,
+  DARK_BROWN,
+  DUST,
+  FLAME,
+  IVORY,
+  LIGHT_DUST,
+  LIGHT_SILVER,
+  OCHRE,
+  PLUM,
+  RUST,
+  SMOKE_BLACK,
+} from '../colors';
 import {
   type Area,
   type LifePart,
@@ -9,11 +22,13 @@ import {
   roomArea,
   type Solid,
 } from '../rooms/room';
+import { ColorLoss } from './ColorLoss';
 import { Darkness } from './Darkness';
 import { FlameGlow } from './FlameGlow';
 import { Footprints } from './Footprints';
 import {
   alongLine,
+  brush,
   crossing,
   flap,
   gust,
@@ -24,6 +39,7 @@ import {
   squall,
   sway,
   swing,
+  whirlAt,
 } from './motion';
 import { type Caster, shadowOf } from './shadows';
 import { Wind } from './wind';
@@ -55,6 +71,9 @@ const SQUALL_STRENGTH = 0.9;
 
 /** The puffs of steam at once, how long each one lasts and the grains of each one. */
 const STEAM = { puffs: 18, time: 3600, grains: 34 };
+
+/** A whirl of dust: its height, its turns in a second and its grains. */
+const WHIRL = { height: 34, turns: 1.1, grains: 70 };
 
 const PRINT_ALPHA = 0.55;
 
@@ -113,6 +132,7 @@ export class RoomLife {
   /** The strength of the wind that the scenes chose. */
   #wind = 1;
   readonly #sounds: { goesWith: string; sound: Sound.BaseSound }[];
+  readonly #colorLoss: ColorLoss;
   readonly #hand: { glow: FlameGlow; darkness: Darkness };
   /** The layers with slits, which beat, and when each one went out. */
   readonly #beating = new Map<string, number | undefined>();
@@ -129,6 +149,7 @@ export class RoomLife {
       glow: new FlameGlow(scene, depths.floor, depths.front),
       darkness: new Darkness(scene, roomArea(size), depths.front - 1),
     };
+    this.#colorLoss = new ColorLoss(scene);
     this.#floor = scene.add.graphics().setDepth(depths.floor);
     this.#front = scene.add.graphics().setDepth(depths.front);
     // People pass in front of a cloth and behind it: its area goes down to the floor.
@@ -176,19 +197,25 @@ export class RoomLife {
     this.#all('passer').forEach((part, i) => isOn(part) && this.#drawPasser(part, i, time));
     this.#cloths.forEach(({ cloth, drawing }, i) => {
       drawing.clear();
-      if (isOn(cloth)) drawCloth(drawing, cloth, time + i * 730, this.#windAt(time, cloth.x));
+      if (isOn(cloth))
+        drawCloth(drawing, cloth, time + i * 730, this.#clothWind(time, cloth, room));
     });
     this.#hangings.forEach(({ cloth, drawing }, i) => {
       drawing.clear();
-      if (isOn(cloth)) drawHanging(drawing, cloth, time + i * 910, this.#windAt(time, cloth.x), i);
+      if (isOn(cloth))
+        drawHanging(drawing, cloth, time + i * 910, this.#clothWind(time, cloth, room), i);
     });
     this.#all('steam').forEach((part) => isOn(part) && this.#drawSteam(part, time));
+    this.#all('whirl').forEach((part, i) => isOn(part) && this.#drawWhirl(part, i, time));
     this.#all('dust').forEach((part, i) => isOn(part) && this.#drawDust(part, i, time));
     for (const { flame, glow } of this.#flames) {
       if (isOn(flame)) this.#drawFlame(flame, glow, time, room.casters);
       else glow.hide();
     }
     this.#drawCarried(room, time);
+    if (room.carried) this.#colorLoss.show(lightOf(room.carried));
+    else if (this.#all('color_loss').some(isOn)) this.#colorLoss.show();
+    else this.#colorLoss.hide();
     for (const { goesWith, sound } of this.#sounds) {
       const isHeard = goesWith === '' || room.isShowing(goesWith);
       // What never stops outside is the wind and what it moves.
@@ -204,6 +231,38 @@ export class RoomLife {
   /** The wind of this moment, with the gusts that cross the room. */
   #windAt(time: number, x: number): number {
     return (gust(time) + squall(time, x) * SQUALL_STRENGTH) * this.#wind;
+  }
+
+  /** The wind on a cloth, which also shakes when someone passes close to it. */
+  #clothWind(time: number, { x, y, width, height }: Area, { walkers }: Surroundings): number {
+    const [middle, floor] = [x + width / 2, y + height];
+    const touches = walkers.map(({ feet }) => brush(Math.hypot(feet.x - middle, feet.y - floor)));
+    return this.#windAt(time, x) + Math.max(0, ...touches);
+  }
+
+  /** The wind plays with the dust: a thin column that turns, opens at the top and falls apart. */
+  #drawWhirl({ x, y, width, height }: PartOf<'whirl'>, place: number, time: number): void {
+    const part = whirlAt(time, place);
+    if (part === undefined) return;
+
+    // It is born and dies little by little.
+    const strength = Math.min(1, Math.sin(part * Math.PI) * 2.5);
+    const middle = x + part * width;
+    const floor = y + height * (0.5 + 0.4 * Math.sin(part * 7 + place * 2));
+    for (let i = 0; i < WHIRL.grains; i++) {
+      const up = random(place * 50 + i);
+      const angle = (time / 1000) * WHIRL.turns * Math.PI * 2 * (1.6 - up) + random(i + 0.5) * 6.3;
+      const wide = (2 + up * 9) * strength;
+      const lean = Math.sin(time / 500 + up * 3) * up * 4;
+      const color = colorNumber(Math.sin(angle) > 0 ? LIGHT_DUST : DUST);
+      dot(
+        this.#front,
+        middle + lean + Math.cos(angle) * wide,
+        floor - up * WHIRL.height * strength + Math.sin(angle) * wide * 0.35,
+        color,
+        strength * (1 - up * 0.6),
+      );
+    }
   }
 
   /** Whoever walks on dust leaves marks. */
@@ -228,7 +287,7 @@ export class RoomLife {
       const lean = up ** 1.6 * width * 0.6 * this.#windAt(time, x);
       const middle = x + width * (0.2 + own(0) * 0.2) + lean;
       const size = 2 + up * 9;
-      const color = colorNumber(up < 0.4 ? IVORY : LIGHT_SILVER);
+      const color = colorNumber(up < 0.4 ? CREAM : LIGHT_SILVER);
       for (let i = 0; i < STEAM.grains * (1 - up * 0.5); i++) {
         const [angle, far] = [random(puff * 50 + i) * Math.PI * 2, random(puff * 90 + i + 0.5)];
         dot(
@@ -246,7 +305,7 @@ export class RoomLife {
     for (const wind of this.#winds) {
       wind.blow(seconds, (x) => this.#windAt(time, x));
       wind.grains.forEach(({ trail }, grain) => {
-        const color = colorNumber(grain % 3 === 0 ? SILVER_GRAY : LIGHT_SILVER);
+        const color = colorNumber(grain % 3 === 0 ? DUST : LIGHT_DUST);
         const strength = Math.min(1, this.#windAt(time, trail[0]?.x ?? 0));
         trail.forEach(({ x, y }, i) => {
           const alpha = WIND_ALPHA * strength * (1 - i / trail.length);
@@ -329,7 +388,7 @@ export class RoomLife {
 
     const { head, shoulders, corner } = PASSER;
     const middle = Math.round(x - shoulders + part * (width + shoulders * 2));
-    this.#floor.fillStyle(colorNumber(SILVER_GRAY), 1);
+    this.#floor.fillStyle(colorNumber(DARK_BROWN), 0.8);
     for (let row = 3; row < height; row++) {
       const half = row < 9 ? head - (row === 3 || row === 8 ? 1 : 0) : shoulders;
       // The glass has its corners cut.
@@ -352,8 +411,8 @@ export class RoomLife {
     }
 
     const { area, floor, isHidden, alpha } = carried;
+    const middle = lightOf(carried);
     const movement = sway(time);
-    const middle = { x: area.x + area.width / 2, y: floor.y - 8 };
     glow.show(middle, area.height * alpha, strengthAt(time));
     darkness.show(middle);
     this.#drawShadows(floor, movement, casters);
@@ -399,7 +458,7 @@ export class RoomLife {
 
   /** Row by row, from the wick up. The higher, the more it moves. */
   #drawFire({ x, y, width, height }: Area, movement: number, time: number): void {
-    const color = colorNumber(IVORY);
+    const color = colorNumber(FLAME);
     const tall = height + Math.round((sway(time * 1.3 + 500) + 0.4) * 1.5);
     for (let row = 0; row < tall; row++) {
       const part = row / tall;
@@ -414,6 +473,23 @@ export class RoomLife {
   }
 }
 
+/** Where the light of a carried flame falls. */
+function lightOf({ area, floor }: CarriedFlame): Position {
+  return { x: area.x + area.width / 2, y: floor.y - 8 };
+}
+
+/** Each cloth of a clothes line and the line of its pattern. The colors repeat. */
+const CLOTH_COLORS = [
+  { cloth: RUST, line: CREAM },
+  { cloth: OCHRE, line: CREAM },
+  { cloth: CREAM, line: RUST },
+  { cloth: PLUM, line: CREAM },
+] as const;
+
+function clothColors(place: number): (typeof CLOTH_COLORS)[number] {
+  return CLOTH_COLORS[place % CLOTH_COLORS.length] ?? CLOTH_COLORS[0];
+}
+
 /** Tied to the left, and loose in the wind. */
 function drawCloth(
   drawing: GameObjects.Graphics,
@@ -423,9 +499,9 @@ function drawCloth(
 ): void {
   for (let i = 0; i < width; i++) {
     const top = Math.round(y + flap(time, i / width, strength) + (i / width) * 2);
-    drawing.fillStyle(colorNumber(LIGHT_SILVER), 1).fillRect(x + i, top, 1, CLOTH_HEIGHT);
+    drawing.fillStyle(colorNumber(RUST), 1).fillRect(x + i, top, 1, CLOTH_HEIGHT);
     const wave = Math.round(Math.sin(i * 1.1) * 1.2);
-    drawing.fillStyle(colorNumber(IVORY), 1).fillRect(x + i, top + 3 + wave, 1, 1);
+    drawing.fillStyle(colorNumber(CREAM), 1).fillRect(x + i, top + 3 + wave, 1, 1);
   }
 }
 
@@ -437,7 +513,7 @@ function drawHanging(
   strength: number,
   place: number,
 ): void {
-  const [cloth, line] = place % 2 === 0 ? [IVORY, SILVER_GRAY] : [LIGHT_SILVER, IVORY];
+  const { cloth, line } = clothColors(place);
   // The rest of the area is the way from the cloth to the floor.
   const tall = Math.round(height * 0.6);
   for (let row = 0; row < tall; row++) {
@@ -448,7 +524,7 @@ function drawHanging(
     drawing.fillRect(x + side, y + row, width, 1);
     // A fold that goes with the wind.
     const fold = Math.round((Math.sin(time / 600 + row / 7 + place) + 1) * 0.35 * width);
-    drawing.fillStyle(colorNumber(SILVER_GRAY), 0.35).fillRect(x + side + fold, y + row, 3, 1);
+    drawing.fillStyle(colorNumber(DARK_BROWN), 0.3).fillRect(x + side + fold, y + row, 3, 1);
   }
   const side = Math.round(swing(time, 1, strength));
   drawing.fillStyle(colorNumber(SMOKE_BLACK), 1).fillRect(x + side - 1, y + tall, width + 2, 1);

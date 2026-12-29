@@ -1,4 +1,4 @@
-# Scene 1, the way home. The player learns to walk (RF54, RF55).
+# Scene 1, the way home. It starts before the village, where the player learns to walk (RF54, RF55).
 room: poeira_baixa_village
 steps:
   - follow: character_kipi
@@ -13,7 +13,6 @@ steps:
   - { pose: character_neighbor_3, as: sitting }
   - { pose: character_neighbor_4, as: eating }
   - { pose: character_neighbor_6, as: sitting }
-  - { send: character_carriers, to: carriers_stop }
   - { wander: character_rope_child, to: child_end }
   - { look: character_rember, to: right }
   - { hint: ui_hint_walk, for: walk }
