@@ -159,6 +159,33 @@ describe('story', () => {
     expect(story.canInteract('item_candle', 'house')).toBe(false);
   });
 
+  it('RN126: something seen is new again when there is another script for it', async () => {
+    const story = new Story([
+      scene('scene_bed', [say('cold')], { with: 'object_bed', unless: ['fact_kipi'] }),
+      scene('scene_bed_kipi', [say('together')], { with: 'object_bed', if: ['fact_kipi'] }),
+      scene('scene_found', [{ do: 'remember', fact: 'fact_kipi' }], { with: 'kipi' }),
+    ]);
+
+    await interact(story, 'object_bed');
+    expect(story.isNew('object_bed', 'house')).toBe(false);
+    await interact(story, 'kipi');
+    expect(story.isNew('object_bed', 'house')).toBe(true);
+  });
+
+  it('RN151: a secret is not in the total, and is told only after it is found', async () => {
+    const story = new Story([
+      scene('scene_shelf', [say('dust')], { with: 'item_shelf' }),
+      scene('scene_door', [say('dark')], { with: 'object_door', secret: true }),
+    ]);
+    await enter(story);
+    expect(story.isSecret('object_door', 'house')).toBe(true);
+    expect(story.isSecret('item_shelf', 'house')).toBe(false);
+    expect(story.discoveries).toEqual([{ room: 'house', seen: 0, total: 1, secrets: 0 }]);
+
+    await interact(story, 'object_door');
+    expect(story.discoveries).toEqual([{ room: 'house', seen: 0, total: 1, secrets: 1 }]);
+  });
+
   it('RF59: tells what the player has not seen yet', async () => {
     const story = new Story([scene('scene_shelf', [say('dust')], { with: 'item_shelf' })]);
 
@@ -420,12 +447,12 @@ describe('story', () => {
       const stage = new MemoryStage();
       void current.enter('house', stage);
       await settle();
-      expect(current.discoveries).toEqual([{ room: 'house', seen: 0, total: 2 }]);
+      expect(current.discoveries).toEqual([{ room: 'house', seen: 0, total: 2, secrets: 0 }]);
 
       await current.interact('item_shelf', 'house', stage);
       await current.interact('item_candle', 'house', stage);
       await current.interact('item_shelf', 'house', stage);
-      expect(current.discoveries).toEqual([{ room: 'house', seen: 1, total: 2 }]);
+      expect(current.discoveries).toEqual([{ room: 'house', seen: 1, total: 2, secrets: 0 }]);
     });
   });
 });

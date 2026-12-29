@@ -125,7 +125,7 @@ export function checkScenes({
       continue;
     }
 
-    const { room, with: target, at, ...rest } = document.toJS() as Fields;
+    const { room, with: target, at, secret, ...rest } = document.toJS() as Fields;
     delete rest.steps;
     const first = typeof room === 'string' ? rooms[room] : undefined;
     if (typeof room !== 'string' || first === undefined) {
@@ -142,6 +142,10 @@ export function checkScenes({
     const isSpot = first.points.some((point) => point.type === 'spot' && point.name === at);
     if (at !== undefined && !isSpot) report(`The room has no spot "${String(at)}".`);
     if (at !== undefined && target !== undefined) report('A scene cannot have "with" and "at".');
+
+    if (secret !== undefined && (secret !== true || target === undefined)) {
+      report('"secret" must be "true", in a scene that has "with" (RN151).');
+    }
 
     // After a "go" with a condition, Rember can be in more than one room.
     let current = [first];
@@ -191,6 +195,7 @@ export function checkScenes({
       id,
       room,
       ...(target === undefined ? {} : { with: String(target) }),
+      ...(secret === true ? { secret } : {}),
       ...(at === undefined ? {} : { at: String(at) }),
       ...readCondition(rest, report, conditions),
       steps: checked,

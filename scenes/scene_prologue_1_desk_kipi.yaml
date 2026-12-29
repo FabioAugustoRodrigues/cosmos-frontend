@@ -1,0 +1,6 @@
+room: rember_house
+with: object_desk
+if: fact_prologue_1_kipi
+steps:
+  - { say: scene_prologue_1_desk_2, by: character_kipi, face: happy }
+  - { say: scene_prologue_1_desk_3, by: character_rember }

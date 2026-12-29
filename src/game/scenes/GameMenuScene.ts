@@ -2,9 +2,17 @@ import { type GameObjects, Scene } from 'phaser';
 import type { ContentReader } from '../../core/ports/ContentReader';
 import type { Story } from '../../core/scenes/Story';
 import { FONT } from '../assets';
-import { colorNumber, GRAPHITE, IVORY, LIGHT_SILVER, SILVER_GRAY, SMOKE_BLACK } from '../colors';
+import {
+  colorNumber,
+  GRAPHITE,
+  IVORY,
+  LIGHT_SILVER,
+  RUST,
+  SILVER_GRAY,
+  SMOKE_BLACK,
+} from '../colors';
 import { Controls } from '../Controls';
-import { drawSign, MARK_X, SIGN_HEIGHT, TEXT_X } from '../ObjectiveSign';
+import { drawRow, ROW } from '../ObjectiveSign';
 import { onResize } from '../onResize';
 import { drawLargeStar, drawStar } from '../star';
 
@@ -109,28 +117,28 @@ export class GameMenuScene extends Scene {
     if (objective !== undefined) {
       this.#write('ui_objectives_now', PADDING, y, LIGHT_SILVER);
       this.#showSign(objective, y + LINE, false);
-      y += LINE + SIGN_HEIGHT + 10;
+      y += LINE + ROW.height + 10;
     }
     if (completedObjectives.length === 0) return;
 
     this.#write('ui_objectives_completed', PADDING, y, LIGHT_SILVER);
     completedObjectives.slice(0, MOST_COMPLETED).forEach((id, i) => {
-      this.#showSign(id, y + LINE + i * (SIGN_HEIGHT + 4), true);
+      this.#showSign(id, y + LINE + i * (ROW.height + 4), true);
     });
   }
 
   #showSign(id: string, y: number, completed: boolean): void {
     const frame = this.#draw().setPosition(PADDING, y);
-    const text = this.#write(id, PADDING + TEXT_X, y + 3, IVORY);
-    drawSign(frame, text, completed, WIDTH - PADDING * 2);
+    const text = this.#write(id, PADDING + ROW.textX, y + 3, IVORY);
+    drawRow(frame, text, completed, WIDTH - PADDING * 2);
     if (completed) {
       const star = drawLargeStar(this, IVORY, 6);
-      this.#panel.add(star.setPosition(PADDING + MARK_X, y + SIGN_HEIGHT / 2));
+      this.#panel.add(star.setPosition(PADDING + ROW.markX, y + ROW.height / 2));
     }
   }
 
   #showDiscoveries(): void {
-    this.#story.discoveries.slice(-MOST_ROOMS).forEach(({ room, seen, total }, i) => {
+    this.#story.discoveries.slice(-MOST_ROOMS).forEach(({ room, seen, total, secrets }, i) => {
       const y = PADDING - 4 + i * (LINE * 2 + 6);
       this.#write(`room_${room}`, PADDING, y, IVORY);
       const count = this.#content
@@ -145,7 +153,18 @@ export class GameMenuScene extends Scene {
         const star = drawStar(this, n < seen ? IVORY : SILVER_GRAY);
         this.#panel.add(star.setPosition(x, y + LINE + 8));
       }
+      if (secrets > 0) this.#showSecrets(secrets, y + LINE);
     });
+  }
+
+  /** Only the ones found, so that nobody knows whether there are more (RN151). */
+  #showSecrets(found: number, y: number): void {
+    const start = WIDTH - PADDING - found * STAR_SPACE;
+    for (let n = 0; n < found; n++) {
+      this.#panel.add(drawStar(this, RUST).setPosition(start + 9 + n * STAR_SPACE, y + 8));
+    }
+    const title = this.#write('ui_secrets', 0, y - 3, LIGHT_SILVER);
+    title.setX(start - 6 - title.width);
   }
 
   #write(id: string, x: number, y: number, color: string): GameObjects.BitmapText {

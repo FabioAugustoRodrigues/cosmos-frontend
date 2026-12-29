@@ -130,7 +130,7 @@ function drawLight(scene: Scene): void {
 }
 
 /** A circle on the floor, made of whole pixels. */
-function drawRing(
+export function drawRing(
   graphics: GameObjects.Graphics,
   color: number,
   radius: number,

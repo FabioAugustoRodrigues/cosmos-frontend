@@ -1,5 +1,5 @@
 room: rember_house
 with: object_bed
+unless: fact_prologue_1_kipi
 steps:
-  - { say: scene_prologue_1_bed_1, by: character_rember, unless: fact_prologue_1_kipi }
-  - { say: scene_prologue_1_bed_2, by: character_kipi, if: fact_prologue_1_kipi }
+  - { say: scene_prologue_1_bed_1, by: character_rember }

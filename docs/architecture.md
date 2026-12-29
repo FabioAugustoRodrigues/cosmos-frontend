@@ -67,7 +67,7 @@ The calculation uses physical pixels, not CSS pixels. When the system enlarges t
 
 `LoadingScene` loads what the whole game uses. `DialogueScene` shows the box over any other scene, which opens it with the lines and is told when they end. `pages.ts` separates the text into pages (RN58), `boxArea.ts` chooses the bottom or the top of the screen, and `Conversation.ts` decides which letters are visible and what the key does (RN59).
 
-Every text uses the font in `assets/fonts/dialogue`, in the BMFont format: an image and a list of letters. To change it, replace both files ([decision 009](decisions.md)).
+Every text uses the font in `assets/fonts/dialogue`, except the objective on the screen, which uses the small one in `assets/fonts/objective`, drawn for the game. Both are in the BMFont format: an image and a list of letters. To change it, replace both files ([decision 009](decisions.md)).
 
 `OverlayScene` writes over the room: the sign of the objective (`ObjectiveSign.ts`), the tutorials and the text at the end. `hints.ts` decides which tutorial appears.
 

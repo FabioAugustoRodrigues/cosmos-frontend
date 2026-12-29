@@ -1221,15 +1221,15 @@
   {
    "height":0,
    "id":47,
-   "name":"desk",
+   "name":"door",
    "opacity":1,
    "point":true,
    "rotation":0,
    "type":"entrance",
    "visible":true,
    "width":0,
-   "x":563,
-   "y":196
+   "x":640,
+   "y":444
   },
   {
    "height":24,
@@ -1288,8 +1288,8 @@
    "type":"character",
    "visible":true,
    "width":0,
-   "x":534,
-   "y":192,
+   "x":618,
+   "y":450,
    "point":true
   },
   {
@@ -1363,6 +1363,17 @@
    "width":8,
    "x":196,
    "y":294
+  }, {
+   "height":8,
+   "id":92,
+   "name":"hall",
+   "opacity":1,
+   "rotation":0,
+   "type":"spot",
+   "visible":true,
+   "width":8,
+   "x":616,
+   "y":320
   },
   {
    "height":16,
@@ -1845,7 +1856,7 @@
   "y":0
  }],
  "nextlayerid":15,
- "nextobjectid":92,
+ "nextobjectid":93,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.12.2-2-geb83ddb9",

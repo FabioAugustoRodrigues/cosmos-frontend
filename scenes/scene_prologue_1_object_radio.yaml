@@ -1,11 +1,5 @@
 room: rember_house
 with: object_radio
+unless: fact_prologue_1_kipi
 steps:
-  - { say: scene_prologue_1_object_radio_1, by: character_rember, unless: fact_prologue_1_kipi }
-  - {
-      say: scene_prologue_1_object_radio_2,
-      by: character_kipi,
-      face: happy,
-      if: fact_prologue_1_kipi,
-    }
-  - { say: scene_prologue_1_object_radio_3, by: character_rember, if: fact_prologue_1_kipi }
+  - { say: scene_prologue_1_object_radio_1, by: character_rember }

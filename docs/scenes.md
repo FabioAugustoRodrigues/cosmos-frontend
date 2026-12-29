@@ -72,10 +72,20 @@ steps:
   - remember: fact_example_candle
 ```
 
-- It can happen many times (RN114). To say something else later, write another script for the same person, with conditions. The first one that can happen, in the order of the file names, is used.
+- It can happen many times (RN114). To say something else later, write another script for the same person, with conditions. The first one that can happen, in the order of the file names, is used. A new script also brings the glint back, and the same script with other lines does not. That is why what Kípi says about the house is in files that end with `_kipi`.
 - When no script can happen, the star does not appear.
 - **Mandatory or optional** (RN54): an interaction is mandatory when a scene waits for it with `until`. The other ones are free while the scene waits.
 - It cannot have `until`, `search`, `go` or `end`, because it can happen in the middle of a scene that is waiting.
+
+### Secrets
+
+With `secret: true`, next to `with`, the person or object has no glint and is not in the total of the discoveries (RN151). The map must give a sign of it (RN152).
+
+```yaml
+room: poeira_baixa_village
+with: object_dark_house
+secret: true
+```
 
 ## Scenes of a spot
 
@@ -96,7 +106,7 @@ steps:
 
 ## The star
 
-The star is always over what the scene waits for with `until`, and over the other ones only when Rember can reach them (RN113). To interact, Rember must be close and looking at the target. What the scene waits for also has a light on the floor, and doing it plays the next of the sounds `goal_1.wav` to `goal_6.wav` (RF58). The distance is in `src/game/rooms/reach.ts`.
+The star is always over what the scene waits for with `until`, and over the other ones when Rember can reach them, until he sees them (RN113). From farther away, everything not seen yet has a glint (RN126), except while the layer `dark` of the room shows. When it is seen, the glint turns into sparks (`src/game/FoundLight.ts`) and plays one of `found_1.wav` to `found_8.wav`, or `found_all.wav` when it was the last one of the room (RF145). To interact, Rember must be close and looking at the target. What the scene waits for also has a light on the floor, and doing it plays the next of the sounds `goal_1.wav` to `goal_6.wav` (RF58). The distance is in `src/game/rooms/reach.ts`.
 
 ## Conditions
 

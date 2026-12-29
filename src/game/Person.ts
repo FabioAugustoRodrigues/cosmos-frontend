@@ -56,6 +56,11 @@ export class Person {
     return this.#arrived !== undefined;
   }
 
+  /** Whether the person is doing something, such as cooking. */
+  get isBusy(): boolean {
+    return this.figure.currentPose !== undefined;
+  }
+
   get #halfWidth(): number {
     return this.figure.isWide ? 38 : 7;
   }
@@ -92,6 +97,11 @@ export class Person {
   /** Turns to one side, without walking. */
   look(side: Side): void {
     this.moveTo(this.#position, directionOf(side));
+  }
+
+  /** Turns to this place, without walking. */
+  lookAt({ x, y }: Position): void {
+    this.moveTo(this.#position, { x: x - this.#position.x, y: y - this.#position.y });
   }
 
   /** Changes the drawing, such as to carry something. Without a pose, returns to normal. */

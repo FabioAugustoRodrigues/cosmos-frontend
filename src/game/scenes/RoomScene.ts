@@ -3,15 +3,17 @@ import type { Stage } from '../../core/ports/Stage';
 import type { HintAction, LastingStep, Line, Side } from '../../core/scenes/script';
 import type { Story } from '../../core/scenes/Story';
 import { assetKey } from '../assets';
-import { colorNumber, IVORY, SMOKE_BLACK } from '../colors';
+import { colorNumber, IVORY, RUST, SMOKE_BLACK } from '../colors';
 import { Controls } from '../Controls';
 import { addFilters } from '../filters';
 import { type Surroundings, RoomLife } from '../life/RoomLife';
 import { FloorLight } from '../FloorLight';
+import { FoundLight } from '../FoundLight';
 import { GoalLight } from '../GoalLight';
 import { Hints } from '../hints';
 import { Person } from '../Person';
 import { findPath } from '../rooms/path';
+import { distanceTo, flashAt, type MarkedTarget } from '../rooms/glints';
 import { type Target, targetInReach } from '../rooms/reach';
 import {
   type Area,
@@ -26,7 +28,7 @@ import {
 } from '../rooms/room';
 import { Trail, TRAIL_GAP } from '../rooms/trail';
 import { floorInFront, stride, walk, WALK_SPEED } from '../rooms/walking';
-import { drawStar } from '../star';
+import { drawStar, paintGlint, paintStar, STAR_POINT } from '../star';
 import { boxArea } from '../dialogue/boxArea';
 import type { DialogueSetup } from './DialogueScene';
 import type { OverlayScene } from './OverlayScene';
@@ -61,6 +63,13 @@ const STAR_ABOVE_OBJECT = 8;
 const STAR_SPACE = 14;
 const STAR_ABOVE_SPOT = 18;
 
+/** The star of what the player has not seen yet, normally and when it flashes (RN126). */
+const GLINT_POINT = 3;
+const FLASH_POINT = 6;
+/** It gets weaker and stronger slowly, from this to 1. */
+const GLINT_ALPHA = 0.75;
+const GLINT_TIME = 2600;
+
 /** Who goes with Rember is a little faster, to reach him. */
 const COMPANION_SPEED = WALK_SPEED * 1.4;
 /** Closer than this, they give him room. */
@@ -72,6 +81,8 @@ const PACE = 0.62;
 const STOPS_NEAR = 42;
 /** Closer than this, who goes with Rember looks at what he has not seen yet. */
 const NOTICES = 90;
+/** Closer than this, who stands without work turns to Rember. */
+const TURNS_NEAR = 84;
 /** How long the stone wheel of a door takes to roll. */
 const DOOR_TIME = 420;
 const DOOR_VOLUME = 0.35;
@@ -88,11 +99,22 @@ const GOAL_SOUNDS = 6;
 /** From the first free place on the floor to the middle of the goal light. */
 const FROM_FURNITURE = 5;
 
-const REMBER = 'character_rember';
+/** The files assets/sounds/found_1.wav and on, each one higher than the one before. */
+const FOUND_SOUNDS = 8;
+/** The sparks go to the middle of the body, from the feet. */
+const RECEIVES_AT = 20;
+const HAPPY = 'happy';
+const HAPPY_TIME = 1800;
 
-/** A target and the place of its star. */
-interface MarkedTarget extends Target {
-  star: Position;
+const REMBER = 'character_rember';
+/** The layer of a room without any light. */
+const DARK = 'dark';
+
+/** A star on the screen. The small ones are glints. */
+interface Mark {
+  place: Position;
+  point: number;
+  isGlint: boolean;
 }
 
 /**
@@ -121,9 +143,10 @@ export class RoomScene extends Scene implements Stage {
   readonly #layers = new Map<string, Tilemaps.TilemapLayerBase>();
   #controls!: Controls;
   #rember!: Person;
-  /** Show what Rember can interact with (RN113). There are as many as were needed at once. */
-  readonly #stars: GameObjects.Graphics[] = [];
+  /** Show what Rember can interact with (RN113, RN126). As many as were needed at once. */
+  readonly #stars: { drawing: GameObjects.Graphics; look: string }[] = [];
   #goalLight!: GoalLight;
+  #foundLight!: FoundLight;
   #life!: RoomLife;
   /** What the camera shows. */
   #followed!: { position: Position };
@@ -206,6 +229,7 @@ export class RoomScene extends Scene implements Stage {
       front: IN_FRONT * 1.5,
     });
     this.#goalLight = new GoalLight(this, BEHIND / 2, IN_FRONT * 2);
+    this.#foundLight = new FoundLight(this, BEHIND / 2, IN_FRONT * 2);
     this.#rember = this.#addPerson(REMBER, this.#findEntrance());
 
     this.cameras.main.fadeIn(FADE_TIME, ...rgb(SMOKE_BLACK));
@@ -239,11 +263,16 @@ export class RoomScene extends Scene implements Stage {
     const spot = this.#playerInControl ? this.#awaited?.spot : undefined;
     const marked = goal === undefined || isHidden ? undefined : this.#floorOf(goal);
     this.#goalLight.show(spot === undefined ? marked : centerOf(spot), feet, time);
-    // What the scene waits for is always marked. The rest, only when Rember is near.
-    this.#showStars([
-      ...targets.filter((t) => t === target || (t === goal && !isHidden)).map(({ star }) => star),
-      ...(spot === undefined ? [] : [{ x: centerOf(spot).x, y: spot.y - STAR_ABOVE_SPOT }]),
-    ]);
+    // What the scene waits for always has the whole star. The rest shines until it is seen.
+    const goalStar = goal === undefined || isHidden ? undefined : goal.star;
+    const spotStar = spot && { x: centerOf(spot).x, y: spot.y - STAR_ABOVE_SPOT };
+    this.#showStars(
+      [
+        ...[goalStar, spotStar].flatMap((place) => (place ? [wholeStar(place)] : [])),
+        ...this.#findGlints(targets, target, goal, time),
+      ],
+      time,
+    );
     this.#showHint(target !== undefined, milliseconds);
     this.#overlay.showObjective(
       this.#playerInControl ? this.#story.objective : undefined,
@@ -259,9 +288,10 @@ export class RoomScene extends Scene implements Stage {
     }
 
     if (target !== undefined && interacts) {
-      this.#showStars([]);
+      this.#showStars([], time);
       this.#hints.done('interact');
-      void this.#interact(target, target === goal);
+      const left = this.#glinting(targets, goal).filter((other) => other !== target);
+      void this.#interact(target, target === goal, left.length);
       return;
     }
 
@@ -530,11 +560,15 @@ export class RoomScene extends Scene implements Stage {
     const wandering = this.#wanderers.get(person);
     if (wandering === undefined) {
       person.follow(this.#sent.has(person) ? distance * PACE : distance);
+      const isStanding = !person.isWalking && !person.isBusy && !this.#companions.has(person);
+      // During a scene, only the scene turns people.
+      if (this.#playerInControl && isStanding && this.#isNearRember(person, TURNS_NEAR)) {
+        person.lookAt(this.#rember.position);
+      }
       return;
     }
 
-    const { x, y } = this.#rember.position;
-    const isClose = Math.hypot(person.position.x - x, person.position.y - y) < STOPS_NEAR;
+    const isClose = this.#isNearRember(person, STOPS_NEAR);
     if (!isClose && !person.isWalking) {
       const { to, back } = wandering;
       const path = findPath(person.position, to, this.#room.solids, roomArea(this.#room)).points;
@@ -542,6 +576,14 @@ export class RoomScene extends Scene implements Stage {
       void person.walkAlong(path);
     }
     person.follow(isClose ? 0 : distance * PACE);
+    if (isClose) person.lookAt(this.#rember.position);
+  }
+
+  #isNearRember(person: Person, distance: number): boolean {
+    const { x, y } = this.#rember.position;
+    return (
+      person !== this.#rember && Math.hypot(person.position.x - x, person.position.y - y) < distance
+    );
   }
 
   /** The door of a house is the piece of furniture with the name of the spot in front of it. */
@@ -651,9 +693,37 @@ export class RoomScene extends Scene implements Stage {
   }
 
   /** The reward comes first, so that its notes and the voices do not mix (RN121). */
-  async #interact(target: MarkedTarget, isGoal: boolean): Promise<void> {
+  async #interact(target: MarkedTarget, isGoal: boolean, left: number): Promise<void> {
+    const { room } = this.#arrival;
+    const isNew = !isGoal && this.#story.isNew(target.id, room);
     if (isGoal) await this.#reward(this.#floorOf(target), target.star);
-    await this.#story.interact(target.id, this.#arrival.room, this);
+    await this.#story.interact(target.id, room, this);
+    if (isNew) await this.#keep(target.star, left, this.#story.isSecret(target.id, room));
+  }
+
+  /** What was seen goes to who is with Rember or, when he is alone, to him (RF145). */
+  async #keep(star: Position, left: number, isSecret: boolean): Promise<void> {
+    const [companion] = this.#companions.keys();
+    const receiver = companion ?? this.#rember;
+    const isLast = left === 0 && !isSecret;
+    const note = Math.max(1, FOUND_SOUNDS - left);
+    this.playSound(isSecret ? 'found_secret' : isLast ? 'found_all' : `found_${note}`);
+
+    const middle = () => ({ x: receiver.figure.x, y: receiver.figure.y - RECEIVES_AT });
+    await this.#foundLight.gather(star, middle, isSecret ? RUST : IVORY);
+    if (!isLast && !isSecret) return;
+
+    this.#cheer(receiver);
+    if (isLast) await this.#foundLight.spread(receiver.position);
+  }
+
+  /** Happy for a moment, unless a scene needs another pose. */
+  #cheer({ figure }: Person): void {
+    if (figure.currentPose !== undefined || !figure.hasPose(HAPPY)) return;
+    figure.pose(HAPPY);
+    this.time.delayedCall(HAPPY_TIME, () => {
+      if (figure.currentPose === HAPPY) figure.pose();
+    });
   }
 
   /** The player completed the objective (RF58, RF141). */
@@ -678,22 +748,68 @@ export class RoomScene extends Scene implements Stage {
     return { x: floor.x, y: floor.y + FROM_FURNITURE };
   }
 
-  #showStars(places: readonly Position[]): void {
-    while (this.#stars.length < places.length) {
-      this.#stars.push(drawStar(this, IVORY, SMOKE_BLACK).setDepth(IN_FRONT * 2));
+  /** The optional things not seen yet. The one in reach has the whole star (RN113, RN126). */
+  #findGlints(
+    targets: readonly MarkedTarget[],
+    inReach: MarkedTarget | undefined,
+    goal: MarkedTarget | undefined,
+    time: number,
+  ): Mark[] {
+    const isNew = inReach !== undefined && this.#unseen([inReach]).length > 0;
+    // In the dark, only the light that the player needs calls them (RN126).
+    const isDark = this.#layers.get(DARK)?.visible === true;
+    const shining = isDark ? [] : this.#glinting(targets, goal);
+    const glints = shining.filter((target) => target !== inReach);
+    return [
+      ...(isNew ? [wholeStar(inReach.star)] : []),
+      ...glints.map(({ id, star }) => {
+        const flash = Math.round((FLASH_POINT - GLINT_POINT) * flashAt(time, id));
+        return { place: star, point: GLINT_POINT + flash, isGlint: true };
+      }),
+    ];
+  }
+
+  /** Neither what the player has to search for (RN122) nor a secret (RN151) shines from afar. */
+  #glinting(targets: readonly MarkedTarget[], goal: MarkedTarget | undefined): MarkedTarget[] {
+    const { room } = this.#arrival;
+    return this.#unseen(targets).filter(
+      (target) => target !== goal && !this.#story.isSecret(target.id, room),
+    );
+  }
+
+  #unseen(targets: readonly MarkedTarget[]): MarkedTarget[] {
+    return targets.filter(({ id }) => this.#story.isNew(id, this.#arrival.room));
+  }
+
+  #showStars(marks: readonly Mark[], time: number): void {
+    while (this.#stars.length < marks.length) {
+      const drawing = drawStar(this, IVORY, SMOKE_BLACK).setDepth(IN_FRONT * 2);
+      this.#stars.push({ drawing, look: '' });
     }
+    const breath = 0.5 + 0.5 * Math.cos((time / GLINT_TIME) * Math.PI * 2);
+    const glintAlpha = GLINT_ALPHA + (1 - GLINT_ALPHA) * breath;
 
     const { figure, position } = this.#rember;
     const overHead = figure.top - STAR_ABOVE_PERSON;
-    this.#stars.forEach((object, i) => {
-      const star = places[i];
-      object.setVisible(star !== undefined);
-      if (star === undefined) return;
+    this.#stars.forEach((shown, i) => {
+      const mark = marks[i];
+      shown.drawing.setVisible(mark !== undefined);
+      if (mark === undefined) return;
+
+      const { place: star, point, isGlint } = mark;
+      const look = `${isGlint} ${point}`;
+      if (look !== shown.look) {
+        if (isGlint) paintGlint(shown.drawing, point, IVORY);
+        else paintStar(shown.drawing, point, IVORY, SMOKE_BLACK);
+        shown.look = look;
+      }
 
       // Never over Rember.
       const isOver =
         Math.abs(star.x - figure.x) < STAR_SPACE && star.y > overHead && star.y < position.y;
-      object.setPosition(star.x, isOver ? overHead : star.y);
+      shown.drawing
+        .setPosition(star.x, isOver ? overHead : star.y)
+        .setAlpha(isGlint ? glintAlpha : 1);
     });
   }
 
@@ -768,8 +884,7 @@ export class RoomScene extends Scene implements Stage {
     if (!this.#companions.has(person) || !this.#playerInControl) return this.#rember.position;
 
     const { x, y } = person.position;
-    const near = this.#findTargets()
-      .filter(({ id }) => this.#story.isNew(id, this.#arrival.room))
+    const near = this.#unseen(this.#findTargets())
       .map(({ area }) => ({ place: centerOf(area), far: distanceTo(area, { x, y }) }))
       .filter(({ far }) => far < NOTICES)
       .sort((a, b) => a.far - b.far);
@@ -817,9 +932,8 @@ export class RoomScene extends Scene implements Stage {
   }
 }
 
-function distanceTo({ x, y, width, height }: Area, from: Position): number {
-  const across = Math.max(x - from.x, 0, from.x - (x + width));
-  return Math.hypot(across, Math.max(y - from.y, 0, from.y - (y + height)));
+function wholeStar(place: Position): Mark {
+  return { place, point: STAR_POINT, isGlint: false };
 }
 
 function rgb(color: string): [number, number, number] {

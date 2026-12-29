@@ -23,6 +23,8 @@ ui_objectives_completed: Concluídos
 ui_discoveries: Descobertas
 # The first # is how many were found, and the second is how many there are.
 ui_discoveries_count: '# de #'
+# Appears only after the first one is found.
+ui_secrets: Segredos
 ui_menu_tabs: 'Setas: mudar de aba'
 ui_menu_close: 'Esc: voltar'
 

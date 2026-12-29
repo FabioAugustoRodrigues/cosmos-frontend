@@ -104,6 +104,8 @@ export interface SceneScript extends Condition {
   room: string;
   /** ID of the person or object of the interaction (RF52). */
   with?: string;
+  /** The game never points at it. The player finds it alone (RN151). */
+  secret?: boolean;
   /** Starts, only once, when Rember passes by this spot and the player controls him. */
   at?: string;
   steps: readonly Step[];

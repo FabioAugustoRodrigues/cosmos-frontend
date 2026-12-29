@@ -160,7 +160,7 @@ describe('saving and continuing', () => {
 
     const { story } = await open(store);
     expect(story.completedObjectives).toEqual(['objective_light']);
-    expect(story.discoveries).toEqual([{ room: 'house', seen: 1, total: 1 }]);
+    expect(story.discoveries).toEqual([{ room: 'house', seen: 1, total: 1, secrets: 0 }]);
   });
 
   it('RF61: a scene that changed after the save starts again', async () => {

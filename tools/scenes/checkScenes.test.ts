@@ -255,6 +255,17 @@ describe('scene checker', () => {
     ]);
   });
 
+  it('RN151: reads a secret, which must be a person or an object', () => {
+    const secret = (fields: string) => ({ scene_a: `${fields}\n${withSteps('{ wait: 1 }')}` });
+
+    const { scenes, problems } = check(secret('with: item_candle\nsecret: true'));
+    expect(problems).toEqual([]);
+    expect(scenes[0]).toMatchObject({ with: 'item_candle', secret: true });
+    for (const wrong of ['secret: true', 'with: item_candle\nsecret: maybe']) {
+      expect(problemsOf(secret(wrong))).toEqual([expect.stringContaining('"secret" must be')]);
+    }
+  });
+
   it.each([
     ['{ send: character_kipi, to: garden }', 'no spot "garden"'],
     ['{ send: character_kipi, to: kitchen, then: sleep }', '"then" must be "leave"'],

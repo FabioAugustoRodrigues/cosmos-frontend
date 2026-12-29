@@ -20,4 +20,4 @@ steps:
   - { hint: ui_hint_menu, for: menu }
   - { until: home_door, objective: objective_prologue_1_home }
   - sound: door_close
-  - go: rember_house/desk
+  - go: rember_house/door

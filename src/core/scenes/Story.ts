@@ -15,6 +15,8 @@ export interface Discoveries {
   room: string;
   seen: number;
   total: number;
+  /** How many were found. How many there are is never told (RN151). */
+  secrets: number;
 }
 
 /** Decides which scene happens, runs it step by step (RF50, RF53) and saves (RF60). */
@@ -96,6 +98,11 @@ export class Story {
     return interaction !== undefined && !this.hasHappened(interaction.id);
   }
 
+  /** Whether the player has to find this alone, without a mark (RN151). */
+  isSecret(target: string, room: string): boolean {
+    return this.#scenes.some((s) => s.secret === true && s.with === target && s.room === room);
+  }
+
   /** Whether the scene is waiting for the player to interact with this person or object (RN54). */
   isMandatory(target: string, room: string): boolean {
     const interaction = this.#findInteraction(target, room);
@@ -138,7 +145,10 @@ export class Story {
       }
       const optional = [...byTarget.values()].filter((scenes) => scenes.every(isOptional));
       const seen = optional.filter((scenes) => scenes.some(({ id }) => this.hasHappened(id)));
-      return optional.length === 0 ? [] : [{ room, seen: seen.length, total: optional.length }];
+      const isSecret = (scenes: SceneScript[]) => scenes.some(({ secret }) => secret === true);
+      const secrets = seen.filter(isSecret).length;
+      const total = optional.filter((scenes) => !isSecret(scenes)).length;
+      return total + secrets === 0 ? [] : [{ room, seen: seen.length - secrets, total, secrets }];
     });
   }
 

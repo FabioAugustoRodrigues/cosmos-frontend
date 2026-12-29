@@ -1,9 +1,15 @@
-# After the conversation, they go home.
+# The first conversation, which everyone has: it shows how to talk, and that people are worth it (RN125).
 room: poeira_baixa_village
-with: character_carriers
+at: carriers
 steps:
+  - { walk: character_rember, to: carriers_talk }
+  - { look: character_rember, to: right }
+  - { walk: character_carriers, to: carriers_stop }
+  - { look: character_carriers, to: left }
+  - { hint: ui_hint_continue, for: continue }
   - { say: scene_prologue_1_carriers_1, by: character_carrier_woman }
   - { say: scene_prologue_1_carriers_2, by: character_carrier_man }
   - { say: scene_prologue_1_carriers_3, by: character_kipi, face: curious }
   - { say: scene_prologue_1_carriers_4, by: character_carrier_woman }
+  # They go home, and the way is free.
   - { send: character_carriers, to: house_7_door, then: leave }

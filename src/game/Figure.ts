@@ -31,6 +31,7 @@ export class Figure extends GameObjects.Image {
   #time = 0;
   /** When the pose started, so that its drawings start from the first. */
   #poseTime = 0;
+  #pose: string | undefined;
 
   constructor(scene: Scene, id: string, position: Position) {
     super(scene, 0, 0, assetKey('people', id));
@@ -55,8 +56,17 @@ export class Figure extends GameObjects.Image {
     return this.y - this.displayOriginY;
   }
 
+  get currentPose(): string | undefined {
+    return this.#pose;
+  }
+
+  hasPose(pose: string): boolean {
+    return this.scene.textures.exists(assetKey('people', `${this.#id}_${pose}`));
+  }
+
   /** Changes the image, such as to carry something. Without a pose, returns to normal. */
   pose(pose?: string): void {
+    this.#pose = pose;
     const idle = assetKey('people', `${this.#id}_idle`);
     this.#isIdle = pose === undefined && this.scene.textures.exists(idle);
     const name = pose === undefined ? this.#id : `${this.#id}_${pose}`;

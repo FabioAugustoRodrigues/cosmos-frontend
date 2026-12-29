@@ -21,6 +21,8 @@ export function assetsIn(folder: AssetFolder, ending: string): [string, string][
 
 /** The font of every text, in assets/fonts/. */
 export const FONT = 'fonts/dialogue';
+/** Half the size, for what must not call attention. */
+export const SMALL_FONT = 'fonts/objective';
 
 /** The name of an asset inside the game. Different folders can have files with the same name. */
 export function assetKey(folder: AssetFolder, name: string): string {

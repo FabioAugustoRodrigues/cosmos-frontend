@@ -2,8 +2,12 @@
 room: rember_house
 steps:
   - follow: character_kipi
-  - { look: character_rember, to: right }
-  - wait: 1800
+  # They come in through the door, and stop in the middle of the hall when the radio speaks.
+  - { look: character_rember, to: up }
+  - wait: 500
+  - { walk: character_rember, to: hall }
+  - { look: character_rember, to: up }
+  - wait: 900
   - { hint: ui_hint_continue, for: continue }
   - { say: scene_prologue_1_radio_1, by: character_radio }
   - { say: scene_prologue_1_radio_2, by: character_kipi }

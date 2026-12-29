@@ -1,0 +1,7 @@
+room: rember_house
+with: object_window
+if: fact_prologue_1_kipi
+steps:
+  - { say: scene_prologue_1_window_2, by: character_kipi, face: shy }
+  - { say: scene_prologue_1_window_3, by: character_rember }
+  - { say: scene_prologue_1_window_4, by: character_kipi }
