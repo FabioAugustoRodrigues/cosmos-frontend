@@ -1,6 +1,15 @@
 # Interface texts.
 ui_title: COSMOS
 
+# Main menu (RF61, RN66)
+ui_menu_continue: Continuar
+ui_menu_new_game: Novo jogo
+ui_menu_new_game_warning: Começar de novo apaga o jogo salvo.
+ui_menu_back: Voltar
+ui_menu_restart: Começar de novo
+
+ui_save_failed: Este navegador não deixa salvar o jogo.
+
 # Tutorials (RF54)
 ui_hint_continue: 'Espaço: continuar'
 ui_hint_walk: 'Setas ou WASD: andar'

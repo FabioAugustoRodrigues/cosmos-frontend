@@ -1,7 +1,7 @@
 import { Scene } from 'phaser';
 import { assetKey, assetsIn } from '../assets';
 
-/** Loads what the whole game uses, and then opens the first room. */
+/** Loads what the whole game uses, and then opens the menu. */
 export class LoadingScene extends Scene {
   constructor() {
     super('loading');
@@ -25,6 +25,6 @@ export class LoadingScene extends Scene {
   }
 
   create(): void {
-    this.scene.launch('overlay').start('room');
+    this.scene.launch('overlay').start('menu');
   }
 }

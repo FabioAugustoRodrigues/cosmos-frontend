@@ -6,12 +6,15 @@ import { SCREEN_HEIGHT, SCREEN_WIDTH } from '../screen';
 
 /** From the bottom of the text to the bottom of the screen, or to the dialogue box. */
 const HINT_MARGIN = 8;
+const NOTICE_TIME = 6000;
 
-/** Text over everything else: the tutorials (RF54) and the end. */
+/** Text over everything else: the tutorials (RF54), a notice and the end. */
 export class OverlayScene extends Scene {
   readonly #content: ContentReader;
   #hint!: GameObjects.BitmapText;
+  #notice!: GameObjects.BitmapText;
   #end!: GameObjects.BitmapText;
+  readonly #noticed = new Set<string>();
 
   constructor(content: ContentReader) {
     super('overlay');
@@ -26,6 +29,7 @@ export class OverlayScene extends Scene {
         .setDropShadow(1, 1, colorNumber(SMOKE_BLACK), 1)
         .setVisible(false);
     this.#hint = text();
+    this.#notice = text();
     this.#end = text();
   }
 
@@ -33,6 +37,15 @@ export class OverlayScene extends Scene {
   showHint(id: string | undefined, bottom = SCREEN_HEIGHT): void {
     this.#hint.setVisible(id !== undefined);
     if (id !== undefined) this.#show(this.#hint, id, bottom - HINT_MARGIN - this.#hint.height);
+  }
+
+  /** Shows something about the game itself at the top, for some time and only once. */
+  showNotice(id: string): void {
+    if (this.#noticed.has(id)) return;
+    this.#noticed.add(id);
+
+    this.#show(this.#notice.setVisible(true), id, HINT_MARGIN);
+    this.time.delayedCall(NOTICE_TIME, () => this.#notice.setVisible(false));
   }
 
   showEnd(id: string): void {

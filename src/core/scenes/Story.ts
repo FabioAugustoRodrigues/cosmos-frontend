@@ -1,18 +1,43 @@
+import type { ProgressStore } from '../ports/ProgressStore';
 import type { Stage } from '../ports/Stage';
+import { type Progress, PROGRESS_VERSION, type SceneProgress } from '../progress';
+import { applies, replay, waitOf } from './replay';
 import type { Condition, Line, SceneScript, Step } from './script';
 
-/** Decides which scene happens and runs it step by step (RF50, RF53). */
+export interface Saving {
+  store: ProgressStore;
+  /** The game goes on, but the player should know. */
+  onError: () => void;
+}
+
+/** Decides which scene happens, runs it step by step (RF50, RF53) and saves (RF60). */
 export class Story {
   readonly #scenes: readonly SceneScript[];
-  /** The scenes seen and the facts remembered. */
-  readonly #happened = new Set<string>();
+  readonly #saving: Saving | undefined;
+  /** Each save starts when the one before it ends, so that they never change order. */
+  #lastSave = Promise.resolve();
+  /** The scenes seen and the facts remembered, in order. */
+  #happened = new Set<string>();
+  #place = { room: '', entrance: '' };
+  /** The scene that is happening, since its first wait. */
+  #scene: { id: string; before: readonly string[]; until: string } | undefined;
+  /** The scene to continue when Rember enters the room. */
+  #resuming: { scene: SceneProgress; before: readonly string[] } | undefined;
   #playing = false;
   #interacting = false;
   /** What a scene is waiting for the player to do. */
   #waiting: 'spot' | { id: string; happened: () => void } | undefined;
 
-  constructor(scenes: readonly SceneScript[]) {
+  constructor(scenes: readonly SceneScript[], saving?: Saving) {
     this.#scenes = scenes;
+    this.#saving = saving;
+  }
+
+  /** Prepares to continue from this progress, or to start a new game (RF61). */
+  load(progress: Progress | null): void {
+    const { happened: before = [], scene } = progress ?? {};
+    this.#happened = new Set([...before, ...(scene?.happened ?? [])]);
+    this.#resuming = scene === undefined ? undefined : { scene, before };
   }
 
   /** Whether a scene is happening. The doors do not work until it ends (RN112). */
@@ -30,18 +55,20 @@ export class Story {
   }
 
   /** Rember is in this room: plays the scenes that can happen now, each one only once (RN110). */
-  async enter(room: string, stage: Stage): Promise<void> {
+  async enter(room: string, stage: Stage, entrance = ''): Promise<void> {
     // A scene that changes rooms continues in the new one.
     if (this.#playing) return;
 
     this.#playing = true;
+    this.#place = { room, entrance };
     try {
-      let current = room;
+      const resumed = this.#resume(room, stage);
+      let current = resumed === undefined ? room : await resumed;
+      this.#save();
       let scene = this.#nextScene(current);
 
       while (scene !== undefined) {
-        current = await this.#play(scene, current, stage);
-        this.#happened.add(scene.id);
+        current = await this.#playScene(scene, current, stage);
         scene = this.#nextScene(current);
       }
     } finally {
@@ -66,6 +93,7 @@ export class Story {
     } finally {
       this.#interacting = false;
     }
+    this.#save();
 
     // The scene only continues when the whole interaction has ended.
     if (typeof this.#waiting === 'object' && this.hasHappened(this.#waiting.id)) {
@@ -90,13 +118,77 @@ export class Story {
     );
   }
 
+  /** Continues the scene that was saved, if there is one. Returns the room where it ends. */
+  #resume(room: string, stage: Stage): Promise<string> | undefined {
+    const saved = this.#resuming;
+    this.#resuming = undefined;
+    if (saved === undefined) return undefined;
+
+    const scene = this.#scenes.find(({ id }) => id === saved.scene.id);
+    const found = replay(this.#scenes, saved.before, saved.scene);
+    // The game changed since then: the scene starts again.
+    if (scene === undefined || found === undefined) return undefined;
+
+    stage.restore(found.effects);
+    return this.#playScene(scene, room, stage, { from: found.from, before: saved.before });
+  }
+
+  async #playScene(
+    scene: SceneScript,
+    room: string,
+    stage: Stage,
+    { from, before } = { from: 0, before: [...this.#happened] as readonly string[] },
+  ): Promise<string> {
+    try {
+      const end = await this.#play(scene, room, stage, from, (until) => {
+        this.#scene = { id: scene.id, before, until };
+        this.#save();
+      });
+      this.#happened.add(scene.id);
+      this.#scene = undefined;
+      this.#save();
+      return end;
+    } finally {
+      this.#scene = undefined;
+    }
+  }
+
+  /** Saves by itself, without making the player wait (RN63). */
+  #save(): void {
+    if (this.#saving === undefined) return;
+    const { store, onError } = this.#saving;
+
+    const progress = this.#progress();
+    this.#lastSave = this.#lastSave.then(() => store.save(progress)).catch(onError);
+  }
+
+  #progress(): Progress {
+    const all = [...this.#happened];
+    const now: Omit<Progress, 'happened' | 'scene'> = {
+      version: PROGRESS_VERSION,
+      savedAt: new Date().toISOString(),
+      ...this.#place,
+    };
+    if (this.#scene === undefined) return { ...now, happened: all };
+
+    const { id, before, until } = this.#scene;
+    const happened = all.filter((entry) => !before.includes(entry));
+    return { ...now, happened: before, scene: { id, until, happened } };
+  }
+
   /** Returns the room where the scene ends. */
-  async #play(scene: SceneScript, room: string, stage: Stage): Promise<string> {
+  async #play(
+    scene: SceneScript,
+    room: string,
+    stage: Stage,
+    from = 0,
+    onWait: (until: string) => void = () => undefined,
+  ): Promise<string> {
     let current = room;
     let lines: Line[] = [];
 
-    for (const step of scene.steps) {
-      if (!this.#applies(step)) continue;
+    for (const [i, step] of scene.steps.entries()) {
+      if (i < from || !this.#applies(step)) continue;
 
       if (step.do === 'say') {
         lines.push(step.line);
@@ -106,6 +198,9 @@ export class Story {
       if (lines.length > 0) await stage.say(lines);
       lines = [];
 
+      const until = waitOf(step);
+      if (until !== undefined) onWait(until);
+
       if (step.do === 'remember') this.#happened.add(step.fact);
       else if (step.do === 'untilHappened') await this.#untilHappened(step.id);
       else if (step.do === 'until') {
@@ -113,7 +208,10 @@ export class Story {
         await stage.playerReaches(step.spot);
         this.#waiting = undefined;
       } else await perform(step, stage);
-      if (step.do === 'go') current = step.room;
+      if (step.do === 'go') {
+        current = step.room;
+        this.#place = { room: step.room, entrance: step.entrance };
+      }
     }
     if (lines.length > 0) await stage.say(lines);
 
@@ -125,10 +223,8 @@ export class Story {
     await new Promise<void>((happened) => (this.#waiting = { id, happened }));
   }
 
-  #applies({ if: needed = [], unless: avoided = [] }: Condition): boolean {
-    return (
-      needed.every((id) => this.hasHappened(id)) && !avoided.some((id) => this.hasHappened(id))
-    );
+  #applies(condition: Condition): boolean {
+    return applies(condition, this.#happened);
   }
 }
 

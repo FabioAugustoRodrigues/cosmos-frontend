@@ -7,6 +7,7 @@ const { KeyCodes } = Input.Keyboard;
 export class Controls {
   readonly #keys;
   #interacted = false;
+  #steps = 0;
 
   constructor(scene: Scene) {
     const keyboard = scene.input.keyboard;
@@ -18,6 +19,8 @@ export class Controls {
       left: [keyboard.addKey(KeyCodes.LEFT), keyboard.addKey(KeyCodes.A)],
       right: [keyboard.addKey(KeyCodes.RIGHT), keyboard.addKey(KeyCodes.D)],
     };
+    for (const key of this.#keys.up) key.on('down', () => this.#steps--);
+    for (const key of this.#keys.down) key.on('down', () => this.#steps++);
     // Holding the key counts only once.
     keyboard.addKey(KeyCodes.SPACE).on('down', (_key: unknown, event: KeyboardEvent) => {
       if (!event.repeat) this.#interacted = true;
@@ -30,6 +33,13 @@ export class Controls {
     const pressed = (keys: Input.Keyboard.Key[]) => Number(keys.some((key) => key.isDown));
 
     return { x: pressed(right) - pressed(left), y: pressed(down) - pressed(up) };
+  }
+
+  /** How many times the player pressed down, less the times up, since the last time this was asked. */
+  steps(): number {
+    const steps = this.#steps;
+    this.#steps = 0;
+    return steps;
   }
 
   /** Whether the player pressed the key to interact and advance since the last time this was asked. */

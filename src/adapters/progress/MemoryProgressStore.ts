@@ -1,4 +1,5 @@
-import type { Progress, ProgressStore } from '../../core/ports/ProgressStore';
+import type { ProgressStore } from '../../core/ports/ProgressStore';
+import type { Progress } from '../../core/progress';
 
 /** Test version: keeps a copy in memory, lost when the game closes. */
 export class MemoryProgressStore implements ProgressStore {

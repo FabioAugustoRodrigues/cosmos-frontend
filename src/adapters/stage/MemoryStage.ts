@@ -1,5 +1,5 @@
 import type { Stage } from '../../core/ports/Stage';
-import type { HintAction, Line, Side } from '../../core/scenes/script';
+import type { HintAction, LastingStep, Line, Side } from '../../core/scenes/script';
 
 /** Shows nothing and keeps a list of what happened, for tests. */
 export class MemoryStage implements Stage {
@@ -51,6 +51,10 @@ export class MemoryStage implements Stage {
 
   async playerReaches(spot: string): Promise<void> {
     await this.#add('until', spot);
+  }
+
+  restore(steps: readonly LastingStep[]): void {
+    void this.#add('restore', ...steps.map((step) => step.do));
   }
 
   async go(room: string, entrance: string): Promise<void> {

@@ -19,11 +19,12 @@ describe('test versions of the ports', () => {
     const store: ProgressStore = new MemoryProgressStore();
     expect(await store.load()).toBeNull();
 
-    const progress = { scenes: ['scene_example'] };
-    await store.save(progress);
-    progress.scenes.push('scene_not_saved');
+    const happened = ['scene_example'];
+    const place = { version: 1, savedAt: '', room: 'room_example', entrance: 'door' } as const;
+    await store.save({ ...place, happened });
+    happened.push('scene_not_saved');
 
-    expect(await store.load()).toEqual({ scenes: ['scene_example'] });
+    expect(await store.load()).toEqual({ ...place, happened: ['scene_example'] });
   });
 
   it('RNF02: events are sent without an API', () => {

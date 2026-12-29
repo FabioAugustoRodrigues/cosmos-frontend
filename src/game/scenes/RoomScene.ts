@@ -1,6 +1,6 @@
 import { Cameras, type GameObjects, Scene, Tilemaps } from 'phaser';
 import type { Stage } from '../../core/ports/Stage';
-import type { HintAction, Line, Side } from '../../core/scenes/script';
+import type { HintAction, LastingStep, Line, Side } from '../../core/scenes/script';
 import type { Story } from '../../core/scenes/Story';
 import { assetKey } from '../assets';
 import { colorNumber, IVORY, SMOKE_BLACK } from '../colors';
@@ -69,7 +69,7 @@ interface MarkedTarget extends Target {
 export class RoomScene extends Scene implements Stage {
   readonly #files: RoomFiles;
   readonly #story: Story;
-  #arrival: Arrival;
+  #arrival!: Arrival;
 
   #room!: Room;
   readonly #people = new Map<string, Person>();
@@ -92,21 +92,19 @@ export class RoomScene extends Scene implements Stage {
   /** Tells a scene that the new room is ready. */
   #entered: (() => void) | undefined;
 
-  constructor(files: RoomFiles, story: Story, start: Arrival) {
+  constructor(files: RoomFiles, story: Story) {
     super('room');
     this.#files = files;
     this.#story = story;
-    this.#arrival = start;
   }
 
   /** Runs every time Rember enters a room. */
-  init(arrival: Partial<Arrival>): void {
-    const { room, entrance } = arrival;
-    if (room !== undefined && entrance !== undefined) this.#arrival = { room, entrance };
+  init(arrival: Arrival): void {
+    this.#arrival = arrival;
 
-    const found = this.#files.rooms[this.#arrival.room];
+    const found = this.#files.rooms[arrival.room];
     if (found === undefined) {
-      throw new Error(`There is no room with the ID "${this.#arrival.room}".`);
+      throw new Error(`There is no room with the ID "${arrival.room}".`);
     }
     this.#room = found;
     this.#leaving = false;
@@ -149,7 +147,8 @@ export class RoomScene extends Scene implements Stage {
 
     this.#entered?.();
     this.#entered = undefined;
-    void this.#story.enter(this.#arrival.room, this);
+    const { room, entrance } = this.#arrival;
+    void this.#story.enter(room, this, entrance);
   }
 
   override update(_time: number, milliseconds: number): void {
@@ -211,10 +210,7 @@ export class RoomScene extends Scene implements Stage {
 
   walk(character: string, spot: string): Promise<void> {
     const person = this.#findPerson(character);
-    const goal = centerOf(this.#findSpot(spot));
-    const solids = this.#solidsFor(person);
-    const { points } = findPath(person.position, goal, solids, roomArea(this.#room));
-    return person.walkAlong(points);
+    return person.walkAlong(this.#pathTo(person, spot));
   }
 
   look(character: string, side: Side): void {
@@ -298,6 +294,38 @@ export class RoomScene extends Scene implements Stage {
     });
   }
 
+  restore(steps: readonly LastingStep[]): void {
+    for (const step of steps) {
+      switch (step.do) {
+        case 'show':
+        case 'hide':
+          this.show(step.names, step.do === 'show');
+          break;
+        case 'hint':
+          this.hint(step.text, step.action);
+          break;
+        case 'look':
+          this.look(step.character, step.side);
+          break;
+        case 'pose':
+          this.pose(step.character, step.pose);
+          break;
+        case 'camera':
+          this.#follow(this.#findPerson(step.character));
+          break;
+        case 'walk': {
+          const person = this.#findPerson(step.character);
+          const end = this.#pathTo(person, step.spot).at(-1) ?? person.position;
+          person.moveTo(end, { x: 0, y: 0 });
+          break;
+        }
+        case 'leave':
+          this.#findPerson(step.character).figure.setAlpha(0);
+          this.#people.delete(step.character);
+      }
+    }
+  }
+
   get #overlay(): OverlayScene {
     return this.scene.get<OverlayScene>('overlay');
   }
@@ -338,6 +366,12 @@ export class RoomScene extends Scene implements Stage {
     const person = new Person(this, id, position);
     this.#people.set(id, person);
     return person;
+  }
+
+  #pathTo(person: Person, spot: string): readonly Position[] {
+    const goal = centerOf(this.#findSpot(spot));
+    const solids = this.#solidsFor(person);
+    return findPath(person.position, goal, solids, roomArea(this.#room)).points;
   }
 
   /** Everything this person cannot walk through, other people included (RF07). */

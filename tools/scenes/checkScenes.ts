@@ -6,6 +6,7 @@ import {
   SIDES,
   type Step,
 } from '../../src/core/scenes/script.ts';
+import { waitOf } from '../../src/core/scenes/replay.ts';
 import type { Room } from '../../src/game/rooms/room.ts';
 import type { ContentFile, Problem } from '../content/checkContent.ts';
 
@@ -139,6 +140,11 @@ export function checkScenes({ files, rooms, texts, sounds, people }: ScenesToChe
         reportStep(`An interaction cannot have "${kind}".`);
       }
       if (step.do === 'untilHappened') waits.push({ id: step.id, current, report: reportStep });
+
+      const wait = waitOf(step);
+      if (wait !== undefined && checked.some((other) => waitOf(other) === wait)) {
+        reportStep(`The scene already waits for "${wait}", and could not continue here (RF61).`);
+      }
 
       checked.push({ ...step, ...condition });
       if (step.do === 'go') {

@@ -47,6 +47,12 @@ export type Step = Condition &
     | { do: 'remember'; fact: string }
   );
 
+/** The steps that change the room until Rember leaves it. */
+export type LastingStep = Extract<
+  Step,
+  { do: 'walk' | 'look' | 'pose' | 'show' | 'hide' | 'leave' | 'camera' | 'hint' }
+>;
+
 /**
  * A scene, already checked by tools/scenes. It starts when Rember enters the room or, with "with",
  * when he interacts with someone or something there.

@@ -227,4 +227,12 @@ describe('scene checker', () => {
       expect.stringContaining('no assets/people/character_seiva.png'),
     );
   });
+
+  it('RF61: refuses two waits for the same thing, because a save could not tell them apart', () => {
+    const steps = ['{ until: kitchen }', '{ wait: 1 }', '{ until: kitchen }'];
+
+    expect(problemsOf({ scene_a: withSteps(...steps) })).toEqual([
+      expect.stringContaining('already waits for "kitchen"'),
+    ]);
+  });
 });

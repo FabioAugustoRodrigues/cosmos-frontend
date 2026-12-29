@@ -18,3 +18,14 @@ export function drawStar(scene: Scene, color: string, outline?: string): GameObj
     .fillRect(-4, 0, 9, 1)
     .fillRect(-1, -1, 3, 3);
 }
+
+/** The same star, larger, with points that get thin. Drawn pixel by pixel, never enlarged (RF90). */
+export function drawLargeStar(scene: Scene, color: string, radius: number): GameObjects.Graphics {
+  const star = scene.add.graphics().fillStyle(colorNumber(color));
+
+  for (let y = -radius; y <= radius; y++) {
+    const half = Math.round((Math.sqrt(radius) - Math.sqrt(Math.abs(y))) ** 2);
+    star.fillRect(-half, y, half * 2 + 1, 1);
+  }
+  return star;
+}

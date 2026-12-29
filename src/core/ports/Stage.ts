@@ -1,4 +1,4 @@
-import type { HintAction, Line, Side } from '../scenes/script';
+import type { HintAction, LastingStep, Line, Side } from '../scenes/script';
 
 /**
  * Port: who shows a scene. The core says what happens, and each promise ends when it has happened,
@@ -28,6 +28,8 @@ export interface Stage {
   wait(milliseconds: number): Promise<void>;
   /** Gives the control to the player until Rember reaches a spot. */
   playerReaches(spot: string): Promise<void>;
+  /** Leaves the room as after these steps, at once and without showing them (RF61). */
+  restore(steps: readonly LastingStep[]): void;
   /** Takes Rember to another room. */
   go(room: string, entrance: string): Promise<void>;
 }

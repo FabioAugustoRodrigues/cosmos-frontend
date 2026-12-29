@@ -73,8 +73,13 @@ Rember must be close and looking at the target (RN113). The distance is in `src/
 
 With a list, `if` needs all of them, and `unless` needs none of them.
 
-What happened is kept only while the page is open, until item 2.8.
+## Saving
+
+The game saves at each `until`, after each interaction and at the end of each scene. Whoever closes the game in the middle continues from the last `until` that started, with the room as it was, or from the start of the scene when there was none. A long scene without `until` is lost when the player closes it.
+
+- A scene cannot wait twice for the same thing, because the save would not know where it stopped.
+- Changing the ID of a scene or of a fact makes old saves forget it.
 
 ## Checker
 
-`npm run content` shows the file and the line of each problem: a text, character, spot, layer, piece of furniture, pose, sound, room or entrance that does not exist, a step written in the wrong way, and a condition that nothing makes happen (RF57). It also finds a person or object without interaction (RF52) and a scene that would wait forever (RN54). The same check stops the build.
+`npm run content` shows the file and the line of each problem: a text, character, spot, layer, piece of furniture, pose, sound, room or entrance that does not exist, a step written in the wrong way, and a condition that nothing makes happen (RF57). It also finds a person or object without interaction (RF52) and a scene that would wait forever (RN54) or that waits twice for the same thing (RF61). The same check stops the build.
