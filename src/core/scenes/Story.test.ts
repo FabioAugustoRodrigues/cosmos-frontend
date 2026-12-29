@@ -3,7 +3,7 @@ import { MemoryStage } from '../../adapters/stage/MemoryStage';
 import type { SceneScript, Step } from './script';
 import { Story } from './Story';
 
-const say = (text: string): Step => ({ do: 'say', line: { speaker: 'character_seiva', text } });
+const say = (text: string): Step => ({ do: 'say', line: { speaker: 'character_kipi', text } });
 const scene = (id: string, steps: Step[], changes: Partial<SceneScript> = {}): SceneScript => ({
   id,
   room: 'house',
@@ -136,14 +136,14 @@ describe('story', () => {
   it('RN114: an interaction repeats, unless there is another one for later', async () => {
     const story = new Story([
       scene('scene_shelf', [say('again')], { with: 'item_shelf' }),
-      scene('scene_seiva_1', [say('first')], { with: 'seiva', unless: ['scene_seiva_1'] }),
-      scene('scene_seiva_2', [say('second')], { with: 'seiva', if: ['scene_seiva_1'] }),
+      scene('scene_kipi_1', [say('first')], { with: 'kipi', unless: ['scene_kipi_1'] }),
+      scene('scene_kipi_2', [say('second')], { with: 'kipi', if: ['scene_kipi_1'] }),
     ]);
 
     expect(await interact(story, 'item_shelf')).toEqual(['say again']);
     expect(await interact(story, 'item_shelf')).toEqual(['say again']);
-    expect(await interact(story, 'seiva')).toEqual(['say first']);
-    expect(await interact(story, 'seiva')).toEqual(['say second']);
+    expect(await interact(story, 'kipi')).toEqual(['say first']);
+    expect(await interact(story, 'kipi')).toEqual(['say second']);
   });
 
   it('RF53: tells when there is nothing to interact with', async () => {
@@ -249,11 +249,49 @@ describe('story', () => {
     ]);
   });
 
+  it('RF59: places someone, makes them go with Rember and gives a light', async () => {
+    const character = 'character_kipi';
+    const story = new Story([
+      scene('scene_a', [
+        { do: 'place', character, spot: 'jars' },
+        { do: 'follow', character },
+        { do: 'light', character: 'character_rember' },
+      ]),
+    ]);
+
+    expect(await enter(story)).toEqual([
+      'place character_kipi jars',
+      'follow character_kipi',
+      'light character_rember',
+    ]);
+  });
+
+  it('RN122: tells the sound of what the player searches for, until it is found', async () => {
+    const story = new Story([
+      scene('scene_a', [
+        { do: 'untilHappened', id: 'scene_candle' },
+        { do: 'untilHappened', id: 'scene_found', hear: 'rattle' },
+      ]),
+      scene('scene_candle', [say('light')], { with: 'candle' }),
+      scene('scene_found', [say('found')], { with: 'kipi' }),
+    ]);
+    const ending = story.enter('house', new MemoryStage());
+
+    expect(story.searching).toBeUndefined();
+    await interact(story, 'candle');
+    await Promise.resolve();
+    expect(story.searching).toBe('rattle');
+    expect(story.isMandatory('kipi', 'house')).toBe(true);
+    await interact(story, 'kipi');
+    await ending;
+    expect(story.searching).toBeUndefined();
+  });
+
   it('RF50, RF54: shows tutorials, moves the camera, takes someone out and ends', async () => {
     const story = new Story([
       scene('scene_a', [
         { do: 'hint', text: 'ui_hint', action: 'walk' },
-        { do: 'camera', character: 'character_seiva' },
+        { do: 'camera', target: 'character_kipi' },
         { do: 'leave', character: 'character_rember' },
         { do: 'end', text: 'ui_end' },
       ]),
@@ -261,7 +299,7 @@ describe('story', () => {
 
     expect(await enter(story, 'house')).toEqual([
       'hint ui_hint walk',
-      'camera character_seiva',
+      'camera character_kipi',
       'leave character_rember',
       'end ui_end',
     ]);

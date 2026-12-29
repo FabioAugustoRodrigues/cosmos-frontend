@@ -25,22 +25,25 @@ The songs are in `content/songs.yaml`, outside the languages, because they are t
 
 The name of a character is the text of its ID, in `characters.yaml`. The rest is found by the name of the file, so adding or replacing one does not change the code (RN98):
 
-| File                                 | What it is                            | Without it                          |
-| ------------------------------------ | ------------------------------------- | ----------------------------------- |
-| `assets/people/character_<x>.png`    | The person in the room                | The checker shows an error          |
-| `assets/portraits/character_<x>.png` | Portrait of 64 × 64 pixels            | The text uses the whole box         |
-| `assets/voices/character_<x>.wav`    | Sound of each letter, of up to 0.05 s | The lines of the character are mute |
+| File                                 | What it is                                                                                 | Without it                          |
+| ------------------------------------ | ------------------------------------------------------------------------------------------ | ----------------------------------- |
+| `assets/people/character_<x>.png`    | The person in the room                                                                     | The checker shows an error          |
+| `assets/portraits/character_<x>.png` | Portrait of 64 × 64 pixels. Another face is another file, such as `character_kipi_shy.png` | The text uses the whole box         |
+| `assets/voices/character_<x>.wav`    | Sound of each letter, of up to 0.05 s                                                      | The lines of the character are mute |
 
 The other sounds of the game are in `assets/sounds/`.
 
 An image in `assets/people/` has one of these formats. In all of them, the feet are 4 pixels above the bottom, in the middle.
 
-| Who      | Size                | Drawings                                                                                                       |
-| -------- | ------------------- | -------------------------------------------------------------------------------------------------------------- |
-| Walks    | 160 × 192           | Drawings of 32 × 48. Rows: down, up, left, right. Columns: standing, and the four moments of the walk          |
-| Is still | 32 wide, any height | One. Someone sitting has empty space below, because the point on the map is on the floor, in front of the seat |
+| Who      | Size                                | Drawings                                                                                                               |
+| -------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Walks    | 160 × 192                           | Drawings of 32 × 48. Rows: down, up, left, right. Columns: standing, and the four moments of the walk                  |
+| Is still | 32 wide, any height                 | One. Someone sitting has empty space below, because the point on the map is on the floor, in front of the seat         |
+| Floats   | 32 × a number of drawings, 192 high | Drawings of 32 × 48. The rows are the same as for who walks. The columns play one after the other, all the time (RF59) |
 
-Someone still can also have an image with `_idle` after the ID, such as `character_seiva_idle.png`, to breathe, blink and follow Rember with the eyes (RF96). It has 4 columns (looking to the left, ahead, to the right, and with the eyes closed) and 3 rows (breathing out, half and in), each with the size of the still drawing.
+Someone still can also have an image with `_idle` after the ID, such as `character_example_idle.png`, to breathe, blink and follow Rember with the eyes (RF96). It has 4 columns (looking to the left, ahead, to the right, and with the eyes closed) and 3 rows (breathing out, half and in), each with the size of the still drawing.
+
+A pose can also be a single row of drawings of 32 × 48, which play from the first one and start again after the last. Each one shows for 0.11 s. Who floats and is not moving turns the eyes to Rember.
 
 A pose, such as carrying a candle, is another image with its name after the ID: `character_rember_candle.png` ([scenes.md](scenes.md#steps)). What each character looks like is in the [visual guide](../../cosmos-docs/design/visual-guide.md#people).
 

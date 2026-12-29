@@ -1,6 +1,6 @@
 import type { Position, Solid } from './room.ts';
 
-/** Pixels per second. Crosses Seiva's house in about 8 seconds. */
+/** Pixels per second. Crosses Rember's house in about 8 seconds. */
 export const WALK_SPEED = 90;
 
 /** The feet are a circle, so that Rember slides along walls and around corners. */

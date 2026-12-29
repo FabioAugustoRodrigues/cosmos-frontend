@@ -1,8 +1,8 @@
-room: seiva_house
+room: rember_house
 with: item_candle
 unless: fact_prologue_1_candle
 steps:
-  - { say: scene_prologue_1_candle_1, by: character_rember }
-  - hide: candle_in_kitchen
+  - hide: [candle, dark]
   - { pose: character_rember, as: candle }
+  - light: character_rember
   - remember: fact_prologue_1_candle

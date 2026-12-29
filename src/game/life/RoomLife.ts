@@ -1,7 +1,15 @@
 import { type GameObjects, type Scene, Scenes, type Sound } from 'phaser';
 import { assetKey } from '../assets';
 import { colorNumber, IVORY, LIGHT_SILVER, SILVER_GRAY, SMOKE_BLACK } from '../colors';
-import type { Area, LifePart, Solid } from '../rooms/room';
+import {
+  type Area,
+  type LifePart,
+  type Position,
+  type Room,
+  roomArea,
+  type Solid,
+} from '../rooms/room';
+import { Darkness } from './Darkness';
 import { FlameGlow } from './FlameGlow';
 import { alongLine, gust, heartbeat, random, slitsLeft, sway } from './motion';
 import { type Caster, shadowOf } from './shadows';
@@ -25,6 +33,17 @@ const VOLUME = 0.35;
 
 type PartOf<T extends LifePart['type']> = Extract<LifePart, { type: T }>;
 
+/** A flame in the hands of someone. */
+export interface CarriedFlame {
+  area: Area;
+  /** Behind the body: only its light is seen. */
+  isHidden: boolean;
+  /** Where the feet are. */
+  floor: Position;
+  /** How visible who carries it is, from 0 to 1. */
+  alpha: number;
+}
+
 /** What the room tells about itself in each frame. */
 export interface Surroundings {
   /** Whether this layer or piece is showing. */
@@ -33,7 +52,12 @@ export interface Surroundings {
   setStrength(name: string, alpha: number): void;
   /** What can have a shadow. */
   casters: readonly Caster[];
+  /** The flame that someone carries, if there is one (RF59). */
+  carried?: CarriedFlame | undefined;
 }
+
+/** What the life of a room needs to know about it. */
+type LivingRoom = Pick<Room, 'life' | 'walls' | 'columns' | 'rows'>;
 
 /** The depths of the drawings of the room. */
 export interface Depths {
@@ -55,10 +79,11 @@ export class RoomLife {
   readonly #flames: { flame: PartOf<'flame'>; glow: FlameGlow }[];
   readonly #winds: Wind[];
   readonly #sounds: { goesWith: string; sound: Sound.BaseSound }[];
+  readonly #hand: { glow: FlameGlow; darkness: Darkness };
   /** The layers with slits, which beat, and when each one went out. */
   readonly #beating = new Map<string, number | undefined>();
 
-  constructor(scene: Scene, parts: readonly LifePart[], walls: readonly Solid[], depths: Depths) {
+  constructor(scene: Scene, { life: parts, walls, ...size }: LivingRoom, depths: Depths) {
     this.#parts = parts;
     this.#walls = walls;
     // Created first, to stay below the shadows of the same depth.
@@ -66,6 +91,10 @@ export class RoomLife {
       flame,
       glow: new FlameGlow(scene, depths.floor, depths.front),
     }));
+    this.#hand = {
+      glow: new FlameGlow(scene, depths.floor, depths.front),
+      darkness: new Darkness(scene, roomArea(size), depths.front - 1),
+    };
     this.#floor = scene.add.graphics().setDepth(depths.floor);
     this.#front = scene.add.graphics().setDepth(depths.front);
     this.#winds = this.#all('wind').map(({ shape }) => new Wind(shape));
@@ -100,6 +129,7 @@ export class RoomLife {
       if (isOn(flame)) this.#drawFlame(flame, glow, time, room.casters);
       else glow.hide();
     }
+    this.#drawCarried(room, time);
     for (const { goesWith, sound } of this.#sounds) {
       setVolume(sound, goesWith === '' || room.isShowing(goesWith) ? VOLUME : 0);
     }
@@ -189,6 +219,24 @@ export class RoomLife {
     }
   }
 
+  /** The light goes with who carries it, and the rest of the room is dark. */
+  #drawCarried({ carried, casters }: Surroundings, time: number): void {
+    const { glow, darkness } = this.#hand;
+    if (carried === undefined) {
+      glow.hide();
+      darkness.hide();
+      return;
+    }
+
+    const { area, floor, isHidden, alpha } = carried;
+    const movement = sway(time);
+    const middle = { x: area.x + area.width / 2, y: floor.y - 8 };
+    glow.show(middle, area.height * alpha, strengthAt(time));
+    darkness.show(middle);
+    this.#drawShadows(floor, movement, casters);
+    if (!isHidden && alpha === 1) this.#drawFire(area, movement, time);
+  }
+
   #drawFlame(
     flame: PartOf<'flame'>,
     glow: FlameGlow,
@@ -203,10 +251,17 @@ export class RoomLife {
     // The floor below the flame: what it stands on is the closest thing under it.
     const below = casters.filter((c) => isUnder(c, middle, bottom));
     const light = { x: middle, y: Math.max(bottom, ...below.map((c) => c.y)) };
-    const strength = (movement + sway(time * 1.7 + 900)) / 2;
-    glow.show({ x: middle + movement * 3, y: bottom - 4 }, height, strength);
+    glow.show({ x: middle + movement * 3, y: bottom - 4 }, height, strengthAt(time));
+    this.#drawShadows(
+      light,
+      movement,
+      casters.filter((c) => !below.includes(c)),
+    );
+    this.#drawFire(flame, movement, time);
+  }
+
+  #drawShadows(light: Position, movement: number, casters: readonly Caster[]): void {
     for (const caster of casters) {
-      if (below.includes(caster)) continue;
       const shadow = shadowOf(caster, light, movement, this.#walls);
       if (shadow === undefined) continue;
       this.#floor.fillStyle(colorNumber(SMOKE_BLACK), shadow.alpha);
@@ -217,8 +272,6 @@ export class RoomLife {
       });
       this.#floor.closePath().fillPath();
     }
-
-    this.#drawFire(flame, movement, time);
   }
 
   /** Row by row, from the wick up. The higher, the more it moves. */
@@ -236,6 +289,11 @@ export class RoomLife {
         this.#front.fillStyle(color, 1).fillRect(left + 1, top, 2, 1);
     }
   }
+}
+
+/** How strong the light of a flame is, from -1 to 1. */
+function strengthAt(time: number): number {
+  return (sway(time) + sway(time * 1.7 + 900)) / 2;
 }
 
 function isUnder({ x, y, width }: Caster, middle: number, bottom: number): boolean {

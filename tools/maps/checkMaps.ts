@@ -19,7 +19,7 @@ import { checkTilesets, type Tileset } from './checkTilesets.ts';
 import { areaOf, besides, type Json, list, parse, solidOf } from './tiled.ts';
 
 export interface MapFile {
-  /** Relative to the maps folder, such as seiva_house.tmj. */
+  /** Relative to the maps folder, such as rember_house.tmj. */
   path: string;
   source: string;
 }
@@ -288,7 +288,7 @@ function readPoints(
     } else if (type === 'door') {
       const [, room, entrance] = DOOR_FORMAT.exec(name) ?? [];
       if (room === undefined || entrance === undefined) {
-        report(`${label}: the name must be "room/entrance", such as "seiva_house/start".`);
+        report(`${label}: the name must be "room/entrance", such as "rember_house/start".`);
         continue;
       }
       points.push({ type, room, entrance, ...area });

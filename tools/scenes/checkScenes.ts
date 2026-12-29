@@ -19,6 +19,8 @@ export interface ScenesToCheck {
   sounds: ReadonlySet<string>;
   /** The names of the files in assets/people. */
   people: ReadonlySet<string>;
+  /** The names of the files in assets/portraits. */
+  portraits: ReadonlySet<string>;
 }
 
 export interface CheckedScenes {
@@ -35,6 +37,9 @@ const STEPS: Record<string, readonly string[]> = {
   say: ['say', 'by'],
   sing: ['sing', 'by'],
   walk: ['walk', 'to'],
+  place: ['place', 'at'],
+  follow: ['follow'],
+  light: ['light'],
   look: ['look', 'to'],
   pose: ['pose', 'as'],
   sound: ['sound'],
@@ -46,13 +51,16 @@ const STEPS: Record<string, readonly string[]> = {
   hide: ['hide'],
   wait: ['wait'],
   until: ['until'],
+  search: ['search', 'hear'],
   go: ['go'],
   remember: ['remember'],
 };
+/** The fields that can be missing. */
+const OPTIONAL: Record<string, readonly string[]> = { say: ['face'] };
 const CONDITIONS = ['if', 'unless'];
 
 /** An interaction can happen while a scene waits, so it cannot wait or change rooms too. */
-const NOT_IN_INTERACTIONS = ['until', 'go', 'end'];
+const NOT_IN_INTERACTIONS = ['until', 'search', 'go', 'end'];
 
 /** Rember is in every room, without a point on the map. */
 const REMBER = 'character_rember';
@@ -66,7 +74,14 @@ const HAPPENING_FORMAT = /^(fact|scene)_/;
 const FACT_FORMAT = /^fact(?:_[a-z0-9]+)+$/;
 
 /** Checks every scene, so that an error appears before anyone plays it (RF57). */
-export function checkScenes({ files, rooms, texts, sounds, people }: ScenesToCheck): CheckedScenes {
+export function checkScenes({
+  files,
+  rooms,
+  texts,
+  sounds,
+  people,
+  portraits,
+}: ScenesToCheck): CheckedScenes {
   const scenes: SceneScript[] = [];
   const problems: Problem[] = [];
   const conditions: { id: string; report: Report }[] = [];
@@ -131,6 +146,7 @@ export function checkScenes({ files, rooms, texts, sounds, people }: ScenesToChe
         texts,
         sounds,
         people,
+        portraits,
         report: reportStep,
       });
       if (step === undefined) continue;
@@ -233,9 +249,10 @@ interface StepContext extends Omit<ScenesToCheck, 'files'> {
 }
 
 function readStep(fields: Fields, context: StepContext): Step | undefined {
-  const { current, rooms, texts, sounds, people, report } = context;
-  const own = Object.keys(fields).filter((field) => !CONDITIONS.includes(field));
-  const kind = own.find((field) => field in STEPS);
+  const { current, rooms, texts, sounds, people, portraits, report } = context;
+  const all = Object.keys(fields).filter((field) => !CONDITIONS.includes(field));
+  const kind = all.find((field) => field in STEPS);
+  const own = all.filter((field) => !OPTIONAL[kind ?? '']?.includes(field));
   const expected = STEPS[kind ?? ''];
 
   if (kind === undefined || expected === undefined) {
@@ -269,12 +286,35 @@ function readStep(fields: Fields, context: StepContext): Step | undefined {
       needsText(name);
       const sung = kind === 'sing';
       if (name.startsWith('song_') !== sung) report('A song, and only a song, uses "sing" (RN56).');
-      return { do: 'say', line: { speaker, text: name, ...(sung ? { sung } : {}) } };
+      const face = fields.face === undefined ? undefined : String(fields.face);
+      if (face !== undefined && !portraits.has(`${speaker}_${face}`)) {
+        report(`There is no assets/portraits/${speaker}_${face}.png.`);
+      }
+      return {
+        do: 'say',
+        line: {
+          speaker,
+          text: name,
+          ...(sung ? { sung } : {}),
+          ...(face === undefined ? {} : { face }),
+        },
+      };
     }
     case 'walk':
       if (name !== REMBER) needsPoint('character', name);
       needsPoint('spot', String(fields.to));
       return { do: 'walk', character: name, spot: String(fields.to) };
+    case 'place':
+      if (name !== REMBER) needsPoint('character', name);
+      needsPoint('spot', String(fields.at));
+      return { do: 'place', character: name, spot: String(fields.at) };
+    case 'follow':
+      if (name === REMBER) report('Rember cannot follow himself.');
+      else needsPoint('character', name);
+      return { do: 'follow', character: name };
+    case 'light':
+      if (name !== REMBER) needsPoint('character', name);
+      return { do: 'light', character: name };
     case 'look': {
       if (name !== REMBER) needsPoint('character', name);
       const side = SIDES.find((s) => s === fields.to);
@@ -295,9 +335,11 @@ function readStep(fields: Fields, context: StepContext): Step | undefined {
       return { do: 'hint', text: name, action: action ?? 'continue' };
     }
     case 'camera':
+      if (name !== REMBER) needsPoint(name.startsWith('character_') ? 'character' : 'spot', name);
+      return { do: 'camera', target: name };
     case 'leave':
       if (name !== REMBER) needsPoint('character', name);
-      return { do: kind, character: name };
+      return { do: 'leave', character: name };
     case 'end':
       needsText(name);
       return { do: 'end', text: name };
@@ -324,11 +366,22 @@ function readStep(fields: Fields, context: StepContext): Step | undefined {
       if (HAPPENING_FORMAT.test(name)) return { do: 'untilHappened', id: name };
       needsPoint('spot', name);
       return { do: 'until', spot: name };
+    case 'search': {
+      const hear = String(fields.hear);
+      if (!HAPPENING_FORMAT.test(name)) {
+        report(`"${name}" must be a fact or a scene (RN122).`);
+        return undefined;
+      }
+      if (!sounds.has(hear)) report(`There is no assets/sounds/${hear}.wav.`);
+      return { do: 'untilHappened', id: name, hear };
+    }
     case 'go': {
       const [room = '', entrance = ''] = name.split('/');
       const points = rooms[room]?.points ?? [];
       if (!points.some((p) => p.type === 'entrance' && p.name === entrance)) {
-        report(`"${name}" must be a room and an entrance that exist, such as "seiva_house/start".`);
+        report(
+          `"${name}" must be a room and an entrance that exist, such as "rember_house/start".`,
+        );
       }
       return { do: 'go', room, entrance };
     }

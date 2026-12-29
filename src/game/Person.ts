@@ -1,7 +1,7 @@
 import type { Scene } from 'phaser';
 import type { Side } from '../core/scenes/script';
 import { Figure } from './Figure';
-import { directionOf, sideOf } from './people/sheet';
+import { directionOf, flameAt, sideOf } from './people/sheet';
 import { followPath } from './rooms/path';
 import type { Area, Position, Solid } from './rooms/room';
 import { personSolid } from './rooms/walking';
@@ -39,6 +39,13 @@ export class Person {
     return { x: x - 7, y: y - 4, width: 14, height: 6 };
   }
 
+  /** The flame of the candle in the hands, and whether the body hides it (RF59). */
+  get flame(): { area: Area; isHidden: boolean } {
+    const { x, y } = this.figure;
+    const walked = this.#moved ? this.#walked : 0;
+    return { area: flameAt({ x, y }, this.#side, walked), isHidden: this.#side === 'up' };
+  }
+
   get solid(): Solid {
     return personSolid(this.#position);
   }
@@ -57,6 +64,19 @@ export class Person {
     this.#side = sideOf(direction, this.#side);
     this.figure.standAt(position);
     this.figure.show(this.#side, this.#moved ? this.#walked : 0);
+  }
+
+  /** Goes at once to another place, and forgets where it was going. */
+  appearAt(position: Position): void {
+    this.stop();
+    this.#position = position;
+    this.figure.standAt(position);
+  }
+
+  stop(): void {
+    this.#path = [];
+    this.#arrived?.();
+    this.#arrived = undefined;
   }
 
   /** Turns to one side, without walking. */

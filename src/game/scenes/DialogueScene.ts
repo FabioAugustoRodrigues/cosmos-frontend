@@ -89,11 +89,16 @@ export class DialogueScene extends Scene {
     });
     this.#controls = new Controls(this);
     this.#conversation = new Conversation(
-      this.#setup.lines.flatMap(({ speaker, text, sung }) =>
+      this.#setup.lines.flatMap(({ speaker, text, sung, face }) =>
         splitPages(this.#content.text(text), (part) => this.#measure(part), {
           width: this.#textArea(speaker).width,
           lines: Math.min(MOST_LINES, Math.floor((this.#box.height - PADDING) / this.#lineHeight)),
-        }).map((page) => ({ speaker, text: page, ...(sung ? { song: text } : {}) })),
+        }).map((page) => ({
+          speaker,
+          text: page,
+          ...(sung ? { song: text } : {}),
+          ...(face === undefined ? {} : { face }),
+        })),
       ),
     );
   }
@@ -122,7 +127,8 @@ export class DialogueScene extends Scene {
     if (page.song !== this.#page?.song) this.#playSong(page.song);
     this.#page = page;
 
-    const portrait = assetKey('portraits', page.speaker);
+    const name = page.face === undefined ? page.speaker : `${page.speaker}_${page.face}`;
+    const portrait = assetKey('portraits', name);
     const hasPortrait = this.textures.exists(portrait);
     this.#portraitFrame.setVisible(hasPortrait);
     this.#portrait.setVisible(hasPortrait);
@@ -132,10 +138,10 @@ export class DialogueScene extends Scene {
     this.#text.setPosition(x, y);
 
     // The name stays on the top edge of the box.
-    const name = this.#content.text(page.speaker);
-    const [width, height] = [this.#measure(name) + 12, this.#lineHeight + 2];
+    const speaker = this.#content.text(page.speaker);
+    const [width, height] = [this.#measure(speaker) + 12, this.#lineHeight + 2];
     const top = this.#box.y - height + 1;
-    this.#name.setText(name).setPosition(this.#box.x + PADDING + 6, top + 2);
+    this.#name.setText(speaker).setPosition(this.#box.x + PADDING + 6, top + 2);
     this.#nameFrame
       .clear()
       .fillStyle(colorNumber(LIGHT_SILVER))

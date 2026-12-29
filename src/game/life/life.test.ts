@@ -53,10 +53,10 @@ describe('life of a room', () => {
   });
 
   it('RF96: the eyes follow Rember', () => {
-    const seiva = { x: 348, y: 386 };
-    expect(lookAt(seiva, { x: 563, y: 196 })).toBe('right');
-    expect(lookAt(seiva, { x: 200, y: 300 })).toBe('left');
-    expect(lookAt(seiva, { x: 350, y: 420 })).toBe('front');
+    const kipi = { x: 348, y: 386 };
+    expect(lookAt(kipi, { x: 563, y: 196 })).toBe('right');
+    expect(lookAt(kipi, { x: 200, y: 300 })).toBe('left');
+    expect(lookAt(kipi, { x: 350, y: 420 })).toBe('front');
   });
 
   it('RF96: a light goes along the line, around its corners', () => {

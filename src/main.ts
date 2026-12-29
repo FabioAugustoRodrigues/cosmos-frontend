@@ -10,5 +10,5 @@ createGame('game', {
   store: new BrowserProgressStore(() => window.localStorage),
   roomFiles,
   scenes,
-  start: { room: 'seiva_house', entrance: 'desk' },
+  start: { room: 'rember_house', entrance: 'desk' },
 });

@@ -19,7 +19,7 @@ const room = (layers: string[], ...points: RoomPoint[]): Room => ({
 const rooms = {
   house: room(
     ['floor', 'light'],
-    { type: 'character', contentId: 'character_seiva', ...area },
+    { type: 'character', contentId: 'character_kipi', ...area },
     { type: 'object', contentId: 'item_candle', ...area },
     { type: 'spot', name: 'kitchen', ...area },
   ),
@@ -27,18 +27,20 @@ const rooms = {
 };
 const texts = {
   'pt-BR': {
-    character_seiva: 'Seiva',
+    character_kipi: 'Kipi',
     character_rember: 'Rember',
     scene_a_1: 'Achei.',
     song_a: 'Uân',
   },
 };
 
-const people = new Set(['character_rember', 'character_rember_candle', 'character_seiva']);
+const people = new Set(['character_rember', 'character_rember_candle', 'character_kipi']);
+
+const portraits = new Set(['character_kipi', 'character_kipi_shy']);
 
 /** So that everybody has an interaction. */
 const INTERACTIONS = {
-  scene_z_seiva: 'room: house\nwith: character_seiva\nsteps: [{ wait: 1 }]',
+  scene_z_kipi: 'room: house\nwith: character_kipi\nsteps: [{ wait: 1 }]',
   scene_z_candle: 'room: house\nwith: item_candle\nsteps: [{ remember: fact_taken }]',
 };
 
@@ -48,7 +50,7 @@ function check(scenes: Record<string, string>, interactions: object = INTERACTIO
     path: `scenes/${id}.yaml`,
     source,
   }));
-  return checkScenes({ files, rooms, texts, sounds: new Set(['click']), people });
+  return checkScenes({ files, rooms, texts, sounds: new Set(['click']), people, portraits });
 }
 
 const problemsOf = (sources: Record<string, string>) => check(sources).problems.map(formatProblem);
@@ -58,20 +60,26 @@ const withSteps = (...steps: string[]) =>
 describe('scene checker', () => {
   it('RF50: reads every kind of step', () => {
     const source = withSteps(
-      '{ say: scene_a_1, by: character_seiva }',
+      '{ say: scene_a_1, by: character_kipi }',
+      '{ say: scene_a_1, by: character_kipi, face: shy }',
       '{ walk: character_rember, to: kitchen }',
+      '{ place: character_kipi, at: kitchen }',
+      '{ follow: character_kipi }',
+      '{ light: character_rember }',
       '{ look: character_rember, to: up }',
       '{ pose: character_rember, as: candle }',
       '{ pose: character_rember, as: normal }',
       '{ sound: click }',
-      '{ sing: song_a, by: character_seiva }',
+      '{ sing: song_a, by: character_kipi }',
       '{ hint: scene_a_1, for: walk }',
-      '{ camera: character_seiva }',
+      '{ camera: character_kipi }',
+      '{ camera: kitchen }',
       '{ leave: character_rember }',
       '{ hide: [floor, light] }',
       '{ show: [light, candle] }',
       '{ wait: 500 }',
       '{ until: kitchen }',
+      '{ search: fact_taken, hear: click }',
       '{ remember: fact_candle }',
       '{ go: ship/start, if: fact_candle }',
     );
@@ -84,20 +92,29 @@ describe('scene checker', () => {
           id: 'scene_a',
           room: 'house',
           steps: [
-            { do: 'say', line: { speaker: 'character_seiva', text: 'scene_a_1' } },
+            { do: 'say', line: { speaker: 'character_kipi', text: 'scene_a_1' } },
+            {
+              do: 'say',
+              line: { speaker: 'character_kipi', text: 'scene_a_1', face: 'shy' },
+            },
             { do: 'walk', character: 'character_rember', spot: 'kitchen' },
+            { do: 'place', character: 'character_kipi', spot: 'kitchen' },
+            { do: 'follow', character: 'character_kipi' },
+            { do: 'light', character: 'character_rember' },
             { do: 'look', character: 'character_rember', side: 'up' },
             { do: 'pose', character: 'character_rember', pose: 'candle' },
             { do: 'pose', character: 'character_rember' },
             { do: 'sound', sound: 'click' },
-            { do: 'say', line: { speaker: 'character_seiva', text: 'song_a', sung: true } },
+            { do: 'say', line: { speaker: 'character_kipi', text: 'song_a', sung: true } },
             { do: 'hint', text: 'scene_a_1', action: 'walk' },
-            { do: 'camera', character: 'character_seiva' },
+            { do: 'camera', target: 'character_kipi' },
+            { do: 'camera', target: 'kitchen' },
             { do: 'leave', character: 'character_rember' },
             { do: 'hide', names: ['floor', 'light'] },
             { do: 'show', names: ['light', 'candle'] },
             { do: 'wait', milliseconds: 500 },
             { do: 'until', spot: 'kitchen' },
+            { do: 'untilHappened', id: 'fact_taken', hear: 'click' },
             { do: 'remember', fact: 'fact_candle' },
             { do: 'go', room: 'ship', entrance: 'start', if: ['fact_candle'] },
           ],
@@ -107,20 +124,28 @@ describe('scene checker', () => {
   });
 
   it.each([
-    ['{ say: scene_a_2, by: character_seiva }', '"scene_a_2" does not exist'],
+    ['{ say: scene_a_2, by: character_kipi }', '"scene_a_2" does not exist'],
     ['{ say: scene_a_1, by: character_unica }', '"character_unica" does not exist'],
     ['{ say: scene_a_1, by: scene_a_1 }', 'is not a character'],
     ['{ say: scene_a_1 }', '"say" and "by"'],
     ['{ walk: character_unica, to: kitchen }', 'no character "character_unica"'],
-    ['{ walk: character_seiva, to: garden }', 'no spot "garden"'],
+    ['{ walk: character_kipi, to: garden }', 'no spot "garden"'],
     ['{ until: garden }', 'no spot "garden"'],
-    ['{ pose: character_seiva, as: candle }', 'no assets/people/character_seiva_candle.png'],
+    ['{ pose: character_kipi, as: candle }', 'no assets/people/character_kipi_candle.png'],
     ['{ pose: character_unica, as: normal }', 'no character "character_unica"'],
     ['{ look: character_rember, to: kitchen }', '"to" must be one of these'],
-    ['{ sing: scene_a_1, by: character_seiva }', 'uses "sing"'],
-    ['{ say: song_a, by: character_seiva }', 'uses "sing"'],
+    ['{ sing: scene_a_1, by: character_kipi }', 'uses "sing"'],
+    ['{ say: song_a, by: character_kipi }', 'uses "sing"'],
     ['{ hint: scene_a_1, for: dance }', '"for" must be one of these'],
     ['{ camera: character_unica }', 'no character "character_unica"'],
+    ['{ camera: garden }', 'no spot "garden"'],
+    ['{ say: scene_a_1, by: character_kipi, face: sad }', 'character_kipi_sad.png'],
+    ['{ place: character_kipi, at: garden }', 'no spot "garden"'],
+    ['{ follow: character_rember }', 'cannot follow himself'],
+    ['{ light: character_unica }', 'no character "character_unica"'],
+    ['{ search: fact_taken }', '"search" and "hear"'],
+    ['{ search: fact_taken, hear: boom }', 'no assets/sounds/boom.wav'],
+    ['{ search: kitchen, hear: click }', 'must be a fact or a scene'],
     ['{ end: ui_end }', '"ui_end" does not exist'],
     ['{ sound: boom }', 'no assets/sounds/boom.wav'],
     ['{ hide: roof }', 'no tile layer or piece of furniture "roof"'],
@@ -128,7 +153,7 @@ describe('scene checker', () => {
     ['{ wait: soon }', 'number of milliseconds'],
     ['{ go: ship/back }', 'a room and an entrance that exist'],
     ['{ remember: candle }', 'must be a fact'],
-    ['{ dance: character_seiva }', 'must be one of these'],
+    ['{ dance: character_kipi }', 'must be one of these'],
     ['{ wait: 5, if: fact_unknown }', 'Nothing makes "fact_unknown" happen'],
     ['{ wait: 5, unless: 3 }', '"unless" must have one ID'],
   ])('RF57: refuses the step %s', (step, message) => {
@@ -160,7 +185,7 @@ describe('scene checker', () => {
 
     expect(problems).toEqual([]);
     expect(scenes[0]?.steps).toEqual([{ do: 'untilHappened', id: 'fact_taken' }]);
-    expect(scenes[1]).toMatchObject({ id: 'scene_z_seiva', with: 'character_seiva' });
+    expect(scenes[1]).toMatchObject({ id: 'scene_z_kipi', with: 'character_kipi' });
   });
 
   it('RN54: refuses a scene that would wait forever', () => {
@@ -192,9 +217,9 @@ describe('scene checker', () => {
   });
 
   it('RF52: refuses a person or an object without interaction', () => {
-    const { scene_z_seiva } = INTERACTIONS;
+    const { scene_z_kipi } = INTERACTIONS;
 
-    expect(check({}, { scene_z_seiva }).problems.map(formatProblem)).toEqual([
+    expect(check({}, { scene_z_kipi }).problems.map(formatProblem)).toEqual([
       'maps/house.tmj  "item_candle" has no interaction in scenes/ (RF52, RN07).',
     ]);
   });
@@ -223,10 +248,11 @@ describe('scene checker', () => {
       rooms,
       texts,
       sounds: new Set(),
+      portraits,
       people: new Set(['character_rember']),
     });
     expect(problems.map(formatProblem)).toContainEqual(
-      expect.stringContaining('no assets/people/character_seiva.png'),
+      expect.stringContaining('no assets/people/character_kipi.png'),
     );
   });
 

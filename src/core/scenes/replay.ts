@@ -86,6 +86,20 @@ function isHint(step: LastingStep): step is LastingStep & { do: 'hint' } {
   return step.do === 'hint';
 }
 
+const LASTING: readonly Step['do'][] = [
+  'walk',
+  'place',
+  'follow',
+  'light',
+  'look',
+  'pose',
+  'show',
+  'hide',
+  'leave',
+  'camera',
+  'hint',
+];
+
 function isLasting(step: Step): step is LastingStep {
-  return ['walk', 'look', 'pose', 'show', 'hide', 'leave', 'camera', 'hint'].includes(step.do);
+  return LASTING.includes(step.do);
 }

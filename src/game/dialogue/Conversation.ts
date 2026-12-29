@@ -1,6 +1,8 @@
 /** A piece of a line that fits the dialogue box. */
 export interface Page {
   speaker: string;
+  /** Another expression in the portrait. */
+  face?: string;
   text: string;
   /** ID of the song, when the line is sung. */
   song?: string;

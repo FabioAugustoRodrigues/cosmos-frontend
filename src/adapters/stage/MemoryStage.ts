@@ -13,6 +13,18 @@ export class MemoryStage implements Stage {
     await this.#add('walk', character, spot);
   }
 
+  place(character: string, spot: string): void {
+    void this.#add('place', character, spot);
+  }
+
+  follow(character: string): void {
+    void this.#add('follow', character);
+  }
+
+  light(character: string): void {
+    void this.#add('light', character);
+  }
+
   look(character: string, side: Side): void {
     void this.#add('look', character, side);
   }
@@ -33,8 +45,8 @@ export class MemoryStage implements Stage {
     void this.#add('hint', text, action);
   }
 
-  async moveCamera(character: string): Promise<void> {
-    await this.#add('camera', character);
+  async moveCamera(target: string): Promise<void> {
+    await this.#add('camera', target);
   }
 
   async leave(character: string): Promise<void> {

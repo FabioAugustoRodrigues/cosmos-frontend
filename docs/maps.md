@@ -22,9 +22,9 @@ Every room of the game is a map made in [Tiled](https://www.mapeditor.org/), a f
 4. To paint the floor or the walls, choose the layer, press `B` and click a tile in the _Tilesets_ panel. `E` is the eraser. When a wall changes, also change its shape in `collision`.
 5. Save with `Ctrl+S`. The game reloads by itself.
 
-A layer hidden in Tiled (the eye in the _Layers_ panel) is also hidden in the game. Seiva's house uses this for its light: `power_on` with `power_on_floor`, `dark` (everything off) and `candle_light`. Show only one of the three at a time.
+A layer hidden in Tiled (the eye in the _Layers_ panel) is also hidden in the game. Rember's house uses this for its light: `power_on` with `power_on_floor`, `dark` (everything off), `pitch_dark` (nothing can be seen) and `last_slit` (a single light of the column). The light of the candle is not a layer: it goes with who carries it ([scenes.md](scenes.md#steps)).
 
-A hidden piece of furniture is also hidden, but its solid part still works. The scenes show and hide layers and pieces by their names ([scenes.md](scenes.md#steps)). The candle is an example: `candle_in_kitchen` starts visible and `candle_beside_seiva` starts hidden.
+A hidden piece of furniture is also hidden, but its solid part still works. The scenes show and hide layers and pieces by their names ([scenes.md](scenes.md#steps)). The piece `candle` is an example: it disappears when Rember takes it.
 
 ## Layers
 
@@ -39,7 +39,7 @@ Layers lower in the panel are drawn first. The object layers must have these nam
 
 Tile layers below `furniture` in the panel stay behind people, and the ones above it stay in front.
 
-`collision` and `life` are hidden in Seiva's house, so that they do not cover the drawing. Click the eye to see them. Hidden or not, they always work.
+`collision` and `life` are hidden in Rember's house, so that they do not cover the drawing. Click the eye to see them. Hidden or not, they always work.
 
 The solid part of a piece is only its base on the floor. To change it, open the tileset `furniture` and use _View > Views and Toolbars > Tile Collision Editor_.
 
@@ -47,13 +47,13 @@ The solid part of a piece is only its base on the floor. To change it, open the 
 
 They are in the object layer `points`. Each one has a **Class** and a **Name**, in the _Properties_ panel:
 
-| Class       | Shape     | Name                                                                     | Example             |
-| ----------- | --------- | ------------------------------------------------------------------------ | ------------------- |
-| `character` | Point     | ID of the character in the content                                       | `character_seiva`   |
-| `object`    | Rectangle | What Rember can examine or pick up, starting with `item` or `object`     | `object_desk`       |
-| `door`      | Rectangle | Room and entrance it leads to, separated by `/`                          | `seiva_house/start` |
-| `entrance`  | Point     | Where Rember appears when arriving. Unique in the room                   | `start`             |
-| `spot`      | Rectangle | A place that the scenes use ([scenes.md](scenes.md)). Unique in the room | `kitchen`           |
+| Class       | Shape     | Name                                                                     | Example              |
+| ----------- | --------- | ------------------------------------------------------------------------ | -------------------- |
+| `character` | Point     | ID of the character in the content                                       | `character_kipi`     |
+| `object`    | Rectangle | What Rember can examine or pick up, starting with `item` or `object`     | `object_desk`        |
+| `door`      | Rectangle | Room and entrance it leads to, separated by `/`                          | `rember_house/start` |
+| `entrance`  | Point     | Where Rember appears when arriving. Unique in the room                   | `start`              |
+| `spot`      | Rectangle | A place that the scenes use ([scenes.md](scenes.md)). Unique in the room | `kitchen`            |
 
 What happens with each character and object is in a script ([scenes.md](scenes.md#interactions)). Draw the rectangle of an object down to the floor in front of it, because the distance is measured from Rember's feet.
 
@@ -67,15 +67,15 @@ The object layer `life` says what moves by itself in the room (RF96). The moveme
 
 The **Name** is the layer or the piece of furniture that the object goes with: it moves while that layer is showing and stops when a scene hides it (RN130). An object without a name never stops.
 
-| Class     | Shape                | What it does                                                                                                                           |
-| --------- | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `slit`    | Rectangle            | Its layer beats like a heart. When the layer is hidden, the slits go out one by one, in the order of the panel _Objects_               |
-| `current` | Line (`L`)           | A light that runs from the start to the end of the line                                                                                |
-| `flame`   | Rectangle            | A flame of this size, its light, and the shadows of the furniture and the people. Do not paint the flame in the tiles                  |
-| `dust`    | Rectangle            | Grains that shine while they float in the light                                                                                        |
-| `dial`    | Rectangle            | The needle of a radio, which trembles, and lies on the left without power                                                              |
-| `wind`    | Polygon or rectangle | Dust that runs to the right, only inside the shape. To go around a house, the shape goes to the house, around it, and back             |
-| `sound`   | Point                | A file of `assets/sounds/` that repeats. The name is `layer/sound`, such as `power_on/column_hum`, or only the sound if it never stops |
+| Class     | Shape                | What it does                                                                                                                                   |
+| --------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `slit`    | Rectangle            | Its layer beats like a heart. When the layer is hidden, the slits go out one by one, in the order of the panel _Objects_                       |
+| `current` | Line (`L`)           | A light that runs from the start to the end of the line                                                                                        |
+| `flame`   | Rectangle            | A flame that stays in one place, of this size, its light, and the shadows of the furniture and the people. Do not paint the flame in the tiles |
+| `dust`    | Rectangle            | Grains that shine while they float in the light                                                                                                |
+| `dial`    | Rectangle            | The needle of a radio, which trembles, and lies on the left without power                                                                      |
+| `wind`    | Polygon or rectangle | Dust that runs to the right, only inside the shape. To go around a house, the shape goes to the house, around it, and back                     |
+| `sound`   | Point                | A file of `assets/sounds/` that repeats. The name is `layer/sound`, such as `power_on/column_hum`, or only the sound if it never stops         |
 
 To make a new kind of movement, such as snow:
 
@@ -91,7 +91,7 @@ A movement never has the name of a room in the code: the map says where it happe
 2. Save it in `maps/` as `.tmj` (JSON), with lowercase letters without accents, numbers and `_`.
 3. Use the tilesets of `maps/tiles/`, without embedding them in the map.
 4. Use only tile layers and object layers, each with its own name, as in [Layers](#layers). Draw the walls in `collision`.
-5. Create the object layer `life` with what the sheet of the place says ([Life](#life), RN131). Someone still needs the image `_idle` ([content.md](content.md#characters)).
+5. Create the object layer `life` with what the sheet of the place says ([Life](#life), RN131). Someone still needs drawings that move ([content.md](content.md#characters)).
 
 The screen is 22.5 tiles high. In a room of exactly 23, it hides the top half of the first row, so put nothing important there.
 

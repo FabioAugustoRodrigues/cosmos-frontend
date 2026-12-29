@@ -26,7 +26,7 @@ export class Story {
   #playing = false;
   #interacting = false;
   /** What a scene is waiting for the player to do. */
-  #waiting: 'spot' | { id: string; happened: () => void } | undefined;
+  #waiting: 'spot' | { id: string; hear?: string; happened: () => void } | undefined;
 
   constructor(scenes: readonly SceneScript[], saving?: Saving) {
     this.#scenes = scenes;
@@ -88,6 +88,11 @@ export class Story {
 
     const { id } = this.#waiting;
     return interaction.id === id || remembers(interaction, id);
+  }
+
+  /** The sound of what the player has to search for, while a scene waits for it (RN122). */
+  get searching(): string | undefined {
+    return typeof this.#waiting === 'object' ? this.#waiting.hear : undefined;
   }
 
   /** How many of the things that the scenes wait for the player already did (RF58). */
@@ -219,7 +224,7 @@ export class Story {
       if (until !== undefined) onWait(until);
 
       if (step.do === 'remember') this.#happened.add(step.fact);
-      else if (step.do === 'untilHappened') await this.#untilHappened(step.id);
+      else if (step.do === 'untilHappened') await this.#untilHappened(step);
       else if (step.do === 'until') {
         this.#waiting = 'spot';
         await stage.playerReaches(step.spot);
@@ -235,9 +240,11 @@ export class Story {
     return current;
   }
 
-  async #untilHappened(id: string): Promise<void> {
+  async #untilHappened({ id, hear }: { id: string; hear?: string }): Promise<void> {
     if (this.hasHappened(id)) return;
-    await new Promise<void>((happened) => (this.#waiting = { id, happened }));
+    await new Promise<void>((happened) => {
+      this.#waiting = { id, ...(hear === undefined ? {} : { hear }), happened };
+    });
   }
 
   #applies(condition: Condition): boolean {
@@ -252,6 +259,12 @@ async function perform(
   switch (step.do) {
     case 'walk':
       return stage.walk(step.character, step.spot);
+    case 'place':
+      return stage.place(step.character, step.spot);
+    case 'follow':
+      return stage.follow(step.character);
+    case 'light':
+      return stage.light(step.character);
     case 'look':
       return stage.look(step.character, step.side);
     case 'pose':
@@ -259,7 +272,7 @@ async function perform(
     case 'hint':
       return stage.hint(step.text, step.action);
     case 'camera':
-      return stage.moveCamera(step.character);
+      return stage.moveCamera(step.target);
     case 'leave':
       return stage.leave(step.character);
     case 'end':

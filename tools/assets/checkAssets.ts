@@ -1,4 +1,10 @@
-import { FRAME_WIDTH, isIdleSheet, isWalkSheet } from '../../src/game/people/sheet.ts';
+import {
+  FRAME_WIDTH,
+  isFloatSheet,
+  isIdleSheet,
+  isStrip,
+  isWalkSheet,
+} from '../../src/game/people/sheet.ts';
 import type { Problem } from '../content/checkContent.ts';
 
 export interface ImageSize {
@@ -7,7 +13,7 @@ export interface ImageSize {
 }
 
 export interface AssetsToCheck {
-  /** Every file, relative to the project, such as assets/voices/character_seiva.wav. */
+  /** Every file, relative to the project, such as assets/voices/character_kipi.wav. */
   paths: readonly string[];
   /** The width and the height of each image in assets/people, by path. */
   people: Readonly<Record<string, ImageSize>>;
@@ -46,9 +52,9 @@ export function checkAssets({ paths, people, fonts, texts }: AssetsToCheck): Pro
           ?.replace(/\.\w+$/, '') ?? '';
 
       for (const [language, ids] of Object.entries(texts)) {
-        // The image of a person can have a pose after the ID, such as character_example_candle.
+        // An image can have a pose or a face after the ID, such as character_example_candle.
         const isKnown = Object.keys(ids).some(
-          (known) => id === known || (folder === 'people' && id.startsWith(`${known}_`)),
+          (known) => id === known || (expected === 'png' && id.startsWith(`${known}_`)),
         );
         const type = folder === 'songs' ? 'song' : 'character';
         if (!id.startsWith(`${type}_`) || !isKnown) {
@@ -70,8 +76,9 @@ export function checkAssets({ paths, people, fonts, texts }: AssetsToCheck): Pro
       }
       continue;
     }
-    if (width !== FRAME_WIDTH && !isWalkSheet(width, height)) {
-      const message = `Has ${width} × ${height} pixels. Must be 160 × 192, or a single drawing ${FRAME_WIDTH} wide (RF102).`;
+    const isKnown = [isWalkSheet, isFloatSheet, isStrip].some((is) => is(width, height));
+    if (width !== FRAME_WIDTH && !isKnown) {
+      const message = `Has ${width} × ${height} pixels. Must be 160 × 192, a single drawing ${FRAME_WIDTH} wide, or drawings of 32 × 48 in 1 or 4 rows (RF102).`;
       problems.push({ path, message });
     }
   }

@@ -1,0 +1,19 @@
+# Rember knocks on the shell, and Kípi opens it a little.
+room: rember_house
+with: character_kipi
+if: fact_prologue_1_candle
+unless: fact_prologue_1_kipi
+steps:
+  - wait: 300
+  - sound: shell_knock
+  - wait: 1000
+  - { pose: character_kipi, as: opening }
+  - wait: 330
+  - { pose: character_kipi, as: peek }
+  - wait: 900
+  - { say: scene_prologue_1_found_1, by: character_kipi, face: shy }
+  - { say: scene_prologue_1_found_2, by: character_rember }
+  - { say: scene_prologue_1_found_3, by: character_kipi, face: shy }
+  - { say: scene_prologue_1_found_4, by: character_rember }
+  - { say: scene_prologue_1_found_5, by: character_kipi }
+  - remember: fact_prologue_1_kipi

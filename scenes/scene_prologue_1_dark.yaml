@@ -1,0 +1,100 @@
+# Scene 1, in the dark: from the radio to the empty house (RF55).
+room: rember_house
+steps:
+  - follow: character_kipi
+  - { look: character_rember, to: right }
+  - wait: 1800
+  - { hint: ui_hint_continue, for: continue }
+  - { say: scene_prologue_1_radio_1, by: character_radio }
+  - { say: scene_prologue_1_radio_2, by: character_kipi }
+  - { say: scene_prologue_1_radio_3, by: character_rember }
+
+  # The lights blink and go out.
+  - wait: 500
+  - hide: [power_on, power_on_floor]
+  - show: dark
+  - wait: 90
+  - hide: dark
+  - show: [power_on, power_on_floor]
+  - { pose: character_kipi, as: scared }
+  - wait: 420
+  - hide: [power_on, power_on_floor]
+  - show: dark
+  - wait: 70
+  - hide: dark
+  - show: [power_on, power_on_floor]
+  - wait: 160
+  - sound: power_off
+  - hide: [power_on, power_on_floor]
+  - show: dark
+  # The slits of the column die one by one, and then nothing moves.
+  - wait: 2600
+  - { say: scene_prologue_1_blackout_1, by: character_kipi, face: shy }
+
+  # She closes. Hers was the last light, so nobody sees where she rolls to.
+  - { pose: character_kipi, as: fall }
+  - wait: 420
+  - { pose: character_kipi, as: closed }
+  - sound: shell_close
+  - show: pitch_dark
+  - wait: 450
+  - sound: shell_roll
+  - { place: character_kipi, at: behind_jars }
+  - wait: 3000
+  - { say: scene_prologue_1_blackout_2, by: character_rember }
+  - wait: 700
+  - hide: pitch_dark
+
+  - { hint: ui_hint_walk, for: walk }
+  - { hint: ui_hint_interact, for: interact }
+  - until: fact_prologue_1_candle
+  - { search: fact_prologue_1_kipi, hear: shell_rattle }
+
+  # She comes out, and prints the work message on a strip of paper.
+  - { pose: character_kipi, as: normal }
+  - wait: 400
+  - follow: character_kipi
+  - { walk: character_rember, to: rug }
+  - { look: character_rember, to: left }
+  - wait: 700
+  - sound: message
+  - { pose: character_kipi, as: printing }
+  - wait: 440
+  - sound: message_print
+  - wait: 1200
+  - { pose: character_kipi, as: printed }
+  - wait: 500
+  - { say: scene_prologue_1_message_1, by: character_message }
+  - { say: scene_prologue_1_message_2, by: character_rember }
+  - { pose: character_kipi, as: normal }
+  - { say: scene_prologue_1_message_3, by: character_kipi, face: shy }
+  - { say: scene_prologue_1_message_4, by: character_rember }
+  - { say: scene_prologue_1_message_5, by: character_kipi, face: shy }
+
+  # The player looks around with her, or goes to the door.
+  - until: exit
+  - { walk: character_rember, to: exit }
+  - { look: character_rember, to: down }
+  - wait: 500
+  - leave: character_kipi
+  - show: dark
+  - leave: character_rember
+  - sound: door_close
+  - wait: 1500
+
+  # The house is empty. A single slit of the column shines, and only the player sees it.
+  - camera: last_slit
+  - wait: 1600
+  - show: last_slit
+  - wait: 120
+  - hide: last_slit
+  - wait: 700
+  - show: last_slit
+  - wait: 260
+  - hide: last_slit
+  - wait: 500
+  - show: last_slit
+  - wait: 1500
+  - hide: last_slit
+  - wait: 1200
+  - end: ui_to_be_continued

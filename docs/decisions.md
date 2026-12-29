@@ -34,7 +34,7 @@ Several rooms share the same tileset, so it stays in its own file and is changed
 
 ## 008: Our own collision, with shapes (2026-12-28)
 
-The physics engines of Phaser bring gravity, speed and bounce, which this game does not use. The simplest one also only knows upright rectangles and circles, and the walls of Seiva's house are slanted. `walking.ts` solves it in one small file, tested without a browser. The solid shapes are drawn in Tiled instead of painted tile by tile, because painted tiles would turn a slanted wall into stairs. Rule: RF07.
+The physics engines of Phaser bring gravity, speed and bounce, which this game does not use. The simplest one also only knows upright rectangles and circles, and the walls of Rember's house are slanted. `walking.ts` solves it in one small file, tested without a browser. The solid shapes are drawn in Tiled instead of painted tile by tile, because painted tiles would turn a slanted wall into stairs. Rule: RF07.
 
 ## 009: The font is an image (2026-12-28)
 

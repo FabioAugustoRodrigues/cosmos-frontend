@@ -29,5 +29,6 @@ export function readScenes(root: string): CheckedScenes {
     texts: Object.fromEntries(languages(root).map((l) => [l, readContent(root, l).texts])),
     sounds: namesIn(/^assets\/sounds\/(.+)\.wav$/),
     people: namesIn(/^assets\/people\/(.+)\.png$/),
+    portraits: namesIn(/^assets\/portraits\/(.+)\.png$/),
   });
 }

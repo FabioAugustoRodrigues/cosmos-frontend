@@ -1,5 +1,5 @@
 import { GameObjects, type Scene } from 'phaser';
-import type { Side } from '../core/scenes/script';
+import { type Side, SIDES } from '../core/scenes/script';
 import { assetKey } from './assets';
 import { breathAt, isBlinking, type Look, lookAt } from './life/motion';
 import {
@@ -10,7 +10,10 @@ import {
   IDLE_COLUMNS,
   IDLE_ROWS,
   idleFrameAt,
+  isFloatSheet,
+  isStrip,
   isWalkSheet,
+  playingColumn,
 } from './people/sheet';
 import type { Position } from './rooms/room';
 
@@ -22,6 +25,11 @@ export class Figure extends GameObjects.Image {
   #isIdle = false;
   #look: Look | 'closed' = 'front';
   #breath = 0;
+  /** Drawings that play with the time (RF59): one row for each side, or a single row. */
+  #plays: 'sides' | 'strip' | undefined;
+  #time = 0;
+  /** When the pose started, so that its drawings start from the first. */
+  #poseTime = 0;
 
   constructor(scene: Scene, id: string, position: Position) {
     super(scene, 0, 0, assetKey('people', id));
@@ -44,15 +52,23 @@ export class Figure extends GameObjects.Image {
     this.setTexture(this.#isIdle ? idle : assetKey('people', name));
     const { width, height } = this.texture.get('__BASE');
     this.#walks = isWalkSheet(width, height);
+    this.#plays = isFloatSheet(width, height)
+      ? 'sides'
+      : isStrip(width, height)
+        ? 'strip'
+        : undefined;
+    this.#poseTime = this.#time;
     this.show('down', 0);
   }
 
-  /** Breathes, blinks and follows this place with the eyes. Only who has the drawings for it. */
+  /**
+   * Moves the drawings that play with the time, breathes, blinks and follows this place with the
+   * eyes. Only who has the drawings for it. Runs in every frame, before anything calls "show".
+   */
   live(time: number, target: Position): void {
-    if (!this.#isIdle) return;
-    this.#look = isBlinking(time) ? 'closed' : lookAt(this, target);
+    this.#time = time;
+    this.#look = this.#isIdle && isBlinking(time) ? 'closed' : lookAt(this, target);
     this.#breath = breathAt(time);
-    this.show('down', 0);
   }
 
   /** Whoever is lower on the screen is closer, and stays in front. */
@@ -70,8 +86,16 @@ export class Figure extends GameObjects.Image {
       const [partWidth, partHeight] = [width / IDLE_COLUMNS, height / IDLE_ROWS];
       const { column, row } = idleFrameAt(this.#look, this.#breath);
       this.#showPart({ x: column * partWidth, y: row * partHeight }, partWidth, partHeight);
-    }
+    } else if (this.#plays !== undefined) this.#play(side, walked);
     this.setDisplayOrigin(this.width / 2, this.height - BELOW_FEET);
+  }
+
+  #play(side: Side, walked: number): void {
+    const column = playingColumn(this.#time - this.#poseTime, this.texture.get('__BASE').width);
+    // Whoever floats and is still turns to what the eyes follow.
+    const eyes = this.#look === 'left' || this.#look === 'right' ? this.#look : 'down';
+    const row = this.#plays === 'strip' ? 0 : SIDES.indexOf(walked === 0 ? eyes : side);
+    this.#showPart({ x: column * FRAME_WIDTH, y: row * FRAME_HEIGHT }, FRAME_WIDTH, FRAME_HEIGHT);
   }
 
   #showPart({ x, y }: Position, width: number, height: number): void {

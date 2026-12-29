@@ -1,5 +1,5 @@
 import { type Side, SIDES } from '../../core/scenes/script.ts';
-import type { Position } from '../rooms/room.ts';
+import type { Area, Position } from '../rooms/room.ts';
 
 /**
  * The columns of the image of someone who walks: standing, and then the four moments of the walk.
@@ -15,6 +15,9 @@ export const BELOW_FEET = 4;
 
 /** How far a person walks with each drawing, so that the feet do not slide. */
 const FRAME_DISTANCE = 9;
+
+/** How long each drawing shows when they play with the time, in milliseconds. */
+const DRAWING_TIME = 110;
 
 /** Someone still who is alive (RF96): the columns are the eyes, and the rows are the breath. */
 const IDLE_LOOKS = ['left', 'front', 'right', 'closed'] as const;
@@ -39,6 +42,26 @@ export function isWalkSheet(width: number, height: number): boolean {
   return width === FRAME_WIDTH * COLUMNS && height === FRAME_HEIGHT * SIDES.length;
 }
 
+/** Someone who floats: the rows are the sides, and the columns play with the time (RF59). */
+export function isFloatSheet(width: number, height: number): boolean {
+  return (
+    height === FRAME_HEIGHT * SIDES.length &&
+    width > FRAME_WIDTH &&
+    width % FRAME_WIDTH === 0 &&
+    !isWalkSheet(width, height)
+  );
+}
+
+/** A single row of drawings that play with the time, the same for every side (RF59). */
+export function isStrip(width: number, height: number): boolean {
+  return height === FRAME_HEIGHT && width > FRAME_WIDTH && width % FRAME_WIDTH === 0;
+}
+
+/** The drawing of an image this wide, this long after it appeared. After the last, the first. */
+export function playingColumn(time: number, width: number): number {
+  return Math.floor(time / DRAWING_TIME) % (width / FRAME_WIDTH);
+}
+
 const DIRECTIONS: Record<Side, Position> = {
   down: { x: 0, y: 1 },
   up: { x: 0, y: -1 },
@@ -61,6 +84,23 @@ export function sideOf({ x, y }: Position, current: Side): Side {
     return current === vertical ? vertical : horizontal;
   }
   return Math.abs(x) > Math.abs(y) ? horizontal : vertical;
+}
+
+/** The flame of a candle in the hands, from the feet. From behind, the body hides it. */
+const FLAMES: Record<Side, Position> = {
+  down: { x: -2, y: -32 },
+  up: { x: -2, y: -32 },
+  left: { x: -9, y: -32 },
+  right: { x: 5, y: -32 },
+};
+const FLAME_SIZE = { width: 4, height: 7 };
+
+/** Where the flame that someone carries is (RF59). */
+export function flameAt({ x, y }: Position, side: Side, walked: number): Area {
+  // In these moments of the walk, the whole body is one pixel higher.
+  const isHigher = [2, 4].includes(frameAt(side, walked).x / FRAME_WIDTH);
+  const flame = FLAMES[side];
+  return { x: x + flame.x, y: y + flame.y - (isHigher ? 1 : 0), ...FLAME_SIZE };
 }
 
 /** The place of the drawing in the image, after walking this distance. Standing is 0. */

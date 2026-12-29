@@ -6,6 +6,8 @@ export interface Line {
   text: string;
   /** Sung, and not spoken. */
   sung?: boolean;
+  /** Another expression in the portrait. Without it, the normal one. */
+  face?: string;
 }
 
 /** Where a character looks, as drawn. */
@@ -29,20 +31,33 @@ export type Step = Condition &
   (
     | { do: 'say'; line: Line }
     | { do: 'walk'; character: string; spot: string }
+    /** Puts a character in a spot at once. */
+    | { do: 'place'; character: string; spot: string }
+    /** The character goes with Rember from then on, until another step moves them (RF59). */
+    | { do: 'follow'; character: string }
+    /** The character carries a flame, and its light goes with them (RF59). */
+    | { do: 'light'; character: string }
     | { do: 'look'; character: string; side: Side }
     /** Without a pose, the character returns to normal. */
     | { do: 'pose'; character: string; pose?: string }
     | { do: 'sound'; sound: string }
     /** Does not wait for the player. */
     | { do: 'hint'; text: string; action: HintAction }
-    | { do: 'camera' | 'leave'; character: string }
+    /** To a character, who it follows, or to a spot, where it stays. */
+    | { do: 'camera'; target: string }
+    | { do: 'leave'; character: string }
     | { do: 'end'; text: string }
     /** The names of layers or of pieces of furniture. */
     | { do: 'show' | 'hide'; names: readonly string[] }
     | { do: 'wait'; milliseconds: number }
     | { do: 'until'; spot: string }
     /** Waits for the player to make something happen, through an interaction (RN54). */
-    | { do: 'untilHappened'; id: string }
+    | {
+        do: 'untilHappened';
+        id: string;
+        /** The player has to search for it, and hears this sound (RN122). */
+        hear?: string;
+      }
     | { do: 'go'; room: string; entrance: string }
     | { do: 'remember'; fact: string }
   );
@@ -50,7 +65,20 @@ export type Step = Condition &
 /** The steps that change the room until Rember leaves it. */
 export type LastingStep = Extract<
   Step,
-  { do: 'walk' | 'look' | 'pose' | 'show' | 'hide' | 'leave' | 'camera' | 'hint' }
+  {
+    do:
+      | 'walk'
+      | 'place'
+      | 'follow'
+      | 'light'
+      | 'look'
+      | 'pose'
+      | 'show'
+      | 'hide'
+      | 'leave'
+      | 'camera'
+      | 'hint';
+  }
 >;
 
 /**

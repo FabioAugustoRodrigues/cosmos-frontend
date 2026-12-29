@@ -4,7 +4,7 @@ import { checkMaps } from './checkMaps.ts';
 
 const TILESET = { image: 'a.png', tilewidth: 16, tileheight: 16 };
 const START = { type: 'entrance', name: 'start', point: true, x: 40, y: 72, width: 0, height: 0 };
-const SEIVA = { ...START, type: 'character', name: 'character_seiva' };
+const KIPI = { ...START, type: 'character', name: 'character_kipi' };
 const TABLE = { ...START, type: 'object', name: 'object_test_desk', y: 160, width: 32, height: 16 };
 const WALL = { name: 'wall', rotation: 0, x: 0, y: 0, width: 640, height: 16 };
 const COLLISION = { type: 'objectgroup', name: 'collision', objects: [WALL] };
@@ -62,7 +62,7 @@ function check(maps: Record<string, object>, tileset: object = TILESET) {
     ],
     images: ['tiles/a.png', 'tiles/furniture/jar.png'],
     sounds: new Set(['hum']),
-    contentIds: { 'pt-BR': new Set(['character_seiva']) },
+    contentIds: { 'pt-BR': new Set(['character_kipi']) },
   });
 }
 
@@ -72,7 +72,7 @@ function problemsOf(...args: Parameters<typeof check>): string[] {
 
 describe('map checker', () => {
   it('RF02: reads the special points and joins the tileset to the map', () => {
-    const { rooms, images, problems } = check({ house: map([START, SEIVA, TABLE, DOOR]) });
+    const { rooms, images, problems } = check({ house: map([START, KIPI, TABLE, DOOR]) });
 
     expect(problems).toEqual([]);
     expect(images).toEqual({ 'tiles/a': 'tiles/a.png' });
@@ -81,7 +81,7 @@ describe('map checker', () => {
       rows: 23,
       points: [
         { type: 'entrance', name: 'start', x: 40, y: 72 },
-        { type: 'character', contentId: 'character_seiva' },
+        { type: 'character', contentId: 'character_kipi' },
         { type: 'object', contentId: 'object_test_desk', width: 32, height: 16 },
         { type: 'door', room: 'house', entrance: 'start' },
       ],
@@ -90,7 +90,7 @@ describe('map checker', () => {
   });
 
   it('RN07: refuses a character that does not exist in the content', () => {
-    const unknown = { ...SEIVA, name: 'character_unica' };
+    const unknown = { ...KIPI, name: 'character_unica' };
 
     expect(problemsOf({ house: map([unknown]) })).toEqual([
       expect.stringContaining('character "character_unica" (tile 2, 4): this ID does not exist'),
@@ -113,13 +113,13 @@ describe('map checker', () => {
   });
 
   it.each([
-    ['a character that points to an object', { ...SEIVA, name: 'object_test_desk' }, 'an ID'],
-    ['an object that points to a character', { ...TABLE, name: 'character_seiva' }, 'an ID'],
-    ['a point without a class', { ...SEIVA, type: '' }, 'the class must be'],
+    ['a character that points to an object', { ...KIPI, name: 'object_test_desk' }, 'an ID'],
+    ['an object that points to a character', { ...TABLE, name: 'character_kipi' }, 'an ID'],
+    ['a point without a class', { ...KIPI, type: '' }, 'the class must be'],
     ['a door without an entrance', { ...DOOR, name: 'house' }, '"room/entrance"'],
     ['a door without an area', { ...DOOR, width: 0, height: 0 }, 'a rectangle'],
-    ['a character with an area', { ...SEIVA, point: undefined, width: 16 }, 'a point'],
-    ['a point outside the room', { ...SEIVA, x: 641 }, 'outside the room'],
+    ['a character with an area', { ...KIPI, point: undefined, width: 16 }, 'a point'],
+    ['a point outside the room', { ...KIPI, x: 641 }, 'outside the room'],
   ])('RF02: refuses %s', (_name, object, message) => {
     expect(problemsOf({ house: map([START, object]) })).toEqual([expect.stringContaining(message)]);
   });
@@ -237,8 +237,8 @@ describe('map checker', () => {
 
   it.each([
     ['an entrance inside a wall', { ...START, y: 10 }],
-    ['a character inside a wall', { ...SEIVA, y: 18 }],
-    ['a character inside the furniture', { ...SEIVA, x: 210, y: 127 }],
+    ['a character inside a wall', { ...KIPI, y: 18 }],
+    ['a character inside the furniture', { ...KIPI, x: 210, y: 127 }],
   ])('RF07: refuses %s', (_name, point) => {
     expect(problemsOf({ house: map([point], {}, [JAR]) })).toEqual([
       expect.stringContaining('something solid'),
