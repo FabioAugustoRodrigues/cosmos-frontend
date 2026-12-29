@@ -52,10 +52,27 @@ steps:
   - { sing: song_seiva_1, by: character_seiva }
   - { sing: song_seiva_2, by: character_seiva }
 
-  # The work message arrives in the middle of the song.
+  # The message machine calls from the bag, and prints the work message on a strip of paper.
   - sound: message
-  - { pose: character_rember, as: screen }
+  - { pose: character_rember, as: signal }
+  - wait: 260
+  - { pose: character_rember, as: recorder }
+  - wait: 340
+  - sound: message
+  - { pose: character_rember, as: signal }
+  - wait: 260
+  - { pose: character_rember, as: recorder }
+  - wait: 340
+  - sound: message
+  - { pose: character_rember, as: alert }
   - wait: 900
+  - sound: message_print
+  - { pose: character_rember, as: printing }
+  - wait: 700
+  - { pose: character_rember, as: printed }
+  - wait: 1000
+  - { pose: character_rember, as: strip }
+  - wait: 500
   - { say: scene_prologue_1_message_1, by: character_message }
   - { say: scene_prologue_1_message_2, by: character_rember }
   - { pose: character_rember, as: normal }
