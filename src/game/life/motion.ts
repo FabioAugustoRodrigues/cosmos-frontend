@@ -1,0 +1,119 @@
+import type { Position } from '../rooms/room.ts';
+
+/** How the things of a room move with the time, in milliseconds. Nothing here draws (RN130). */
+
+/** Two beats and a rest, like a heart. */
+const BEAT_TIME = 2200;
+const BEATS = [
+  { at: 0.08, strength: 1 },
+  { at: 0.24, strength: 0.6 },
+];
+const BEAT_LENGTH = 0.07;
+
+/** After the light goes out, the slits stay a moment and then die one by one. */
+const FIRST_SLIT = 180;
+const SLIT_TIME = 100;
+
+const BREATH_TIME = 3800;
+/** Breathing in, holding, breathing out and resting: the drawing of each part. */
+const BREATH = [0, 1, 2, 2, 2, 1, 0, 0, 0];
+
+const BLINK_EVERY = 3700;
+const BLINK_TIME = 140;
+
+/** Closer than this, to the left or to the right, someone looks straight ahead. */
+const AHEAD = 14;
+
+/** From 0, at rest, to 1, in the strongest beat. */
+export function heartbeat(time: number): number {
+  const moment = (time / BEAT_TIME) % 1;
+  return BEATS.reduce(
+    (sum, { at, strength }) => sum + strength * Math.exp(-(((moment - at) / BEAT_LENGTH) ** 2)),
+    0,
+  );
+}
+
+/** How many slits still shine, this long after the light went out. */
+export function slitsLeft(elapsed: number, total: number): number {
+  const dead = Math.max(0, Math.floor((elapsed - FIRST_SLIT) / SLIT_TIME) + 1);
+  return Math.max(0, total - dead);
+}
+
+/** The movement of a flame, from -1 to 1. Without a rhythm that the eye can follow. */
+export function sway(time: number): number {
+  const seconds = time / 1000;
+  return (
+    0.5 * Math.sin(seconds * 2.1) +
+    0.3 * Math.sin(seconds * 5.3 + 1.7) +
+    0.2 * Math.sin(seconds * 11.9 + 0.4)
+  );
+}
+
+/** The wind, from 0.4 to 1: gusts that come and go. */
+export function gust(time: number): number {
+  const seconds = time / 1000;
+  return 0.7 + 0.18 * Math.sin(seconds * 0.5) + 0.12 * Math.sin(seconds * 1.3 + 2);
+}
+
+/** The row of the drawing of someone who breathes. */
+export function breathAt(time: number): number {
+  const part = Math.floor(((time / BREATH_TIME) % 1) * BREATH.length);
+  return BREATH[part] ?? 0;
+}
+
+/** Whether the eyes are closed. Not always after the same time, and sometimes twice. */
+export function isBlinking(time: number): boolean {
+  const turn = Math.floor(time / BLINK_EVERY);
+  const late = random(turn) * (BLINK_EVERY - BLINK_TIME * 4);
+  const since = (time % BLINK_EVERY) - late;
+  const again = random(turn + 0.5) < 0.25 ? BLINK_TIME * 2 : 0;
+  return isDuring(since) || (again > 0 && isDuring(since - again));
+}
+
+export type Look = 'left' | 'front' | 'right';
+
+/** Where the eyes turn to follow something. */
+export function lookAt(from: Position, to: Position): Look {
+  const distance = to.x - from.x;
+  if (Math.abs(distance) < AHEAD) return 'front';
+  return distance < 0 ? 'left' : 'right';
+}
+
+/** Always the same number, from 0 to 1, for the same seed. */
+export function random(seed: number): number {
+  const value = Math.sin(seed * 127.1 + 311.7) * 43758.5453;
+  return value - Math.floor(value);
+}
+
+export function isInShape({ x, y }: Position, corners: readonly Position[]): boolean {
+  let inside = false;
+  corners.forEach((a, i) => {
+    const b = corners.at(i - 1) ?? a;
+    if (a.y > y !== b.y > y && x < ((b.x - a.x) * (y - a.y)) / (b.y - a.y) + a.x) inside = !inside;
+  });
+  return inside;
+}
+
+/** The place at this part of a line, from 0 to 1. */
+export function alongLine(line: readonly Position[], part: number): Position {
+  const lengths = line.slice(1).map((b, i) => {
+    const a = line[i] ?? b;
+    return Math.hypot(b.x - a.x, b.y - a.y);
+  });
+  let left = part * lengths.reduce((sum, length) => sum + length, 0);
+
+  for (const [i, length] of lengths.entries()) {
+    const [a, b] = [line[i], line[i + 1]];
+    if (a === undefined || b === undefined) break;
+    if (left <= length) {
+      const ratio = length === 0 ? 0 : left / length;
+      return { x: a.x + (b.x - a.x) * ratio, y: a.y + (b.y - a.y) * ratio };
+    }
+    left -= length;
+  }
+  return line.at(-1) ?? { x: 0, y: 0 };
+}
+
+function isDuring(time: number): boolean {
+  return time >= 0 && time < BLINK_TIME;
+}

@@ -47,7 +47,10 @@ export function readMaps(root: string): CheckedMaps {
     }
   }
 
-  const checked = checkMaps({ maps, tilesets, images, contentIds });
+  const sounds = new Set(
+    readdirSync(join(root, 'assets/sounds')).map((file) => file.replace(/\.wav$/, '')),
+  );
+  const checked = checkMaps({ maps, tilesets, images, sounds, contentIds });
   const problems = [...wrongFiles, ...checked.problems].map((problem) => ({
     ...problem,
     path: `${MAPS_FOLDER}/${problem.path}`,

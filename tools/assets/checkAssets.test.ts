@@ -57,6 +57,21 @@ describe('asset checker', () => {
     expect(sized(160, 200)).toEqual([expect.stringContaining('Has 160 × 200 pixels')]);
   });
 
+  it('RF96: refuses the drawings of someone still that do not fit the still one', () => {
+    const sized = (width: number, height: number) =>
+      problemsOf(
+        [],
+        {},
+        {
+          'assets/people/character_seiva.png': { width: 32, height: 69 },
+          'assets/people/character_seiva_idle.png': { width, height },
+        },
+      );
+
+    expect(sized(128, 207)).toEqual([]);
+    expect(sized(128, 200)).toEqual([expect.stringContaining('Must have 4 columns')]);
+  });
+
   it('RF51: refuses a font without a letter that a text uses', () => {
     const font = [...'Seiva'].map((c) => `<char id="${c.codePointAt(0)}" />`).join('');
 

@@ -40,6 +40,18 @@ export interface Piece extends Area {
   visible: boolean;
 }
 
+/**
+ * Something that moves by itself in a room (RF96). It goes with a layer or a piece, and stops when
+ * the scene hides it. With an empty name, it never stops.
+ */
+export type LifePart = { goesWith: string } & (
+  | ({ type: 'slit' | 'flame' | 'dust' | 'dial' } & Area)
+  /** The corners of an area, or the places of a line in order. */
+  | { type: 'wind' | 'current'; shape: Position[] }
+  /** The name of a file of assets/sounds that repeats. */
+  | { type: 'sound'; sound: string }
+);
+
 /** A room made in Tiled, already checked by tools/maps. */
 export interface Room {
   columns: number;
@@ -47,6 +59,9 @@ export interface Room {
   points: RoomPoint[];
   pieces: Piece[];
   solids: Solid[];
+  /** The solids that are not furniture. */
+  walls: Solid[];
+  life: LifePart[];
   /** The tile layers that stay in front of the furniture and the people, such as light. */
   frontLayers: string[];
   /** The tile layers in the format of Tiled, with their tilesets inside. Only Phaser reads it. */

@@ -6,6 +6,7 @@ import { assetKey } from '../assets';
 import { colorNumber, IVORY, SMOKE_BLACK } from '../colors';
 import { Controls } from '../Controls';
 import { addFilters } from '../filters';
+import { type Surroundings, RoomLife } from '../life/RoomLife';
 import { GoalLight } from '../GoalLight';
 import { Hints } from '../hints';
 import { Person } from '../Person';
@@ -88,6 +89,7 @@ export class RoomScene extends Scene implements Stage {
   /** Show what Rember can interact with (RN113). There are as many as were needed at once. */
   readonly #stars: GameObjects.Graphics[] = [];
   #goalLight!: GoalLight;
+  #life!: RoomLife;
   /** Who the camera follows. */
   #followed!: Person;
   readonly #hints = new Hints();
@@ -148,6 +150,10 @@ export class RoomScene extends Scene implements Stage {
     for (const point of this.#room.points) this.#showPoint(point);
 
     this.#controls = new Controls(this);
+    this.#life = new RoomLife(this, this.#room.life, this.#room.walls, {
+      floor: BEHIND / 2 - 1,
+      front: IN_FRONT * 1.5,
+    });
     this.#goalLight = new GoalLight(this, BEHIND / 2, IN_FRONT * 2);
     this.#rember = this.#addPerson(REMBER, this.#findEntrance());
 
@@ -169,6 +175,8 @@ export class RoomScene extends Scene implements Stage {
   override update(time: number, milliseconds: number): void {
     const seconds = Math.min(milliseconds / 1000, LONGEST_FRAME);
     for (const person of this.#people.values()) person.follow(WALK_SPEED * seconds);
+    for (const { figure } of this.#people.values()) figure.live(time, this.#rember.position);
+    this.#life.update(time, seconds, this.#surroundings);
 
     // Always asked, so that the key that ends a conversation does not start another.
     const interacts = this.#controls.interacts();
@@ -337,10 +345,26 @@ export class RoomScene extends Scene implements Stage {
           this.#people.delete(step.character);
       }
     }
+    this.#life.settle();
   }
 
   get #overlay(): OverlayScene {
     return this.scene.get<OverlayScene>('overlay');
+  }
+
+  /** What the life of the room needs to know in this frame (RF96). */
+  get #surroundings(): Surroundings {
+    const pieces = this.#pieces.filter(({ visible }) => visible);
+    const people = [...this.#people.values()].map(({ area, position }) => ({
+      ...position,
+      width: area.width,
+    }));
+    return {
+      isShowing: (name) =>
+        this.#layers.get(name)?.visible === true || pieces.some((piece) => piece.name === name),
+      setStrength: (name, alpha) => this.#layers.get(name)?.setAlpha(alpha),
+      casters: [...pieces.map(({ x, y, width }) => ({ x, y, width })), ...people],
+    };
   }
 
   #follow(person: Person): void {

@@ -23,7 +23,8 @@ steps:
   - sound: power_off
   - hide: [power_on, power_on_floor]
   - show: dark
-  - wait: 1200
+  # The slits of the column die one by one, and then nothing moves.
+  - wait: 3000
   - { say: scene_prologue_1_blackout_1, by: character_seiva }
   - { say: scene_prologue_1_blackout_2, by: character_seiva }
 

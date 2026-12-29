@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { type Side, SIDES } from '../../core/scenes/script';
-import { directionOf, frameAt, isWalkSheet, sideOf } from './sheet';
+import { directionOf, frameAt, idleFrameAt, isWalkSheet, sideOf } from './sheet';
 
 describe('drawings of people', () => {
   it.each<[number, number, Side, Side]>([
@@ -34,5 +34,10 @@ describe('drawings of people', () => {
 
   it.each(SIDES)('RF102: turning to the side "%s" draws that side', (side) => {
     expect(sideOf(directionOf(side), 'down')).toBe(side);
+  });
+
+  it('RF96: finds the drawing of the eyes and of the breath', () => {
+    expect(idleFrameAt('left', 0)).toEqual({ column: 0, row: 0 });
+    expect(idleFrameAt('closed', 2)).toEqual({ column: 3, row: 2 });
   });
 });

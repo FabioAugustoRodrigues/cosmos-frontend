@@ -1,4 +1,4 @@
-import { FRAME_WIDTH, isWalkSheet } from '../../src/game/people/sheet.ts';
+import { FRAME_WIDTH, isIdleSheet, isWalkSheet } from '../../src/game/people/sheet.ts';
 import type { Problem } from '../content/checkContent.ts';
 
 export interface ImageSize {
@@ -62,6 +62,14 @@ export function checkAssets({ paths, people, fonts, texts }: AssetsToCheck): Pro
   }
 
   for (const [path, { width, height }] of Object.entries(people)) {
+    if (path.endsWith('_idle.png')) {
+      const still = people[path.replace('_idle.png', '.png')];
+      if (still === undefined || !isIdleSheet({ width, height }, still)) {
+        const message = 'Must have 4 columns and 3 rows of the size of the still drawing (RF96).';
+        problems.push({ path, message });
+      }
+      continue;
+    }
     if (width !== FRAME_WIDTH && !isWalkSheet(width, height)) {
       const message = `Has ${width} × ${height} pixels. Must be 160 × 192, or a single drawing ${FRAME_WIDTH} wide (RF102).`;
       problems.push({ path, message });

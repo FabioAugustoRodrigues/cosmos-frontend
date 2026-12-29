@@ -28,17 +28,18 @@ A hidden piece of furniture is also hidden, but its solid part still works. The 
 
 ## Layers
 
-Layers lower in the panel are drawn first. The object layers must have these names:
+Layers lower in the panel are drawn first. The object layers must have these names, and `life` can be missing:
 
 | Object layer | What it has                                                                                                                              |
 | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
 | `furniture`  | The loose pieces. A person whose feet are lower on the screen than the bottom of a piece appears in front of it, and otherwise behind it |
 | `collision`  | What is solid and is not a loose piece, such as walls: rectangles (`R`) and polygons (`P`), not turned. Every room needs it              |
 | `points`     | The special points                                                                                                                       |
+| `life`       | What moves by itself ([Life](#life))                                                                                                     |
 
 Tile layers below `furniture` in the panel stay behind people, and the ones above it stay in front.
 
-`collision` is hidden in Seiva's house, so that it does not cover the drawing. Click its eye to see it. Hidden or not, it always works.
+`collision` and `life` are hidden in Seiva's house, so that they do not cover the drawing. Click the eye to see them. Hidden or not, they always work.
 
 The solid part of a piece is only its base on the floor. To change it, open the tileset `furniture` and use _View > Views and Toolbars > Tile Collision Editor_.
 
@@ -60,12 +61,37 @@ To create one, choose the `points` layer and press `I` (point) or `R` (rectangle
 
 Rember goes through a door when the middle of the feet enters its rectangle, so keep every entrance outside the doors.
 
+## Life
+
+The object layer `life` says what moves by itself in the room (RF96). The movement is in `src/game/life/`.
+
+The **Name** is the layer or the piece of furniture that the object goes with: it moves while that layer is showing and stops when a scene hides it (RN130). An object without a name never stops.
+
+| Class     | Shape                | What it does                                                                                                                           |
+| --------- | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `slit`    | Rectangle            | Its layer beats like a heart. When the layer is hidden, the slits go out one by one, in the order of the panel _Objects_               |
+| `current` | Line (`L`)           | A light that runs from the start to the end of the line                                                                                |
+| `flame`   | Rectangle            | A flame of this size, its light, and the shadows of the furniture and the people. Do not paint the flame in the tiles                  |
+| `dust`    | Rectangle            | Grains that shine while they float in the light                                                                                        |
+| `dial`    | Rectangle            | The needle of a radio, which trembles, and lies on the left without power                                                              |
+| `wind`    | Polygon or rectangle | Dust that runs to the right, only inside the shape. To go around a house, the shape goes to the house, around it, and back             |
+| `sound`   | Point                | A file of `assets/sounds/` that repeats. The name is `layer/sound`, such as `power_on/column_hum`, or only the sound if it never stops |
+
+To make a new kind of movement, such as snow:
+
+1. Add its class to `LifePart` (`src/game/rooms/room.ts`), to the checker (`tools/maps/checkMaps.ts`) and to `maps/cosmos.tiled-project`.
+2. Write how it moves with the time as a function without Phaser, with a test, next to `motion.ts`.
+3. Draw it in `RoomLife.ts`, in whole pixels and with the colors of the palette.
+
+A movement never has the name of a room in the code: the map says where it happens, so that any room can use it.
+
 ## Make a new room
 
 1. _File > New > New Map_: orthogonal, layer format CSV, fixed size of at least 40 × 23 tiles, tiles of 16 × 16.
 2. Save it in `maps/` as `.tmj` (JSON), with lowercase letters without accents, numbers and `_`.
 3. Use the tilesets of `maps/tiles/`, without embedding them in the map.
 4. Use only tile layers and object layers, each with its own name, as in [Layers](#layers). Draw the walls in `collision`.
+5. Create the object layer `life` with what the sheet of the place says ([Life](#life), RN131). Someone still needs the image `_idle` ([content.md](content.md#characters)).
 
 The screen is 22.5 tiles high. In a room of exactly 23, it hides the top half of the first row, so put nothing important there.
 
@@ -73,16 +99,17 @@ The screen is 22.5 tiles high. In a room of exactly 23, it hides the top half of
 
 `npm run content` also checks the maps, and shows the point and the tile of each problem. The same check stops the build and runs on GitHub Actions.
 
-| Check                                                                          | Rule |
-| ------------------------------------------------------------------------------ | ---- |
-| Every character exists in the content. The objects are checked with the scenes | RN07 |
-| Every door leads to a room and an entrance that exist                          | RN07 |
-| Rooms of at least 40 × 23 tiles                                                | RN09 |
-| Tiles of 16 × 16                                                               | RF90 |
-| Format the game can show, and points with the right class and shape            | RF02 |
-| A `collision` layer that is not empty, with valid shapes                       | RF07 |
-| No character or entrance on something solid                                    | RF07 |
-| People can walk to the middle of every spot                                    | RF50 |
-| No entrance on a door                                                          | RF01 |
+| Check                                                                                     | Rule  |
+| ----------------------------------------------------------------------------------------- | ----- |
+| Every character exists in the content. The objects are checked with the scenes            | RN07  |
+| Every door leads to a room and an entrance that exist                                     | RN07  |
+| Rooms of at least 40 × 23 tiles                                                           | RN09  |
+| Tiles of 16 × 16                                                                          | RF90  |
+| Format the game can show, and points with the right class and shape                       | RF02  |
+| A `collision` layer that is not empty, with valid shapes                                  | RF07  |
+| No character or entrance on something solid                                               | RF07  |
+| People can walk to the middle of every spot                                               | RF50  |
+| Every object of `life` has the right class and shape, and goes with something that exists | RN130 |
+| No entrance on a door                                                                     | RF01  |
 
 No check replaces a person looking at the map in Tiled (RN08).

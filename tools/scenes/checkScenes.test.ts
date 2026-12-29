@@ -10,6 +10,8 @@ const room = (layers: string[], ...points: RoomPoint[]): Room => ({
   points,
   pieces: [{ image: 'a.png', name: 'candle', visible: false, ...area }],
   solids: [],
+  walls: [],
+  life: [],
   frontLayers: [],
   map: { layers: layers.map((name) => ({ name })) },
 });

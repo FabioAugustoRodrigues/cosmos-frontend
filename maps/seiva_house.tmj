@@ -1352,9 +1352,489 @@
          "visible":true,
          "x":0,
          "y":0
+        }, 
+        {
+         "draworder": "topdown",
+         "id": 12,
+         "name": "life",
+         "objects": [
+          {
+           "height": 18,
+           "id": 54,
+           "name": "power_on",
+           "opacity": 1,
+           "rotation": 0,
+           "type": "slit",
+           "visible": true,
+           "width": 4,
+           "x": 447,
+           "y": 83
+          },
+          {
+           "height": 18,
+           "id": 55,
+           "name": "power_on",
+           "opacity": 1,
+           "rotation": 0,
+           "type": "slit",
+           "visible": true,
+           "width": 4,
+           "x": 455,
+           "y": 83
+          },
+          {
+           "height": 18,
+           "id": 56,
+           "name": "power_on",
+           "opacity": 1,
+           "rotation": 0,
+           "type": "slit",
+           "visible": true,
+           "width": 3,
+           "x": 464,
+           "y": 83
+          },
+          {
+           "height": 18,
+           "id": 57,
+           "name": "power_on",
+           "opacity": 1,
+           "rotation": 0,
+           "type": "slit",
+           "visible": true,
+           "width": 4,
+           "x": 447,
+           "y": 119
+          },
+          {
+           "height": 18,
+           "id": 58,
+           "name": "power_on",
+           "opacity": 1,
+           "rotation": 0,
+           "type": "slit",
+           "visible": true,
+           "width": 4,
+           "x": 455,
+           "y": 119
+          },
+          {
+           "height": 18,
+           "id": 59,
+           "name": "power_on",
+           "opacity": 1,
+           "rotation": 0,
+           "type": "slit",
+           "visible": true,
+           "width": 3,
+           "x": 464,
+           "y": 119
+          },
+          {
+           "height": 18,
+           "id": 60,
+           "name": "power_on",
+           "opacity": 1,
+           "rotation": 0,
+           "type": "slit",
+           "visible": true,
+           "width": 4,
+           "x": 447,
+           "y": 155
+          },
+          {
+           "height": 18,
+           "id": 61,
+           "name": "power_on",
+           "opacity": 1,
+           "rotation": 0,
+           "type": "slit",
+           "visible": true,
+           "width": 4,
+           "x": 455,
+           "y": 155
+          },
+          {
+           "height": 18,
+           "id": 62,
+           "name": "power_on",
+           "opacity": 1,
+           "rotation": 0,
+           "type": "slit",
+           "visible": true,
+           "width": 3,
+           "x": 464,
+           "y": 155
+          },
+          {
+           "height": 18,
+           "id": 63,
+           "name": "power_on",
+           "opacity": 1,
+           "rotation": 0,
+           "type": "slit",
+           "visible": true,
+           "width": 4,
+           "x": 447,
+           "y": 191
+          },
+          {
+           "height": 18,
+           "id": 64,
+           "name": "power_on",
+           "opacity": 1,
+           "rotation": 0,
+           "type": "slit",
+           "visible": true,
+           "width": 4,
+           "x": 455,
+           "y": 191
+          },
+          {
+           "height": 18,
+           "id": 65,
+           "name": "power_on",
+           "opacity": 1,
+           "rotation": 0,
+           "type": "slit",
+           "visible": true,
+           "width": 3,
+           "x": 464,
+           "y": 191
+          },
+          {
+           "height": 18,
+           "id": 66,
+           "name": "power_on",
+           "opacity": 1,
+           "rotation": 0,
+           "type": "slit",
+           "visible": true,
+           "width": 4,
+           "x": 447,
+           "y": 227
+          },
+          {
+           "height": 18,
+           "id": 67,
+           "name": "power_on",
+           "opacity": 1,
+           "rotation": 0,
+           "type": "slit",
+           "visible": true,
+           "width": 4,
+           "x": 455,
+           "y": 227
+          },
+          {
+           "height": 18,
+           "id": 68,
+           "name": "power_on",
+           "opacity": 1,
+           "rotation": 0,
+           "type": "slit",
+           "visible": true,
+           "width": 3,
+           "x": 464,
+           "y": 227
+          },
+          {
+           "height": 18,
+           "id": 69,
+           "name": "power_on",
+           "opacity": 1,
+           "rotation": 0,
+           "type": "slit",
+           "visible": true,
+           "width": 4,
+           "x": 447,
+           "y": 263
+          },
+          {
+           "height": 18,
+           "id": 70,
+           "name": "power_on",
+           "opacity": 1,
+           "rotation": 0,
+           "type": "slit",
+           "visible": true,
+           "width": 4,
+           "x": 455,
+           "y": 263
+          },
+          {
+           "height": 18,
+           "id": 71,
+           "name": "power_on",
+           "opacity": 1,
+           "rotation": 0,
+           "type": "slit",
+           "visible": true,
+           "width": 3,
+           "x": 464,
+           "y": 263
+          },
+          {
+           "height": 0,
+           "id": 72,
+           "name": "power_on_floor",
+           "polyline": [
+            {
+             "x": 0,
+             "y": 0
+            },
+            {
+             "x": 203,
+             "y": 0
+            },
+            {
+             "x": 203,
+             "y": -108
+            }
+           ],
+           "opacity": 1,
+           "rotation": 0,
+           "type": "current",
+           "visible": true,
+           "width": 0,
+           "x": 498,
+           "y": 309
+          },
+          {
+           "height": 6,
+           "id": 73,
+           "name": "power_on",
+           "opacity": 1,
+           "rotation": 0,
+           "type": "dial",
+           "visible": true,
+           "width": 6,
+           "x": 580,
+           "y": 169
+          },
+          {
+           "height": 250,
+           "id": 74,
+           "name": "power_on",
+           "opacity": 1,
+           "rotation": 0,
+           "type": "dust",
+           "visible": true,
+           "width": 168,
+           "x": 372,
+           "y": 70
+          },
+          {
+           "height": 120,
+           "id": 75,
+           "name": "candle_light",
+           "opacity": 1,
+           "rotation": 0,
+           "type": "dust",
+           "visible": true,
+           "width": 128,
+           "x": 338,
+           "y": 268
+          },
+          {
+           "height": 7,
+           "id": 76,
+           "name": "candle_light",
+           "opacity": 1,
+           "rotation": 0,
+           "type": "flame",
+           "visible": true,
+           "width": 4,
+           "x": 400,
+           "y": 342
+          },
+          {
+           "height": 5,
+           "id": 77,
+           "name": "candle_low",
+           "opacity": 1,
+           "rotation": 0,
+           "type": "flame",
+           "visible": true,
+           "width": 4,
+           "x": 400,
+           "y": 344
+          },
+          {
+           "height": 0,
+           "id": 78,
+           "name": "",
+           "polygon": [
+            {
+             "x": 0,
+             "y": 0
+            },
+            {
+             "x": 0,
+             "y": -300
+            },
+            {
+             "x": 896,
+             "y": -300
+            },
+            {
+             "x": 896,
+             "y": 212
+            },
+            {
+             "x": 0,
+             "y": 212
+            },
+            {
+             "x": 0,
+             "y": 0
+            },
+            {
+             "x": 26,
+             "y": 0
+            },
+            {
+             "x": 238,
+             "y": -238
+            },
+            {
+             "x": 791,
+             "y": -238
+            },
+            {
+             "x": 865,
+             "y": -166
+            },
+            {
+             "x": 865,
+             "y": 95
+            },
+            {
+             "x": 808,
+             "y": 153
+            },
+            {
+             "x": 715,
+             "y": 153
+            },
+            {
+             "x": 715,
+             "y": 185
+            },
+            {
+             "x": 694,
+             "y": 203
+            },
+            {
+             "x": 588,
+             "y": 203
+            },
+            {
+             "x": 566,
+             "y": 185
+            },
+            {
+             "x": 566,
+             "y": 153
+            },
+            {
+             "x": 239,
+             "y": 153
+            },
+            {
+             "x": 26,
+             "y": 0
+            }
+           ],
+           "opacity": 1,
+           "rotation": 0,
+           "type": "wind",
+           "visible": true,
+           "width": 0,
+           "x": 0,
+           "y": 300
+          },
+          {
+           "height": 0,
+           "id": 79,
+           "name": "",
+           "polygon": [
+            {
+             "x": 0,
+             "y": 0
+            },
+            {
+             "x": 53,
+             "y": 0
+            },
+            {
+             "x": 64,
+             "y": 11
+            },
+            {
+             "x": 64,
+             "y": 31
+            },
+            {
+             "x": 53,
+             "y": 42
+            },
+            {
+             "x": 0,
+             "y": 42
+            },
+            {
+             "x": -11,
+             "y": 31
+            },
+            {
+             "x": -11,
+             "y": 11
+            }
+           ],
+           "opacity": 1,
+           "rotation": 0,
+           "type": "wind",
+           "visible": true,
+           "width": 0,
+           "x": 341,
+           "y": 93
+          },
+          {
+           "height": 0,
+           "id": 80,
+           "name": "wind",
+           "point": true,
+           "opacity": 1,
+           "rotation": 0,
+           "type": "sound",
+           "visible": true,
+           "width": 0,
+           "x": 40,
+           "y": 20
+          },
+          {
+           "height": 0,
+           "id": 81,
+           "name": "power_on/column_hum",
+           "point": true,
+           "opacity": 1,
+           "rotation": 0,
+           "type": "sound",
+           "visible": true,
+           "width": 0,
+           "x": 456,
+           "y": 310
+          }
+         ],
+         "opacity": 1,
+         "type": "objectgroup",
+         "visible": false,
+         "x": 0,
+         "y": 0
         }],
- "nextlayerid":12,
- "nextobjectid":54,
+ "nextlayerid":13,
+ "nextobjectid":82,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.12.2-2-geb83ddb9",

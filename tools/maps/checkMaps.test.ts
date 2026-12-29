@@ -61,6 +61,7 @@ function check(maps: Record<string, object>, tileset: object = TILESET) {
       { path: 'tiles/furniture.tsj', source: JSON.stringify(FURNITURE) },
     ],
     images: ['tiles/a.png', 'tiles/furniture/jar.png'],
+    sounds: new Set(['hum']),
     contentIds: { 'pt-BR': new Set(['character_seiva']) },
   });
 }
@@ -248,5 +249,52 @@ describe('map checker', () => {
     const objects = [START, DOOR, { ...START, name: 'other', y: 165 }];
 
     expect(problemsOf({ house: map(objects) })).toEqual([expect.stringContaining('on a door')]);
+  });
+
+  describe('life of the room', () => {
+    const RECT = { rotation: 0, x: 32, y: 32, width: 16, height: 32 };
+    const LINE = { ...RECT, width: 0, height: 0 };
+    const corners = [
+      { x: 0, y: 0 },
+      { x: 9, y: 0 },
+      { x: 9, y: 9 },
+    ];
+    const withLife = (...objects: object[]) => {
+      const base = map([START], {}, [JAR]) as { layers: object[] };
+      return { ...base, layers: [...base.layers, { type: 'objectgroup', name: 'life', objects }] };
+    };
+
+    it('RF96: reads what moves, and the layer or piece it goes with', () => {
+      const house = withLife(
+        { ...RECT, type: 'slit', name: 'light' },
+        { ...RECT, type: 'dust', name: 'jar' },
+        { ...LINE, type: 'wind', name: '', polygon: corners },
+        { ...LINE, type: 'current', name: 'light', polyline: corners },
+        { ...LINE, type: 'sound', name: 'light/hum' },
+        { ...LINE, type: 'sound', name: 'hum' },
+      );
+      const { rooms, problems } = check({ house });
+
+      expect(problems).toEqual([]);
+      expect(rooms.house?.life).toMatchObject([
+        { type: 'slit', goesWith: 'light', x: 32, height: 32 },
+        { type: 'dust', goesWith: 'jar' },
+        { type: 'wind', goesWith: '', shape: [{ x: 32, y: 32 }, { x: 41 }, { y: 41 }] },
+        { type: 'current', goesWith: 'light', shape: [{ x: 32, y: 32 }, { x: 41 }, { y: 41 }] },
+        { type: 'sound', goesWith: 'light', sound: 'hum' },
+        { type: 'sound', goesWith: '', sound: 'hum' },
+      ]);
+    });
+
+    it.each([
+      [{ ...RECT, type: 'slit', name: 'lihgt' }, 'no layer or piece of furniture "lihgt"'],
+      [{ ...LINE, type: 'flame', name: 'light' }, 'must be a rectangle'],
+      [{ ...LINE, type: 'wind', name: '' }, 'must be a rectangle or a polygon'],
+      [{ ...LINE, type: 'current', name: 'light' }, 'must be a line'],
+      [{ ...LINE, type: 'sound', name: 'light/boom' }, 'no assets/sounds/boom.wav'],
+      [{ ...RECT, type: 'smoke', name: 'light' }, 'the class must be'],
+    ])('RN130: refuses what would not move (%#)', (object, message) => {
+      expect(problemsOf({ house: withLife(object) })).toEqual([expect.stringContaining(message)]);
+    });
   });
 });

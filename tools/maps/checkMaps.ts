@@ -2,6 +2,7 @@ import {
   type Area,
   centerOf,
   isInside,
+  type LifePart,
   MIN_COLUMNS,
   MIN_ROWS,
   type Piece,
@@ -28,6 +29,8 @@ export interface MapsToCheck {
   tilesets: readonly MapFile[];
   /** The images that exist, relative to the maps folder. */
   images: readonly string[];
+  /** The names of the files in assets/sounds. */
+  sounds: ReadonlySet<string>;
   /** The IDs that exist in the content of each language. */
   contentIds: Readonly<Record<string, ReadonlySet<string>>>;
 }
@@ -56,7 +59,13 @@ const NAME_FORMAT = new RegExp(`^${NAME}$`);
 const DOOR_FORMAT = new RegExp(`^(${NAME})/(${NAME})$`);
 
 /** Checks every map made in Tiled and prepares it for the game. */
-export function checkMaps({ maps, tilesets, images, contentIds }: MapsToCheck): CheckedMaps {
+export function checkMaps({
+  maps,
+  tilesets,
+  images,
+  sounds,
+  contentIds,
+}: MapsToCheck): CheckedMaps {
   const problems: Problem[] = [];
   const rooms: Record<string, Room> = {};
   const usedImages: Record<string, string> = {};
@@ -100,7 +109,10 @@ export function checkMaps({ maps, tilesets, images, contentIds }: MapsToCheck): 
 
     const { pieces, feet } = readFurniture(objectsOf(layers, 'furniture'), used, report);
     const points = readPoints(objectsOf(layers, 'points'), contentIds, report);
-    const solids = [...readCollision(objectsOf(layers, 'collision'), report), ...feet];
+    const walls = readCollision(objectsOf(layers, 'collision'), report);
+    const solids = [...walls, ...feet];
+    const names = new Set([...tileLayers, ...pieces].map(({ name }) => String(name)));
+    const life = readLife(objectsOf(layers, 'life'), names, sounds, report);
     checkPlaces(
       points,
       solids,
@@ -120,6 +132,8 @@ export function checkMaps({ maps, tilesets, images, contentIds }: MapsToCheck): 
       points,
       pieces,
       solids,
+      walls,
+      life,
       frontLayers: tileLayers
         .filter((layer) => furnitureAt !== -1 && layers.indexOf(layer) > furnitureAt)
         .map((layer) => String(layer.name)),
@@ -177,8 +191,8 @@ function checkLayers(layers: Json[], tileLayers: Json[], report: Report): void {
     names.add(name);
 
     if (layer.type === 'objectgroup') {
-      if (!['furniture', 'collision', 'points'].includes(name)) {
-        report(`The object layer "${name}" must be called furniture, collision or points.`);
+      if (!['furniture', 'collision', 'points', 'life'].includes(name)) {
+        report(`The object layer "${name}" must be called furniture, collision, points or life.`);
       }
     } else if (layer.type !== 'tilelayer') {
       report(`The layer "${name}" must be a tile layer or an object layer.`);
@@ -292,6 +306,55 @@ function readPoints(
   }
 
   return points;
+}
+
+/** What moves by itself (RF96). Each one goes with a layer or a piece, or never stops. */
+function readLife(
+  objects: Json[],
+  names: ReadonlySet<string>,
+  sounds: ReadonlySet<string>,
+  report: Report,
+): LifePart[] {
+  const life: LifePart[] = [];
+
+  for (const object of objects) {
+    const type = String(object.type ?? '');
+    const name = String(object.name ?? '');
+    const area = areaOf(object);
+    const label = labelOf(type || 'life', object);
+    // A sound also has the name of its file, at the end.
+    const goesWith = type === 'sound' ? name.slice(0, Math.max(0, name.lastIndexOf('/'))) : name;
+
+    if (goesWith !== '' && !names.has(goesWith)) {
+      report(`${label}: there is no layer or piece of furniture "${goesWith}" (RN130).`);
+    }
+
+    if (type === 'slit' || type === 'flame' || type === 'dust' || type === 'dial') {
+      if (!(area.width > 0 && area.height > 0)) report(`${label}: must be a rectangle.`);
+      life.push({ type, goesWith, ...area });
+    } else if (type === 'wind') {
+      const shape = solidOf(object);
+      if (shape === null) report(`${label}: must be a rectangle or a polygon, not turned.`);
+      else life.push({ type, goesWith, shape: [...shape] });
+    } else if (type === 'current') {
+      const shape = list(object.polyline).map((corner) => ({
+        x: area.x + Number(corner.x),
+        y: area.y + Number(corner.y),
+      }));
+      if (shape.length < 2 || object.rotation !== 0) {
+        report(`${label}: must be a line, not turned.`);
+      }
+      life.push({ type, goesWith, shape });
+    } else if (type === 'sound') {
+      const sound = name.slice(name.lastIndexOf('/') + 1);
+      if (!sounds.has(sound)) report(`${label}: there is no assets/sounds/${sound}.wav.`);
+      life.push({ type, goesWith, sound });
+    } else {
+      report(`${label}: the class must be slit, flame, dust, dial, wind, current or sound.`);
+    }
+  }
+
+  return life;
 }
 
 /** Whoever stands on a point needs a free place. */

@@ -62,6 +62,83 @@
             "useAs": [
                 "object"
             ]
+        },
+        {
+            "color": "#ffd9d2c4",
+            "drawFill": true,
+            "id": 6,
+            "members": [],
+            "name": "slit",
+            "type": "class",
+            "useAs": [
+                "object"
+            ]
+        },
+        {
+            "color": "#ff786048",
+            "drawFill": true,
+            "id": 7,
+            "members": [],
+            "name": "flame",
+            "type": "class",
+            "useAs": [
+                "object"
+            ]
+        },
+        {
+            "color": "#ffd9d2c4",
+            "drawFill": true,
+            "id": 8,
+            "members": [],
+            "name": "dust",
+            "type": "class",
+            "useAs": [
+                "object"
+            ]
+        },
+        {
+            "color": "#ff909090",
+            "drawFill": true,
+            "id": 9,
+            "members": [],
+            "name": "dial",
+            "type": "class",
+            "useAs": [
+                "object"
+            ]
+        },
+        {
+            "color": "#ff909090",
+            "drawFill": true,
+            "id": 10,
+            "members": [],
+            "name": "wind",
+            "type": "class",
+            "useAs": [
+                "object"
+            ]
+        },
+        {
+            "color": "#ffd9d2c4",
+            "drawFill": true,
+            "id": 11,
+            "members": [],
+            "name": "current",
+            "type": "class",
+            "useAs": [
+                "object"
+            ]
+        },
+        {
+            "color": "#ff487890",
+            "drawFill": true,
+            "id": 12,
+            "members": [],
+            "name": "sound",
+            "type": "class",
+            "useAs": [
+                "object"
+            ]
         }
     ]
 }
