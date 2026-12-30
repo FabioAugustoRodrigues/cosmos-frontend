@@ -8,7 +8,7 @@
  "margin": 0,
  "name": "furniture",
  "spacing": 0,
- "tilecount": 15,
+ "tilecount": 17,
  "tiledversion": "1.12.2",
  "tileheight": 283,
  "tilewidth": 92,
@@ -467,6 +467,62 @@
       "width": 26,
       "x": 1,
       "y": 11,
+      "id": 1,
+      "name": "",
+      "rotation": 0,
+      "type": "",
+      "visible": true
+     }
+    ],
+    "opacity": 1,
+    "type": "objectgroup",
+    "visible": true,
+    "x": 0,
+    "y": 0
+   }
+  },
+  {
+   "id": 15,
+   "image": "furniture/library.png",
+   "imagewidth": 54,
+   "imageheight": 49,
+   "objectgroup": {
+    "draworder": "index",
+    "name": "",
+    "objects": [
+     {
+      "height": 38,
+      "width": 54,
+      "x": 0,
+      "y": 8,
+      "id": 1,
+      "name": "",
+      "rotation": 0,
+      "type": "",
+      "visible": true
+     }
+    ],
+    "opacity": 1,
+    "type": "objectgroup",
+    "visible": true,
+    "x": 0,
+    "y": 0
+   }
+  },
+  {
+   "id": 16,
+   "image": "furniture/work_table.png",
+   "imagewidth": 56,
+   "imageheight": 40,
+   "objectgroup": {
+    "draworder": "index",
+    "name": "",
+    "objects": [
+     {
+      "height": 27,
+      "width": 48,
+      "x": 4,
+      "y": 10,
       "id": 1,
       "name": "",
       "rotation": 0,

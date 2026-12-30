@@ -36,9 +36,24 @@ scene_prologue_1_object_radio_1: Sem energia, até o Conselho fica quieto.
 scene_prologue_1_object_radio_2: A Crise é passageira.
 scene_prologue_1_object_radio_3: Para com isso.
 
-scene_prologue_1_knight_1: Já estava na casa. Ninguém sabe quem fez.
-scene_prologue_1_knight_2: Ele parece bravo.
-scene_prologue_1_knight_3: Ele parece velho.
+scene_prologue_1_knight_1: Já estava na casa. É a única etiqueta que eu não consegui escrever.
+scene_prologue_1_knight_2: Ele parece bravo. Escreve 'bravo'.
+scene_prologue_1_knight_3: Etiqueta é pra quando a gente sabe.
+
+# The office.
+scene_prologue_1_library_1: Tudo que eu sei cabe numa parede.
+scene_prologue_1_library_2: Faltam dois.
+scene_prologue_1_library_3: Emprestei.
+scene_prologue_1_library_4: Pra quem?
+scene_prologue_1_library_5: Pra mim. Estão na cama.
+
+scene_prologue_1_work_table_1: Metade é achado. A outra metade ainda é poeira.
+scene_prologue_1_work_table_2: E se for tudo poeira?
+scene_prologue_1_work_table_3: Aí eu limpei uma poeira muito bem.
+
+scene_prologue_1_mended_pot_1: Vinte e três pedaços. Faltava um.
+scene_prologue_1_mended_pot_2: Esse pedaço não é daí.
+scene_prologue_1_mended_pot_3: Foi o que coube.
 
 scene_prologue_1_bed_1: Eu devia dormir mais.
 scene_prologue_1_bed_2: Você dorme na mesa.
