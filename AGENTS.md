@@ -27,11 +27,13 @@ npm run build    # final version in dist/
 4. **Exact versions** in `package.json`. Check the license of a new package before adding it: only free licenses (MIT, Apache, BSD, ISC).
 5. **Rooms are made in Tiled**, and a person checks each one before it enters the game (RN08). Guide: [`docs/maps.md`](docs/maps.md).
 6. **No drawing without its sheet.** Before making or changing any image, map or visual object, read and follow the visual guide, including its checklist (RN106, RN107): [`../cosmos-docs/design/visual-guide.md`](../cosmos-docs/design/visual-guide.md).
-7. **Colors come from the palette** in [`../cosmos-docs/design/art-and-sound.md`](../cosmos-docs/design/art-and-sound.md), through `src/game/colors.ts`.
+7. **Everything the player does gets an answer.** Before planning or building a room, an object, a person, a menu or a scene, read and follow the game feel rules, including the checklist (RN139): [`../cosmos-docs/design/game-feel.md`](../cosmos-docs/design/game-feel.md).
+8. **Colors come from the palette** in [`../cosmos-docs/design/art-and-sound.md`](../cosmos-docs/design/art-and-sound.md), through `src/game/colors.ts`.
 
 ## Before saying it is done
 
 - `npm run test`, `npm run content`, `npm run lint` and `npm run build` pass
 - The game was opened in the browser, when the item has something to see
+- The checklist of the game feel was followed, when the item has something to see, hear or touch
 - The files in `docs/` match the code
 - After the push, GitHub Actions is green (`gh run watch`, or the _Actions_ tab)
