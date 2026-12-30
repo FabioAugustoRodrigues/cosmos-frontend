@@ -6,6 +6,7 @@ import { colorNumber, GRAPHITE, IVORY, LIGHT_SILVER, SILVER_GRAY, SMOKE_BLACK } 
 import { Controls } from '../Controls';
 import { Conversation, hasSound, type Page } from '../dialogue/Conversation';
 import { boxArea } from '../dialogue/boxArea';
+import { Opening } from '../dialogue/Opening';
 import { splitPages } from '../dialogue/pages';
 import { onResize } from '../onResize';
 import type { Area } from '../rooms/room';
@@ -15,6 +16,8 @@ export interface DialogueSetup {
   lines: readonly Line[];
   /** Where Rember's feet are on the screen, so that the box does not cover them. */
   personY?: number;
+  /** Called when someone else starts to speak. */
+  onSpeaker?: (speaker: string) => void;
   /** Called once, when the player closes the last line. */
   onEnd: () => void;
 }
@@ -27,6 +30,7 @@ const MOST_LINES = 3;
 const BLINK_TIME = 450;
 /** The letters of a song go up and down, in pixels. */
 const SONG_WAVE = 1.5;
+const NEXT_VOLUME = 0.16;
 
 /** The dialogue box, over the room or any other scene (RF51, RF91, RF93, RF95). */
 export class DialogueScene extends Scene {
@@ -44,6 +48,9 @@ export class DialogueScene extends Scene {
   #portraitFrame!: GameObjects.Rectangle;
   #star!: GameObjects.Graphics;
   #song: Sound.BaseSound | undefined;
+  readonly #opening = new Opening();
+  /** Another conversation starts in this frame, so the scene must not stop. */
+  #continues = false;
 
   constructor(content: ContentReader) {
     super('dialogue');
@@ -54,6 +61,13 @@ export class DialogueScene extends Scene {
     this.#setup = setup;
     this.#box = boxArea(setup.personY, this.scale);
     this.#page = undefined;
+    this.#continues = false;
+    this.#opening.open();
+  }
+
+  /** The next conversation is about to start, maybe before this box went out. */
+  keepOpen(): void {
+    this.#continues = true;
   }
 
   create(): void {
@@ -83,10 +97,7 @@ export class DialogueScene extends Scene {
       this.#box.y + this.#box.height - 12,
     );
     // The box moves with the window, and what is in it stays as it is.
-    onResize(this, (width, height) => {
-      const { x, y } = boxArea(this.#setup.personY, { width, height });
-      this.cameras.main.setScroll(this.#box.x - x, this.#box.y - y);
-    });
+    onResize(this, () => this.#placeBox());
     this.#controls = new Controls(this);
     this.#conversation = new Conversation(
       this.#setup.lines.flatMap(({ speaker, text, sung, face }) =>
@@ -104,25 +115,54 @@ export class DialogueScene extends Scene {
   }
 
   override update(time: number, milliseconds: number): void {
-    if (this.#controls.interacts()) this.#conversation.advance();
+    this.#opening.update(milliseconds);
+    this.#placeBox();
+    const interacts = this.#controls.interacts();
+    if (this.#opening.isClosing) {
+      if (this.#opening.isClosed && !this.#continues) this.scene.stop();
+      return;
+    }
+    if (interacts) this.#advance();
 
     const { page } = this.#conversation;
     if (page === undefined) {
+      // The story goes on at once, while the box goes out.
       this.#song?.stop();
-      this.scene.stop();
+      this.#star.setVisible(false);
+      this.#opening.close();
       this.#setup.onEnd();
       return;
     }
     if (page !== this.#page) this.#showPage(page);
 
-    const letters = this.#conversation.update(milliseconds);
+    const letters = this.#opening.isOpen ? this.#conversation.update(milliseconds) : '';
     if (page.song === undefined && [...letters].some(hasSound)) this.#playVoice(page.speaker);
 
     this.#text.setText(this.#conversation.shown);
     this.#star.setVisible(this.#conversation.complete && time % (BLINK_TIME * 2) < BLINK_TIME);
   }
 
+  #advance(): void {
+    const { page } = this.#conversation;
+    this.#conversation.advance();
+    // To complete the text is already an answer. Only a new page makes a sound.
+    if (this.#conversation.page !== page && !this.sound.locked) {
+      this.sound.play(assetKey('sounds', 'dialogue_next'), { volume: NEXT_VOLUME });
+    }
+  }
+
+  /** In its place in this window, or on the way to it from the closest edge of the screen. */
+  #placeBox(): void {
+    const { x, y } = boxArea(this.#setup.personY, this.scale);
+    const isBelow = y > this.scale.height / 2;
+    const away = this.#opening.distance * (isBelow ? 1 : -1);
+    this.cameras.main
+      .setScroll(this.#box.x - x, this.#box.y - y - away)
+      .setAlpha(this.#opening.alpha);
+  }
+
   #showPage(page: Page): void {
+    if (page.speaker !== this.#page?.speaker) this.#setup.onSpeaker?.(page.speaker);
     // A song too long for the box goes on in the next page.
     if (page.song !== this.#page?.song) this.#playSong(page.song);
     this.#page = page;

@@ -13,6 +13,8 @@ const SPREAD = 26;
 const ARRIVAL_TIME = 260;
 const ARRIVAL_RADIUS = 9;
 
+const TOUCH = { time: 230, radius: 7 };
+
 const WAVE_TIME = 1500;
 const WAVE_RADIUS = 340;
 /** One ring behind the other. */
@@ -57,8 +59,13 @@ export class FoundLight {
       }
     }).then(() => {
       sparks.destroy();
-      return this.#arrive(to);
+      return this.#flash(to, ARRIVAL_TIME, ARRIVAL_RADIUS);
     });
+  }
+
+  /** The answer to the key, before anything else happens (RN139). */
+  touch(place: Position): Promise<void> {
+    return this.#flash(() => place, TOUCH.time, TOUCH.radius);
   }
 
   /** Nothing else shines here: a light goes over the floor of the whole place. */
@@ -77,15 +84,15 @@ export class FoundLight {
   }
 
   /** A small star opens and closes. */
-  async #arrive(to: () => Position): Promise<void> {
+  async #flash(to: () => Position, time: number, largest: number): Promise<void> {
     let star: GameObjects.Graphics | undefined;
-    await this.#play(ARRIVAL_TIME, (progress) => {
+    await this.#play(time, (progress) => {
       const { x, y } = to();
       star?.destroy();
       star = drawLargeStar(
         this.#scene,
         IVORY,
-        Math.max(1, Math.round(ARRIVAL_RADIUS * Math.sin(Math.PI * progress))),
+        Math.max(1, Math.round(largest * Math.sin(Math.PI * progress))),
       )
         .setPosition(Math.round(x), Math.round(y))
         .setDepth(this.#frontDepth);

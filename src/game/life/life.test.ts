@@ -7,6 +7,7 @@ import {
   flap,
   gust,
   heartbeat,
+  hop,
   isBlinking,
   isInShape,
   lookAt,
@@ -156,6 +157,13 @@ describe('life of a room', () => {
     expect(prints.all.map(({ age }) => age)).toEqual([0]);
     prints.update(100, 1, []);
     expect(prints.all.map(({ age }) => age)).toEqual([100]);
+  });
+
+  it('RN139: who starts to speak jumps once, only a little', () => {
+    const heights = Array.from({ length: 400 }, (_, i) => hop(i));
+
+    expect(Math.max(...heights)).toBe(3);
+    expect([hop(-1), hop(0), hop(400), hop(Number.POSITIVE_INFINITY)]).toEqual([0, 0, 0, 0]);
   });
 
   it('RF96: the eyes follow Rember', () => {

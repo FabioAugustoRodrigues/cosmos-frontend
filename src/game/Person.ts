@@ -44,7 +44,8 @@ export class Person {
   get flame(): { area: Area; isHidden: boolean } {
     const { x, y } = this.figure;
     const walked = this.#moved ? this.#walked : 0;
-    return { area: flameAt({ x, y }, this.#side, walked), isHidden: this.#side === 'up' };
+    const hands = { x, y: y - this.figure.lift };
+    return { area: flameAt(hands, this.#side, walked), isHidden: this.#side === 'up' };
   }
 
   get solid(): Solid {

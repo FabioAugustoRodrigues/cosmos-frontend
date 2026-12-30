@@ -32,7 +32,7 @@ import { Trail, TRAIL_GAP } from '../rooms/trail';
 import { floorInFront, paceAfter, stride, walk, WALK_SPEED } from '../rooms/walking';
 import { drawStar, paintGlint, paintStar, STAR_POINT } from '../star';
 import { boxArea } from '../dialogue/boxArea';
-import type { DialogueSetup } from './DialogueScene';
+import type { DialogueScene, DialogueSetup } from './DialogueScene';
 import type { OverlayScene } from './OverlayScene';
 
 /** The place where Rember appears. */
@@ -105,6 +105,7 @@ const FROM_FURNITURE = 5;
 const FOUND_SOUNDS = 8;
 /** The sparks go to the middle of the body, from the feet. */
 const RECEIVES_AT = 20;
+const TOUCH_VOLUME = 0.22;
 const HAPPY = 'happy';
 const HAPPY_TIME = 1800;
 
@@ -356,8 +357,13 @@ export class RoomScene extends Scene implements Stage {
         this.#hints.done('continue');
         resolve();
       };
-      const setup: DialogueSetup = { lines, personY, onEnd };
+      const onSpeaker = (speaker: string) => {
+        // A voice without a body, such as the radio, moves nobody.
+        this.#people.get(speaker)?.figure.speak(this.#rember.position);
+      };
+      const setup: DialogueSetup = { lines, personY, onSpeaker, onEnd };
       this.#boxFor = personY;
+      this.scene.get<DialogueScene>('dialogue').keepOpen();
       this.scene.launch('dialogue', setup);
     });
   }
@@ -742,7 +748,12 @@ export class RoomScene extends Scene implements Stage {
   async #interact(target: MarkedTarget, isGoal: boolean, left: number): Promise<void> {
     const { room } = this.#arrival;
     const isNew = !isGoal && this.#story.isNew(target.id, room);
+    // The key is answered at once. A goal has its own light and notes.
     if (isGoal) await this.#reward(this.#floorOf(target), target.star);
+    else {
+      this.playSound('touch', TOUCH_VOLUME);
+      void this.#foundLight.touch(target.star);
+    }
     await this.#story.interact(target.id, room, this);
     if (isNew) await this.#keep(target.star, left, this.#story.isSecret(target.id, room));
   }

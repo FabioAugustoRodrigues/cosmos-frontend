@@ -1,7 +1,7 @@
 import { GameObjects, type Scene } from 'phaser';
 import { type Side, SIDES } from '../core/scenes/script';
 import { assetKey } from './assets';
-import { breathAt, isBlinking, type Look, lookAt } from './life/motion';
+import { breathAt, hop, isBlinking, type Look, lookAt } from './life/motion';
 import {
   BELOW_FEET,
   FRAME_HEIGHT,
@@ -32,6 +32,8 @@ export class Figure extends GameObjects.Image {
   /** When the pose started, so that its drawings start from the first. */
   #poseTime = 0;
   #pose: string | undefined;
+  /** When the person started to speak, and to which side the listener is. */
+  #spoke = { at: Number.NEGATIVE_INFINITY, side: 0 };
 
   constructor(scene: Scene, id: string, position: Position) {
     super(scene, 0, 0, assetKey('people', id));
@@ -49,6 +51,16 @@ export class Figure extends GameObjects.Image {
   /** Whoever floats leaves no marks on the floor. */
   get floats(): boolean {
     return this.#plays === 'sides';
+  }
+
+  /** How much higher the drawing is for a moment, when the person starts to speak. */
+  get lift(): number {
+    return this.floats ? 0 : hop(this.#time - this.#spoke.at);
+  }
+
+  /** A small movement, so that the player sees who speaks (RN139). */
+  speak(listener: Position): void {
+    this.#spoke = { at: this.#time, side: Math.sign(listener.x - this.x) };
   }
 
   /** The top of the drawing, a little above the head. */
@@ -110,7 +122,9 @@ export class Figure extends GameObjects.Image {
       const { column, row } = idleFrameAt(this.#look, this.#breath);
       this.#showPart({ x: column * partWidth, y: row * partHeight }, partWidth, partHeight);
     } else if (this.#plays !== undefined) this.#play(side, walked);
-    this.setDisplayOrigin(this.width / 2, this.height - BELOW_FEET);
+    // Whoever floats leans to the listener, and who stands jumps a little.
+    const lean = this.floats ? hop(this.#time - this.#spoke.at) * this.#spoke.side : 0;
+    this.setDisplayOrigin(this.width / 2 - lean, this.height - BELOW_FEET + this.lift);
   }
 
   #play(side: Side, walked: number): void {

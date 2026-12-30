@@ -192,6 +192,15 @@ function isDuring(time: number): boolean {
   return time >= 0 && time < BLINK_TIME;
 }
 
+/** How long someone moves when they start to speak, and how far, in pixels. */
+const HOP = { time: 230, height: 3 };
+
+/** How high someone is, this long after they started to speak. A single small jump. */
+export function hop(since: number): number {
+  if (since < 0 || since >= HOP.time) return 0;
+  return Math.round(Math.sin((since / HOP.time) * Math.PI) * HOP.height);
+}
+
 /** How long between two moments in which a star shines more, and how long each one lasts. */
 const TWINKLE = { every: 7000, time: 1500 };
 
