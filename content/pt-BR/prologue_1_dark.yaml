@@ -18,6 +18,11 @@ scene_prologue_1_message_3: Lá é escuro?
 scene_prologue_1_message_4: Deve ser.
 scene_prologue_1_message_5: ...Leva a vela.
 
+scene_prologue_1_goodbye_1: Eu fico. Alguém tem que contar.
+scene_prologue_1_goodbye_2: Fica longe da janela. A sua luz não apagou.
+scene_prologue_1_goodbye_3: Eu não estou com medo.
+scene_prologue_1_goodbye_4: Eu não falei nada.
+
 # What Rember can look at: first alone, and then with Kípi.
 scene_prologue_1_window_1: A vila inteira apagou. De novo.
 scene_prologue_1_window_2: Zero janelas.

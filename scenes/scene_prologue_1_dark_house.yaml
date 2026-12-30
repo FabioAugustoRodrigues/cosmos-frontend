@@ -1,6 +1,7 @@
 room: poeira_baixa_village
 with: object_dark_house
 secret: true
+unless: scene_prologue_1_dark
 steps:
   - { say: scene_prologue_1_dark_house_1, by: character_rember }
   - { say: scene_prologue_1_dark_house_2, by: character_kipi }

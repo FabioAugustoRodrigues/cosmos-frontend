@@ -1,6 +1,7 @@
 # The first conversation, which everyone has: it shows how to talk, and that people are worth it (RN125).
 room: poeira_baixa_village
 at: carriers
+unless: scene_prologue_1_dark
 steps:
   - { walk: character_rember, to: carriers_talk }
   - { look: character_rember, to: right }

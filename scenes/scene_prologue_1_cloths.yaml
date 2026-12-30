@@ -1,6 +1,7 @@
 # After the conversation, they go home.
 room: poeira_baixa_village
 with: character_cloth_neighbor
+unless: scene_prologue_1_dark
 steps:
   - { say: scene_prologue_1_cloths_1, by: character_cloth_neighbor }
   - { say: scene_prologue_1_cloths_2, by: character_kipi, face: curious }

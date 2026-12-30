@@ -1,4 +1,4 @@
-import { type Position, type Solid } from '../rooms/room.ts';
+import { type Area, type Position, type Solid } from '../rooms/room.ts';
 import { touchesSolid } from '../rooms/walking.ts';
 
 /** Further than this from the flame, there is not enough light to make a shadow. */
@@ -18,6 +18,26 @@ const DARKEST = 0.95;
 /** Something on the floor, with the middle of its base. */
 export interface Caster extends Position {
   width: number;
+}
+
+/** Something with a thin base, such as a rope between posts, only has the shadow of its base. */
+const THIN = 0.5;
+
+/** What makes the shadow of a piece of furniture: the whole piece, or only what touches the floor. */
+export function castersOf(piece: Area, solids: readonly Solid[]): Caster[] {
+  const bottom = piece.y + piece.height;
+  const bases = solids.flatMap((solid) => {
+    const [across, down] = [solid.map(({ x }) => x), solid.map(({ y }) => y)];
+    const [left, right] = [Math.min(...across), Math.max(...across)];
+    const isInside =
+      left >= piece.x &&
+      right <= piece.x + piece.width &&
+      Math.min(...down) >= piece.y &&
+      Math.max(...down) <= bottom;
+    return isInside ? [{ x: (left + right) / 2, y: Math.max(...down), width: right - left }] : [];
+  });
+  const isThin = bases.length > 0 && bases.every(({ width }) => width < piece.width * THIN);
+  return isThin ? bases : [{ x: piece.x + piece.width / 2, y: bottom, width: piece.width }];
 }
 
 export interface Shadow {

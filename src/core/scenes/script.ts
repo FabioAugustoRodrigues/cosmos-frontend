@@ -54,6 +54,8 @@ export type Step = Condition &
     /** To a character, who it follows, or to a spot, where it stays. */
     | { do: 'camera'; target: string }
     | { do: 'leave'; character: string }
+    /** They are not in the room, such as when it is empty from the start. */
+    | { do: 'remove'; characters: readonly string[] }
     | { do: 'end'; text: string }
     /** The names of layers or of pieces of furniture. */
     | { do: 'show' | 'hide'; names: readonly string[] }
@@ -90,6 +92,7 @@ export type LastingStep = Extract<
       | 'show'
       | 'hide'
       | 'leave'
+      | 'remove'
       | 'camera'
       | 'hint';
   }

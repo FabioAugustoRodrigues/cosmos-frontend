@@ -17,7 +17,7 @@ import {
   whirlAt,
 } from './motion';
 import { Footprints } from './Footprints';
-import { shadowOf } from './shadows';
+import { castersOf, shadowOf } from './shadows';
 import { Wind } from './wind';
 
 const times = Array.from({ length: 4000 }, (_, i) => i * 16);
@@ -181,5 +181,30 @@ describe('shadows', () => {
 
     expect(end([square(70, -50, 100)])).toBeLessThan(70);
     expect(shadowOf({ ...jar, x: 400 }, light, 0, [])).toBeUndefined();
+  });
+});
+
+describe('what makes a shadow', () => {
+  const base = (x: number, width: number) => [
+    { x, y: 90 },
+    { x: x + width, y: 90 },
+    { x: x + width, y: 98 },
+    { x, y: 98 },
+  ];
+  const PIECE = { x: 0, y: 50, width: 100, height: 50 };
+
+  it('RF96: is the whole piece when it stands on the floor', () => {
+    const whole = [{ x: 50, y: 100, width: 100 }];
+
+    expect(castersOf(PIECE, [base(5, 90)])).toEqual(whole);
+    expect(castersOf(PIECE, [])).toEqual(whole);
+    expect(castersOf(PIECE, [base(300, 8)])).toEqual(whole);
+  });
+
+  it('RF96: is only the posts when the rest is in the air', () => {
+    expect(castersOf(PIECE, [base(0, 8), base(90, 8)])).toEqual([
+      { x: 4, y: 98, width: 8 },
+      { x: 94, y: 98, width: 8 },
+    ]);
   });
 });

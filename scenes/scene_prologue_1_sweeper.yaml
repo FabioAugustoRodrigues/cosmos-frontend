@@ -1,6 +1,7 @@
 # After the conversation, they go home.
 room: poeira_baixa_village
 with: character_sweeper
+unless: scene_prologue_1_dark
 steps:
   - { say: scene_prologue_1_sweeper_1, by: character_sweeper }
   - { say: scene_prologue_1_sweeper_2, by: character_rember }

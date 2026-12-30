@@ -110,6 +110,7 @@ const LASTING: readonly Step['do'][] = [
   'show',
   'hide',
   'leave',
+  'remove',
   'camera',
   'hint',
 ];

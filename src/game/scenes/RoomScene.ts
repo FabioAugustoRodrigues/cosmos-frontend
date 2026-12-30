@@ -7,6 +7,7 @@ import { colorNumber, IVORY, RUST, SMOKE_BLACK } from '../colors';
 import { Controls } from '../Controls';
 import { addFilters } from '../filters';
 import { type Surroundings, RoomLife } from '../life/RoomLife';
+import { type Caster, castersOf } from '../life/shadows';
 import { FloorLight } from '../FloorLight';
 import { FoundLight } from '../FoundLight';
 import { GoalLight } from '../GoalLight';
@@ -140,6 +141,8 @@ export class RoomScene extends Scene implements Stage {
   readonly #shining = new Map<Person, FloorLight>();
   readonly #objects: MarkedTarget[] = [];
   readonly #pieces: GameObjects.Image[] = [];
+  /** What makes the shadow of each piece. */
+  readonly #casters = new Map<GameObjects.Image, Caster[]>();
   readonly #layers = new Map<string, Tilemaps.TilemapLayerBase>();
   #controls!: Controls;
   #rember!: Person;
@@ -193,6 +196,7 @@ export class RoomScene extends Scene implements Stage {
     this.#people.clear();
     this.#objects.length = 0;
     this.#pieces.length = 0;
+    this.#casters.clear();
     this.#stars.length = 0;
     this.#layers.clear();
   }
@@ -214,6 +218,7 @@ export class RoomScene extends Scene implements Stage {
         .setVisible(visible)
         .setName(name);
       this.#pieces.push(piece);
+      this.#casters.set(piece, castersOf({ x, y, width, height }, this.#room.solids));
     }
 
     for (const point of this.#room.points) this.#showPoint(point);
@@ -449,6 +454,10 @@ export class RoomScene extends Scene implements Stage {
     });
   }
 
+  remove(characters: readonly string[]): void {
+    for (const character of characters) this.#remove(character);
+  }
+
   /** The promise never ends, so that nothing else happens. */
   end(text: string): Promise<void> {
     this.#leaving = true;
@@ -532,6 +541,9 @@ export class RoomScene extends Scene implements Stage {
         }
         case 'leave':
           this.#remove(step.character);
+          break;
+        case 'remove':
+          this.remove(step.characters);
       }
     }
     for (const person of this.#companions.keys()) {
@@ -629,7 +641,7 @@ export class RoomScene extends Scene implements Stage {
         .map((person) => ({ who: person, feet: person.position })),
       listener: this.#rember.position,
       isTalking: this.#boxFor !== undefined,
-      casters: [...pieces.map(({ x, y, width }) => ({ x, y, width })), ...people],
+      casters: [...pieces.flatMap((piece) => this.#casters.get(piece) ?? []), ...people],
     };
   }
 

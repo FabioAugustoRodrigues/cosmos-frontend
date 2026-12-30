@@ -1,5 +1,6 @@
 room: poeira_baixa_village
 with: object_flutes
+unless: scene_prologue_1_dark
 steps:
   - { say: scene_prologue_1_flutes_1, by: character_kipi }
   - { say: scene_prologue_1_flutes_2, by: character_rember }

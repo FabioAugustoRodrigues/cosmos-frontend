@@ -77,18 +77,27 @@ steps:
   - { say: scene_prologue_1_message_5, by: character_kipi, face: shy }
 
   # The player looks around with her, or goes to the door.
-  - { until: exit, objective: objective_prologue_1_ship }
+  - { until: exit, objective: objective_prologue_1_leave }
   - { walk: character_rember, to: exit }
-  - { look: character_rember, to: down }
+  # She stays to take care of the house (RN128).
+  - { walk: character_kipi, to: goodbye }
+  - { look: character_kipi, to: down }
+  - { look: character_rember, to: up }
   - wait: 500
-  - leave: character_kipi
+  - { say: scene_prologue_1_goodbye_1, by: character_kipi }
+  - { say: scene_prologue_1_goodbye_2, by: character_rember, face: worried }
+  - { say: scene_prologue_1_goodbye_3, by: character_kipi, face: shy }
+  - { say: scene_prologue_1_goodbye_4, by: character_rember, face: happy }
+  - { look: character_rember, to: down }
+  - wait: 400
+  - shine: character_kipi
   - show: dark
   - leave: character_rember
   - sound: door_close
   - wait: 1500
 
-  # The house is empty. A single slit of the column shines, and only the player sees it.
-  - camera: last_slit
+  # She looks at the door. Behind her, a single slit of the column shines, and only the player sees it.
+  - camera: behind_kipi
   - wait: 1600
   - show: last_slit
   - wait: 120
@@ -103,4 +112,4 @@ steps:
   - wait: 1500
   - hide: last_slit
   - wait: 1200
-  - end: ui_to_be_continued
+  - go: poeira_baixa_village/home

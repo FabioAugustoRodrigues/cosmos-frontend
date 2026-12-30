@@ -1,5 +1,6 @@
 # Rember reaches the village, and the two with the pot cross in front of him. Nobody speaks here.
 room: poeira_baixa_village
 at: arrival
+unless: scene_prologue_1_dark
 steps:
   - { send: character_carriers, to: carriers_stop }

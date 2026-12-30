@@ -1412,6 +1412,30 @@
    "y":320
   },
   {
+   "height":8,
+   "id":99,
+   "name":"goodbye",
+   "opacity":1,
+   "rotation":0,
+   "type":"spot",
+   "visible":true,
+   "width":8,
+   "x":636,
+   "y":392
+  },
+  {
+   "height":16,
+   "id":100,
+   "name":"behind_kipi",
+   "opacity":1,
+   "rotation":0,
+   "type":"spot",
+   "visible":true,
+   "width":16,
+   "x":536,
+   "y":316
+  },
+  {
    "height":16,
    "id":88,
    "name":"last_slit",
@@ -1904,7 +1928,7 @@
   "y":0
  }],
  "nextlayerid":15,
- "nextobjectid":99,
+ "nextobjectid":101,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.12.2-2-geb83ddb9",

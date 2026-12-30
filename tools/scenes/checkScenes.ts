@@ -50,6 +50,7 @@ const STEPS: Record<string, readonly string[]> = {
   hint: ['hint', 'for'],
   camera: ['camera'],
   leave: ['leave'],
+  remove: ['remove'],
   end: ['end'],
   show: ['show'],
   hide: ['hide'],
@@ -396,6 +397,15 @@ function readStep(fields: Fields, context: StepContext): Step | undefined {
     case 'leave':
       if (name !== REMBER) needsPoint('character', name);
       return { do: 'leave', character: name };
+    case 'remove': {
+      const characters = names(value);
+      if (characters.length === 0) report('"remove" must have one name or a list of names.');
+      for (const character of characters) {
+        if (character === REMBER) report('Rember is always in the room.');
+        else needsPoint('character', character);
+      }
+      return { do: 'remove', characters };
+    }
     case 'end':
       needsText(name);
       return { do: 'end', text: name };

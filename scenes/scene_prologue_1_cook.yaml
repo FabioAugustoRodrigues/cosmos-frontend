@@ -1,6 +1,7 @@
 # After the conversation, they go home.
 room: poeira_baixa_village
 with: character_cook
+unless: scene_prologue_1_dark
 steps:
   - { say: scene_prologue_1_cook_1, by: character_cook }
   - { say: scene_prologue_1_cook_2, by: character_rember, face: happy }

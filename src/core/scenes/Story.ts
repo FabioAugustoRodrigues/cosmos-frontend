@@ -342,6 +342,8 @@ async function perform(
       return stage.moveCamera(step.target);
     case 'leave':
       return stage.leave(step.character);
+    case 'remove':
+      return stage.remove(step.characters);
     case 'end':
       return stage.end(step.text);
     case 'sound':

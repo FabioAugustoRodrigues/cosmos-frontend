@@ -69,6 +69,10 @@ export class MemoryStage implements Stage {
     await this.#add('leave', character);
   }
 
+  remove(characters: readonly string[]): void {
+    void this.#add('remove', ...characters);
+  }
+
   async end(text: string): Promise<void> {
     await this.#add('end', text);
   }

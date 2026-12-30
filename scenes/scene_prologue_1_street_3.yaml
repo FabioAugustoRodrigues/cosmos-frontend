@@ -1,6 +1,7 @@
 # Close to home, almost nobody is left on the street. Nobody speaks here.
 room: poeira_baixa_village
 at: street_3
+unless: scene_prologue_1_dark
 steps:
   - wind: 1.9
   - { send: character_neighbor_1, to: house_2_door, then: leave }

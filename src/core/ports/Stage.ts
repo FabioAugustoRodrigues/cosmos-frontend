@@ -37,6 +37,8 @@ export interface Stage {
   moveCamera(target: string): Promise<void>;
   /** Takes a character out of the room. */
   leave(character: string): Promise<void>;
+  /** Takes characters out of the room at once, as if they were never there. */
+  remove(characters: readonly string[]): void;
   /** Ends the game with a text on a dark screen. */
   end(text: string): Promise<void>;
   wait(milliseconds: number): Promise<void>;

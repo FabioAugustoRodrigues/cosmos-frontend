@@ -1,0 +1,29 @@
+# Rember crosses the village alone, with the candle: the way of the start, now dark and empty.
+room: poeira_baixa_village
+if: scene_prologue_1_dark
+steps:
+  - remove:
+      - character_kipi
+      - character_cook
+      - character_carriers
+      - character_cloth_neighbor
+      - character_rope_child
+      - character_sweeper
+      - character_roof_neighbor
+      - character_neighbor_1
+      - character_neighbor_2
+      - character_neighbor_3
+      - character_neighbor_4
+      - character_neighbor_5
+      - character_neighbor_6
+  - hide: [power_on, clothes_line_2]
+  - show: power_off
+  - wind: 1.4
+  - { pose: character_rember, as: candle }
+  - light: character_rember
+  - { look: character_rember, to: down }
+  - { until: village_exit, objective: objective_prologue_1_ship }
+  - { walk: character_rember, to: village_exit }
+  - { look: character_rember, to: left }
+  - wait: 600
+  - end: ui_to_be_continued

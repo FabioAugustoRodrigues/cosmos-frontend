@@ -309,6 +309,7 @@ describe('story', () => {
         { do: 'send', character: 'character_kipi', spot: 'square', leaves: false },
         { do: 'wander', character: 'character_kipi', spot: 'rope' },
         { do: 'wind', strength: 1.5 },
+        { do: 'remove', characters: ['character_kipi', 'character_cook'] },
       ]),
     ]);
 
@@ -317,6 +318,7 @@ describe('story', () => {
       'send character_kipi square',
       'wander character_kipi rope',
       'wind 1.5',
+      'remove character_kipi character_cook',
     ]);
   });
 
