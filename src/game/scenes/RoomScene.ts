@@ -13,10 +13,12 @@ import { FoundLight } from '../FoundLight';
 import { GoalLight } from '../GoalLight';
 import { Hints } from '../hints';
 import { Person } from '../Person';
+import { PieceMotion } from '../PieceMotion';
 import { lagAfter } from '../rooms/camera';
 import { findPath } from '../rooms/path';
 import { distanceTo, flashAt, type MarkedTarget } from '../rooms/glints';
 import { type Target, targetInReach } from '../rooms/reach';
+import { Reactions } from '../rooms/reactions';
 import {
   type Area,
   centerOf,
@@ -106,6 +108,15 @@ const FOUND_SOUNDS = 8;
 /** The sparks go to the middle of the body, from the feet. */
 const RECEIVES_AT = 20;
 const TOUCH_VOLUME = 0.22;
+const MENU_VOLUME = 0.22;
+const POT_VOLUME = 0.2;
+/** A pot this wide has the normal sound. The smaller, the higher. */
+const NORMAL_POT = 27;
+const FLUTE_VOLUME = 0.16;
+/** The notes of the scale of the glints, from the note of the file. One after the other. */
+const FLUTE_NOTES = [1, 1.189, 1.498, 1.335];
+/** With less than this of the way he wanted, he walks against something. */
+const PUSHES = 0.6;
 const HAPPY = 'happy';
 const HAPPY_TIME = 1800;
 
@@ -161,6 +172,10 @@ export class RoomScene extends Scene implements Stage {
   /** How fast Rember goes, from 0 to 1, and the last way that the player chose. */
   #pace = 0;
   #heading: Position = { x: 0, y: 1 };
+  /** What moves when Rember comes close (RN139). */
+  #reactions!: Reactions;
+  #pieceMotion!: PieceMotion;
+  #notes = 0;
   readonly #hints = new Hints();
   /** Where the feet were when the dialogue box opened, while there is one. */
   #boxFor: number | undefined;
@@ -232,6 +247,8 @@ export class RoomScene extends Scene implements Stage {
 
     for (const point of this.#room.points) this.#showPoint(point);
 
+    this.#reactions = new Reactions(this.#room.pieces);
+    this.#pieceMotion = new PieceMotion(this);
     this.#controls = new Controls(this);
     // A key released while the menu was open would count as still pressed.
     this.events.on(Scenes.Events.RESUME, this.#releaseKeys, this);
@@ -300,6 +317,7 @@ export class RoomScene extends Scene implements Stage {
 
     if (opensMenu) {
       this.#hints.done('menu');
+      this.playSound('menu_open', MENU_VOLUME);
       this.scene.launch('game_menu');
       this.scene.pause();
       return;
@@ -323,7 +341,10 @@ export class RoomScene extends Scene implements Stage {
     const solids = this.#solidsFor(this.#rember);
     const next = walk(position, stride(direction, seconds * this.#pace), solids);
     this.#rember.moveTo(next, direction);
-    this.#walked += Math.hypot(next.x - position.x, next.y - position.y);
+    const distance = Math.hypot(next.x - position.x, next.y - position.y);
+    this.#walked += distance;
+    const isPushing = wantsToWalk && distance < WALK_SPEED * seconds * this.#pace * PUSHES;
+    for (const piece of this.#reactions.update(next, isPushing)) this.#react(piece);
     if (this.#walked > LEARNED_TO_WALK) this.#hints.done('walk');
 
     const passed = this.#room.points.find(
@@ -424,9 +445,9 @@ export class RoomScene extends Scene implements Stage {
     this.#findPerson(character).pose(pose);
   }
 
-  playSound(sound: string, volume = 1): void {
+  playSound(sound: string, volume = 1, rate = 1): void {
     // The browser only allows sound after the first key.
-    if (!this.sound.locked) this.sound.play(assetKey('sounds', sound), { volume });
+    if (!this.sound.locked) this.sound.play(assetKey('sounds', sound), { volume, rate });
   }
 
   show(names: readonly string[], visible: boolean): void {
@@ -791,6 +812,22 @@ export class RoomScene extends Scene implements Stage {
     this.#overlay.completeObjective();
     await this.#goalLight.reward(place, star);
     this.#rewarding = false;
+  }
+
+  /** The world answers whoever passes. What a scene hid stays quiet. */
+  #react(index: number): void {
+    const [piece, image] = [this.#room.pieces[index], this.#pieces[index]];
+    if (piece?.reacts === undefined || image?.visible !== true) return;
+
+    if (piece.reacts === 'sings') {
+      const rate = FLUTE_NOTES[this.#notes++ % FLUTE_NOTES.length] ?? 1;
+      this.playSound('flute_note', FLUTE_VOLUME, rate);
+      return;
+    }
+    this.#pieceMotion.play(image, piece.reacts);
+    if (piece.reacts === 'wobbles') {
+      this.playSound('pot', POT_VOLUME, Math.sqrt(NORMAL_POT / piece.width));
+    }
   }
 
   #releaseKeys(): void {

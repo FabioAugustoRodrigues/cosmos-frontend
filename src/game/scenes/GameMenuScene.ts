@@ -1,7 +1,7 @@
 import { type GameObjects, Scene } from 'phaser';
 import type { ContentReader } from '../../core/ports/ContentReader';
 import type { Story } from '../../core/scenes/Story';
-import { FONT } from '../assets';
+import { assetKey, FONT } from '../assets';
 import {
   colorNumber,
   GRAPHITE,
@@ -14,6 +14,7 @@ import {
 import { Controls } from '../Controls';
 import { drawRow, ROW } from '../ObjectiveSign';
 import { onResize } from '../onResize';
+import { Opening } from '../Opening';
 import { drawLargeStar, drawStar } from '../star';
 
 /** It fits in the smallest screen of the game (screen.ts). */
@@ -30,6 +31,7 @@ const MOST_ROOMS = 3;
 /** Each tab is the ID of its title. The first one is open when the menu opens. */
 const TABS = ['ui_objectives', 'ui_discoveries'] as const;
 const STAR_SPACE = 14;
+const VOLUME = 0.22;
 
 /** Over the room, which stops: what to do, what was done and what was found (RF142, RF143). */
 export class GameMenuScene extends Scene {
@@ -39,6 +41,7 @@ export class GameMenuScene extends Scene {
   #tab = 0;
   /** What changes with the tab. */
   #panel!: GameObjects.Container;
+  readonly #opening = new Opening();
 
   constructor(content: ContentReader, story: Story) {
     super('game_menu');
@@ -63,15 +66,39 @@ export class GameMenuScene extends Scene {
 
     this.#panel = this.add.container();
     this.#open(0);
+    this.#opening.open();
+    this.#show();
   }
 
-  override update(): void {
+  override update(_time: number, milliseconds: number): void {
+    this.#opening.update(milliseconds);
+    this.#show();
+    if (this.#opening.isClosing) {
+      if (!this.#opening.isClosed) return;
+      this.scene.resume('room');
+      this.scene.stop();
+      return;
+    }
+
     const tab = this.#tab + this.#controls.sideSteps();
-    if (tab !== this.#tab && TABS[tab] !== undefined) this.#open(tab);
+    if (tab !== this.#tab && TABS[tab] !== undefined) {
+      this.#open(tab);
+      this.#play('menu_tab');
+    }
 
     if (!this.#controls.togglesMenu()) return;
-    this.scene.resume('room');
-    this.scene.stop();
+    this.#play('menu_close');
+    this.#opening.close();
+  }
+
+  /** The panel comes from a little below. */
+  #show(): void {
+    this.#panel.setY(this.#opening.distance);
+    this.cameras.main.setAlpha(this.#opening.alpha);
+  }
+
+  #play(sound: string): void {
+    this.sound.play(assetKey('sounds', sound), { volume: VOLUME });
   }
 
   #open(tab: number): void {

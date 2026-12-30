@@ -32,12 +32,20 @@ export type RoomPoint = Area &
 /** Something nobody can walk through: the corners of its shape on the floor, in order. */
 export type Solid = readonly Position[];
 
+/**
+ * What a piece does when Rember is close (RN139): a pot shakes on its base, a rope moves between its
+ * ends, and a flute gives a note.
+ */
+export const REACTIONS = ['wobbles', 'trembles', 'sings'] as const;
+export type Reaction = (typeof REACTIONS)[number];
+
 /** A loose piece of furniture. People pass in front of it and behind it. */
 export interface Piece extends Area {
   image: string;
   /** The scenes use it to show or hide the piece. More than one can have the same name. */
   name: string;
   visible: boolean;
+  reacts?: Reaction;
 }
 
 /**

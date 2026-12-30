@@ -269,7 +269,16 @@ function readFurniture(objects: Json[], tilesets: UsedTileset[], report: Report)
     // Tiled counts the position of a piece from its bottom left corner.
     const corner = { x: Math.round(x), y: Math.round(y) - height };
     const [name, visible] = [String(object.name ?? ''), object.visible !== false];
-    pieces.push({ image: model.image, name, visible, ...corner, width, height });
+    const { image, reacts } = model;
+    pieces.push({
+      image,
+      name,
+      visible,
+      ...corner,
+      width,
+      height,
+      ...(reacts !== undefined && { reacts }),
+    });
     for (const solid of model.feet) {
       feet.push(solid.map((point) => ({ x: corner.x + point.x, y: corner.y + point.y })));
     }

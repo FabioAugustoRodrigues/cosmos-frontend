@@ -271,6 +271,39 @@
             "useAs": [
                 "object"
             ]
+        },
+        {
+            "color": "#ff884630",
+            "drawFill": true,
+            "id": 25,
+            "members": [],
+            "name": "wobbles",
+            "type": "class",
+            "useAs": [
+                "tile"
+            ]
+        },
+        {
+            "color": "#ff884630",
+            "drawFill": true,
+            "id": 26,
+            "members": [],
+            "name": "trembles",
+            "type": "class",
+            "useAs": [
+                "tile"
+            ]
+        },
+        {
+            "color": "#ff884630",
+            "drawFill": true,
+            "id": 27,
+            "members": [],
+            "name": "sings",
+            "type": "class",
+            "useAs": [
+                "tile"
+            ]
         }
     ]
 }

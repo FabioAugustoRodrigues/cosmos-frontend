@@ -6,9 +6,9 @@ import { colorNumber, GRAPHITE, IVORY, LIGHT_SILVER, SILVER_GRAY, SMOKE_BLACK } 
 import { Controls } from '../Controls';
 import { Conversation, hasSound, type Page } from '../dialogue/Conversation';
 import { boxArea } from '../dialogue/boxArea';
-import { Opening } from '../dialogue/Opening';
 import { splitPages } from '../dialogue/pages';
 import { onResize } from '../onResize';
+import { Opening } from '../Opening';
 import type { Area } from '../rooms/room';
 import { drawStar } from '../star';
 

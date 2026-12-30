@@ -45,6 +45,18 @@ The solid part of a piece is only its base on the floor. To change it, open the 
 
 The village uses its own tilesets: `poeira_baixa_village` (the whole drawing, cut into tiles) and `village` (loose pieces, which people can walk behind: pots, benches, flutes, the hot plate, doors and the stretches of the guide rope). `power_on` has what the power lights: the windows, the slits and their light on the floor. `power_off` has the light of the stars on the edge of the ground, and is hidden until the blackout.
 
+### What answers Rember
+
+The **Class** of a piece, in the tileset, says what it does when Rember comes close (RN139). To change it, open the tileset, choose the piece and look at the _Properties_ panel.
+
+| Class      | What it does                                                                        |
+| ---------- | ----------------------------------------------------------------------------------- |
+| `wobbles`  | A pot: it shakes on its base and knocks when he touches it. The smaller, the higher |
+| `trembles` | A rope between two posts: it moves in the middle and stays still at both ends       |
+| `sings`    | A flute: one note each time he passes                                               |
+
+Each one does it once, and again only after he goes away. The distances are in `src/game/rooms/reactions.ts`.
+
 ## Special points
 
 They are in the object layer `points`. Each one has a **Class** and a **Name**, in the _Properties_ panel:

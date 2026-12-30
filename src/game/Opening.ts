@@ -1,10 +1,10 @@
-/** How long the box takes to come in and to go out, in milliseconds. */
+/** How long a box or a menu takes to come in and to go out, in milliseconds. */
 const OPENS_IN = 130;
 const CLOSES_IN = 90;
-/** From how far the box comes, in pixels. */
+/** From how far it comes, in pixels. */
 const FROM = 9;
 
-/** The dialogue box comes in and goes out with a short movement (RN139). */
+/** The dialogue box and the menu come in and go out with a short movement (RN139). */
 export class Opening {
   /** From 0, out of the screen, to 1, in its place. */
   #part = 0;

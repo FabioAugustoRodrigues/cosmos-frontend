@@ -15,8 +15,10 @@ import {
   squall,
   sway,
   swing,
+  tremble,
   twinkle,
   whirlAt,
+  wobble,
   belly,
   peek,
 } from './motion';
@@ -157,6 +159,19 @@ describe('life of a room', () => {
     expect(prints.all.map(({ age }) => age)).toEqual([0]);
     prints.update(100, 1, []);
     expect(prints.all.map(({ age }) => age)).toEqual([100]);
+  });
+
+  it('RN139: what was touched moves a little and gets still', () => {
+    const parts = Array.from({ length: 101 }, (_, i) => i / 100);
+    const pot = parts.map((part) => Math.abs(wobble(part)));
+    const rope = parts.map((part) => Math.abs(tremble(part, 0.5)));
+
+    for (const moves of [pot, rope]) {
+      expect(Math.max(...moves)).toBeGreaterThan(1);
+      expect(Math.max(...moves)).toBeLessThan(3);
+      expect(moves.at(-1)).toBe(0);
+    }
+    expect(parts.every((part) => Math.abs(tremble(part, 0)) < 0.001)).toBe(true);
   });
 
   it('RN139: who starts to speak jumps once, only a little', () => {

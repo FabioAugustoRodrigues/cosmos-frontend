@@ -50,7 +50,8 @@ function map(objects: object[], changes: object = {}, furniture: object[] = []):
   };
 }
 
-function check(maps: Record<string, object>, tileset: object = TILESET) {
+function check(maps: Record<string, object>, tileset: object = TILESET, jarClass = '') {
+  const furniture = { tiles: FURNITURE.tiles.map((tile) => ({ ...tile, type: jarClass })) };
   return checkMaps({
     maps: Object.entries(maps).map(([id, value]) => ({
       path: `${id}.tmj`,
@@ -58,7 +59,7 @@ function check(maps: Record<string, object>, tileset: object = TILESET) {
     })),
     tilesets: [
       { path: 'tiles/a.tsj', source: JSON.stringify(tileset) },
-      { path: 'tiles/furniture.tsj', source: JSON.stringify(FURNITURE) },
+      { path: 'tiles/furniture.tsj', source: JSON.stringify(furniture) },
     ],
     images: ['tiles/a.png', 'tiles/furniture/jar.png'],
     sounds: new Set(['hum']),
@@ -193,6 +194,16 @@ describe('map checker', () => {
       { x: 218, y: 124 },
       { x: 218, y: 130 },
       { x: 202, y: 130 },
+    ]);
+  });
+
+  it('RN139: reads what a piece does when Rember is close', () => {
+    const { rooms, problems } = check({ house: map([START], {}, [JAR]) }, TILESET, 'wobbles');
+
+    expect(problems).toEqual([]);
+    expect(rooms.house?.pieces[0]?.reacts).toBe('wobbles');
+    expect(check({ house: map([START], {}, [JAR]) }, TILESET, 'dances').problems).toEqual([
+      expect.objectContaining({ message: expect.stringContaining('must be wobbles') }),
     ]);
   });
 

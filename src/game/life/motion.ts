@@ -192,6 +192,19 @@ function isDuring(time: number): boolean {
   return time >= 0 && time < BLINK_TIME;
 }
 
+/** How far to the side the top of a pot is, at this part of its movement. It gets still at the end. */
+export function wobble(part: number): number {
+  if (part <= 0 || part >= 1) return 0;
+  return Math.sin(part * Math.PI * 7) * 2.6 * (1 - part) ** 1.5;
+}
+
+/** How far a rope is from its place, at this part of its length and of its movement. */
+export function tremble(part: number, along: number): number {
+  if (part <= 0 || part >= 1) return 0;
+  const held = Math.sin(along * Math.PI);
+  return held * Math.sin(part * Math.PI * 12 - along * 5) * 2.2 * (1 - part) ** 1.5;
+}
+
 /** How long someone moves when they start to speak, and how far, in pixels. */
 const HOP = { time: 230, height: 3 };
 

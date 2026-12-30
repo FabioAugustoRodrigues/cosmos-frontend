@@ -3,7 +3,7 @@ import type { ContentReader } from '../../core/ports/ContentReader';
 import type { ProgressStore } from '../../core/ports/ProgressStore';
 import type { Progress } from '../../core/progress';
 import type { Story } from '../../core/scenes/Story';
-import { FONT } from '../assets';
+import { assetKey, FONT } from '../assets';
 import { colorNumber, IVORY, LIGHT_SILVER } from '../colors';
 import { Controls } from '../Controls';
 import { addFilters } from '../filters';
@@ -24,6 +24,7 @@ const OPTION_HEIGHT = 24;
 /** From the marker to the text. */
 const MARKER_SPACE = 14;
 const FILTERS_DEPTH = 10;
+const VOLUME = 0.22;
 
 export interface MenuSetup {
   content: ContentReader;
@@ -75,7 +76,13 @@ export class MenuScene extends Scene {
     const step = this.#controls.steps();
     if (this.#menu === undefined || (step === 0 && !chooses)) return;
 
+    const before = this.#menu.selected;
     this.#menu.move(step);
+    // The browser only allows sound after the first key.
+    const answers = chooses || this.#menu.selected !== before;
+    if (answers && !this.sound.locked) {
+      this.sound.play(assetKey('sounds', chooses ? 'touch' : 'menu_tab'), { volume: VOLUME });
+    }
     const choice = chooses ? this.#menu.choose() : undefined;
     this.#show(this.#menu);
     if (choice !== undefined) this.#start(choice === 'continue' ? this.#progress : null);

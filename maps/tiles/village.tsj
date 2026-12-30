@@ -39,7 +39,8 @@
     "visible": true,
     "x": 0,
     "y": 0
-   }
+   },
+   "type": "wobbles"
   },
   {
    "id": 1,
@@ -67,7 +68,8 @@
     "visible": true,
     "x": 0,
     "y": 0
-   }
+   },
+   "type": "wobbles"
   },
   {
    "id": 2,
@@ -95,7 +97,8 @@
     "visible": true,
     "x": 0,
     "y": 0
-   }
+   },
+   "type": "wobbles"
   },
   {
    "id": 3,
@@ -179,7 +182,8 @@
     "visible": true,
     "x": 0,
     "y": 0
-   }
+   },
+   "type": "sings"
   },
   {
    "id": 6,
@@ -207,7 +211,8 @@
     "visible": true,
     "x": 0,
     "y": 0
-   }
+   },
+   "type": "sings"
   },
   {
    "id": 7,
@@ -445,7 +450,8 @@
       "height": 5
      }
     ]
-   }
+   },
+   "type": "trembles"
   },
   {
    "id": 14,
@@ -473,7 +479,8 @@
       "height": 5
      }
     ]
-   }
+   },
+   "type": "trembles"
   },
   {
    "id": 15,
@@ -501,7 +508,8 @@
       "height": 5
      }
     ]
-   }
+   },
+   "type": "trembles"
   },
   {
    "id": 16,
@@ -529,7 +537,8 @@
       "height": 5
      }
     ]
-   }
+   },
+   "type": "trembles"
   },
   {
    "id": 17,
@@ -557,7 +566,8 @@
       "height": 5
      }
     ]
-   }
+   },
+   "type": "trembles"
   },
   {
    "id": 18,
@@ -585,7 +595,8 @@
       "height": 5
      }
     ]
-   }
+   },
+   "type": "trembles"
   },
   {
    "id": 19,
@@ -613,7 +624,8 @@
       "height": 5
      }
     ]
-   }
+   },
+   "type": "trembles"
   },
   {
    "id": 20,
@@ -641,7 +653,8 @@
       "height": 5
      }
     ]
-   }
+   },
+   "type": "trembles"
   },
   {
    "id": 21,
@@ -697,7 +710,8 @@
       "height": 5
      }
     ]
-   }
+   },
+   "type": "trembles"
   },
   {
    "id": 23,
@@ -725,7 +739,8 @@
       "height": 5
      }
     ]
-   }
+   },
+   "type": "trembles"
   },
   {
    "id": 24,
@@ -753,7 +768,8 @@
       "height": 5
      }
     ]
-   }
+   },
+   "type": "trembles"
   },
   {
    "id": 25,
@@ -781,7 +797,8 @@
       "height": 5
      }
     ]
-   }
+   },
+   "type": "trembles"
   },
   {
    "id": 26,
@@ -809,7 +826,8 @@
       "height": 5
      }
     ]
-   }
+   },
+   "type": "trembles"
   },
   {
    "id": 27,
@@ -837,7 +855,8 @@
       "height": 5
      }
     ]
-   }
+   },
+   "type": "trembles"
   },
   {
    "id": 28,
@@ -865,7 +884,8 @@
       "height": 5
      }
     ]
-   }
+   },
+   "type": "trembles"
   },
   {
    "id": 29,
@@ -893,7 +913,8 @@
       "height": 5
      }
     ]
-   }
+   },
+   "type": "trembles"
   },
   {
    "id": 30,
@@ -921,7 +942,8 @@
       "height": 5
      }
     ]
-   }
+   },
+   "type": "trembles"
   },
   {
    "id": 31,
