@@ -128,7 +128,8 @@ export function checkMaps({
     const walls = readCollision(objectsOf(layers, 'collision'), report);
     const solids = [...walls, ...feet];
     const names = new Set([...tileLayers, ...pieces].map(({ name }) => String(name)));
-    const life = readLife(objectsOf(layers, 'life'), names, { sounds, music }, report);
+    const files = { sounds, music, images: new Set(images) };
+    const life = readLife(objectsOf(layers, 'life'), names, files, report);
     checkPlaces(
       points,
       solids,
@@ -141,6 +142,7 @@ export function checkMaps({
       if (tileset.image !== undefined) usedImages[name] = tileset.image;
     }
     for (const { image } of pieces) usedImages[image] = image;
+    for (const part of life) if (part.type === 'sky') usedImages[part.image] = part.image;
     const outside = readOutside(map, path, images, report);
     if (outside !== undefined) usedImages[outside] = outside;
 
@@ -347,7 +349,7 @@ function readPoints(
 function readLife(
   objects: Json[],
   names: ReadonlySet<string>,
-  files: Pick<MapsToCheck, 'sounds' | 'music'>,
+  files: Record<'sounds' | 'music' | 'images', ReadonlySet<string>>,
   report: Report,
 ): LifePart[] {
   const life: LifePart[] = [];
@@ -357,9 +359,9 @@ function readLife(
     const name = String(object.name ?? '');
     const area = areaOf(object);
     const label = labelOf(type || 'life', object);
-    // A sound and a music also have the name of their file, at the end.
+    // A sound, a music and a sky also have the name of their file, at the end.
     const file = name.slice(name.lastIndexOf('/') + 1);
-    const hasFile = type === 'sound' || type === 'music';
+    const hasFile = ['sound', 'music', 'sky'].includes(type);
     const goesWith = hasFile ? name.slice(0, Math.max(0, name.lastIndexOf('/'))) : name;
 
     if (goesWith !== '' && !names.has(goesWith)) {
@@ -391,9 +393,17 @@ function readLife(
       if (!files.music.has(file)) report(`${label}: there is no assets/music/${file}.mp3.`);
       if (!(area.width > 0 && area.height > 0)) report(`${label}: must be a rectangle.`);
       life.push({ type, goesWith, music: file, ...area });
+    } else if (type === 'sky') {
+      const image = `tiles/${file}.png`;
+      if (!files.images.has(image)) report(`${label}: there is no maps/${image}.`);
+      if (!(area.width > 0 && area.height > 0)) report(`${label}: must be a rectangle.`);
+      life.push({ type, goesWith, image, ...area });
+    } else if (type === 'star') {
+      if (object.point !== true) report(`${label}: must be a point.`);
+      life.push({ type, goesWith, x: area.x, y: area.y });
     } else {
       report(
-        `${label}: the class must be ${AREAS_OF_LIFE.join(', ')}, wind, soft_floor, current, color_loss, sound or music.`,
+        `${label}: the class must be ${AREAS_OF_LIFE.join(', ')}, wind, soft_floor, current, color_loss, sky, star, sound or music.`,
       );
     }
   }

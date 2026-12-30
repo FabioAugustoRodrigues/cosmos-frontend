@@ -170,3 +170,13 @@ export function alongLine(line: readonly Position[], part: number): Position {
 function isDuring(time: number): boolean {
   return time >= 0 && time < BLINK_TIME;
 }
+
+/** How long between two moments in which a star shines more, and how long each one lasts. */
+const TWINKLE = { every: 7000, time: 1500 };
+
+/** How much more a star shines now, from 0 to 1. Each star has its own moment. */
+export function twinkle(time: number, seed: number): number {
+  const every = TWINKLE.every * (0.7 + random(seed) * 0.9);
+  const since = (time + random(seed + 0.5) * every) % every;
+  return since < TWINKLE.time ? Math.sin((since / TWINKLE.time) * Math.PI) : 0;
+}

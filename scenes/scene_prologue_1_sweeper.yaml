@@ -6,4 +6,4 @@ steps:
   - { say: scene_prologue_1_sweeper_1, by: character_sweeper }
   - { say: scene_prologue_1_sweeper_2, by: character_rember }
   - { say: scene_prologue_1_sweeper_3, by: character_sweeper }
-  - { send: character_sweeper, to: house_8_door, then: leave }
+  - { send: character_sweeper, to: house_7_door, then: leave }

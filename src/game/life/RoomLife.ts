@@ -39,10 +39,12 @@ import {
   squall,
   sway,
   swing,
+  twinkle,
   whirlAt,
 } from './motion';
 import { musicAt, towards } from './music';
 import { type Caster, shadowOf } from './shadows';
+import { Sky } from './Sky';
 import { Wind } from './wind';
 
 /** Between two beats, the light is a little weaker (from 0 to 1). */
@@ -78,6 +80,9 @@ const STEAM = { puffs: 18, time: 3600, grains: 34 };
 const WHIRL = { height: 34, turns: 1.1, grains: 70 };
 
 const PRINT_ALPHA = 0.55;
+
+/** How long the rays of a star are when it shines the most. */
+const STAR_RAY = 3;
 
 type PartOf<T extends LifePart['type']> = LifePart & { type: T };
 
@@ -138,6 +143,7 @@ export class RoomLife {
   #wind = 1;
   readonly #sounds: { goesWith: string; sound: Sound.BaseSound }[];
   readonly #music: { part: PartOf<'music'>; sound: Sound.BaseSound; strength: number }[];
+  readonly #skies: { part: PartOf<'sky'>; sky: Sky }[];
   readonly #colorLoss: ColorLoss;
   readonly #hand: { glow: FlameGlow; darkness: Darkness };
   /** The layers with slits, which beat, and when each one went out. */
@@ -155,7 +161,15 @@ export class RoomLife {
       glow: new FlameGlow(scene, depths.floor, depths.front),
       darkness: new Darkness(scene, roomArea(size), depths.front - 1),
     };
-    this.#colorLoss = new ColorLoss(scene);
+    // In front of the darkness, and behind the stars that shine more.
+    this.#skies = this.#all('sky').map((part) => ({
+      part,
+      sky: new Sky(scene, part.image, part, depths.front - 0.5),
+    }));
+    this.#colorLoss = new ColorLoss(
+      scene,
+      this.#skies.map(({ sky }) => sky.shape),
+    );
     this.#floor = scene.add.graphics().setDepth(depths.floor);
     this.#front = scene.add.graphics().setDepth(depths.front);
     // People pass in front of a cloth and behind it: its area goes down to the floor.
@@ -224,6 +238,8 @@ export class RoomLife {
       if (isOn(flame)) this.#drawFlame(flame, glow, time, room.casters);
       else glow.hide();
     }
+    for (const { part, sky } of this.#skies) sky.show(isOn(part));
+    this.#all('star').forEach((part, i) => isOn(part) && this.#drawStar(part, i, time));
     this.#drawCarried(room, time);
     if (room.carried) this.#colorLoss.show(lightOf(room.carried));
     else if (this.#all('color_loss').some(isOn)) this.#colorLoss.show();
@@ -364,6 +380,15 @@ export class RoomLife {
       this.#floor.fillStyle(colorNumber(IVORY), 0.8 * (1 - i / dots));
       this.#floor.fillRect(Math.round(x) - 1, Math.round(y) - 1, 4, 4);
     }
+  }
+
+  /** A star that grows for a moment, with four rays. */
+  #drawStar({ x, y }: PartOf<'star'>, place: number, time: number): void {
+    const strength = twinkle(time, place);
+    const ray = Math.round(STAR_RAY * strength);
+    if (ray === 0) return;
+    this.#front.fillStyle(colorNumber(IVORY), strength);
+    this.#front.fillRect(x - ray, y, ray * 2 + 1, 1).fillRect(x, y - ray, 1, ray * 2 + 1);
   }
 
   /** The needle looks for a station. Without power, it lies on the left. */

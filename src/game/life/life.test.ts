@@ -14,6 +14,7 @@ import {
   squall,
   sway,
   swing,
+  twinkle,
   whirlAt,
 } from './motion';
 import { Footprints } from './Footprints';
@@ -94,6 +95,16 @@ describe('life of a room', () => {
 
   it('RF96: a cloth shakes only when someone passes close to it', () => {
     expect([brush(0), brush(34), brush(300)]).toEqual([1, 0, 0]);
+  });
+
+  it('RF96: the stars shine more one by one, and rest most of the time', () => {
+    const shining = (seed: number) => times.filter((time) => twinkle(time, seed) > 0);
+
+    for (const seed of [0, 1, 2]) {
+      expect(shining(seed).length).toBeGreaterThan(0);
+      expect(shining(seed).length).toBeLessThan(times.length / 2);
+    }
+    expect(shining(0)[0]).not.toBe(shining(1)[0]);
   });
 
   it('RF96: a gust crosses the room from the left to the right, and then there is a rest', () => {

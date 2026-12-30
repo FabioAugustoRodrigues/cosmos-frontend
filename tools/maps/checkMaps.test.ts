@@ -312,6 +312,22 @@ describe('map checker', () => {
       ]);
     });
 
+    it('RF96: reads the sky, and its image goes with the game', () => {
+      const { rooms, images, problems } = check({
+        house: withLife(
+          { ...RECT, type: 'sky', name: 'light/a' },
+          { ...LINE, type: 'star', name: 'light', point: true },
+        ),
+      });
+
+      expect(problems).toEqual([]);
+      expect(rooms.house?.life).toMatchObject([
+        { type: 'sky', goesWith: 'light', image: 'tiles/a.png', x: 32, width: 16 },
+        { type: 'star', goesWith: 'light', x: 32, y: 32 },
+      ]);
+      expect(images['tiles/a.png']).toBe('tiles/a.png');
+    });
+
     it('RN136: reads the layer that takes the color away', () => {
       const house = withLife({ ...LINE, type: 'color_loss', name: 'light' });
       const { rooms, problems } = check({ house });
@@ -329,6 +345,9 @@ describe('map checker', () => {
       [{ ...LINE, type: 'sound', name: 'light/boom' }, 'no assets/sounds/boom.wav'],
       [{ ...RECT, type: 'music', name: 'boom' }, 'no assets/music/boom.mp3'],
       [{ ...LINE, type: 'music', name: 'string' }, 'must be a rectangle'],
+      [{ ...RECT, type: 'sky', name: 'moon' }, 'no maps/tiles/moon.png'],
+      [{ ...LINE, type: 'sky', name: 'a' }, 'must be a rectangle'],
+      [{ ...RECT, type: 'star', name: '' }, 'must be a point'],
       [{ ...RECT, type: 'smoke', name: 'light' }, 'the class must be'],
     ])('RN130: refuses what would not move (%#)', (object, message) => {
       expect(problemsOf({ house: withLife(object) })).toEqual([expect.stringContaining(message)]);

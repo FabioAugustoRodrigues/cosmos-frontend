@@ -4,6 +4,6 @@ at: street_2
 unless: scene_prologue_1_dark
 steps:
   - wind: 1.4
-  - { send: character_neighbor_2, to: house_3_door, then: leave }
-  - { send: character_neighbor_4, to: house_3_door, then: leave }
+  - { send: character_neighbor_2, to: house_8_door, then: leave }
+  - { send: character_neighbor_4, to: house_8_door, then: leave }
   - { send: character_neighbor_6, to: house_6_door, then: leave }

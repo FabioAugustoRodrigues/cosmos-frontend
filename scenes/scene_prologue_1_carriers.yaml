@@ -13,4 +13,4 @@ steps:
   - { say: scene_prologue_1_carriers_3, by: character_kipi, face: curious }
   - { say: scene_prologue_1_carriers_4, by: character_carrier_woman }
   # They go home, and the way is free.
-  - { send: character_carriers, to: house_7_door, then: leave }
+  - { send: character_carriers, to: house_3_door, then: leave }

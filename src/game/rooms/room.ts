@@ -52,6 +52,10 @@ export type LifePart = { goesWith: string } & (
   | { type: 'wind' | 'soft_floor' | 'current'; shape: Position[] }
   /** The room has no color while its layer shows (RN136). */
   | { type: 'color_loss' }
+  /** The image of what is beyond the edge of the ground, in front of the darkness. */
+  | ({ type: 'sky'; image: string } & Area)
+  /** A star of the sky that sometimes shines more. */
+  | ({ type: 'star' } & Position)
   /** The name of a file of assets/sounds that repeats. */
   | { type: 'sound'; sound: string }
   /** The name of a file of assets/music, which repeats, and where it is heard (RN137). */

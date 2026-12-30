@@ -26,14 +26,17 @@ export class ColorLoss {
   /** Where there is color. It is never drawn on the screen. */
   readonly #around: GameObjects.Image | undefined;
 
-  constructor(scene: Scene) {
+  /** The sky keeps its own color, because the stars do not depend on the power. */
+  constructor(scene: Scene, skies: readonly GameObjects.Image[]) {
     if (scene.game.renderer.type !== WEBGL) return;
 
     if (!scene.textures.exists(TEXTURE)) drawAround(scene);
     this.#around = scene.make.image({ key: TEXTURE }, false);
+    const colored = [...skies, this.#around];
+    const mask = skies.length === 0 ? this.#around : scene.make.container({}, false).add(colored);
     this.#filter = scene.cameras.main.filters.external.addParallelFilters();
     this.#filter.top.addColorMatrix().colorMatrix.grayscale(1);
-    this.#filter.top.addMask(this.#around, true, scene.cameras.main);
+    this.#filter.top.addMask(mask, true, scene.cameras.main);
     this.hide();
   }
 

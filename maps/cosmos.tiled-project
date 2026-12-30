@@ -227,6 +227,28 @@
             "useAs": [
                 "object"
             ]
+        },
+        {
+            "color": "#ffd9d2c4",
+            "drawFill": false,
+            "id": 21,
+            "members": [],
+            "name": "sky",
+            "type": "class",
+            "useAs": [
+                "object"
+            ]
+        },
+        {
+            "color": "#ffd9d2c4",
+            "drawFill": false,
+            "id": 22,
+            "members": [],
+            "name": "star",
+            "type": "class",
+            "useAs": [
+                "object"
+            ]
         }
     ]
 }
