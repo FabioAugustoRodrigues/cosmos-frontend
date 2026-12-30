@@ -50,6 +50,7 @@ import {
 import { musicAt, towards } from './music';
 import { type Caster, shadowOf } from './shadows';
 import { Sky } from './Sky';
+import { Steps } from './steps';
 import { Wind } from './wind';
 
 /** Between two beats, the light is a little weaker (from 0 to 1). */
@@ -86,6 +87,12 @@ const WHIRL = { height: 34, turns: 1.1, grains: 70 };
 
 /** The dust that a creature throws when it hides: its grains and how long they fly. */
 const PUFF = { grains: 26, time: 700 };
+
+/** The dust of each step: its grains, how long they fly and how high they go. */
+const STEP_DUST = { grains: 9, time: 620, height: 7 };
+
+/** Quieter than everything else, because it is heard all the time. */
+const STEP_VOLUMES = { dust: 0.2, floor: 0.16 };
 
 const PRINT_ALPHA = 0.55;
 
@@ -149,6 +156,8 @@ export class RoomLife {
   readonly #burrowers: Burrower[];
   readonly #winds: Wind[];
   readonly #footprints = new Footprints();
+  readonly #steps = new Steps();
+  readonly #scene: Scene;
   /** The strength of the wind that the scenes chose. */
   #wind = 1;
   readonly #sounds: { goesWith: string; sound: Sound.BaseSound }[];
@@ -160,6 +169,7 @@ export class RoomLife {
   readonly #beating = new Map<string, number | undefined>();
 
   constructor(scene: Scene, { life: parts, walls, ...size }: LivingRoom, depths: Depths) {
+    this.#scene = scene;
     this.#parts = parts;
     this.#walls = walls;
     // Created first, to stay below the shadows of the same depth.
@@ -236,6 +246,7 @@ export class RoomLife {
     for (const drawing of [this.#floor, this.#front]) drawing.clear();
 
     this.#mark(seconds, room);
+    this.#step(seconds, room);
     this.#blow(time, seconds);
     this.#beat(time, room);
     for (const part of this.#all('current')) if (isOn(part)) this.#drawCurrent(part, time);
@@ -334,11 +345,38 @@ export class RoomLife {
     if (floors.length === 0) return;
 
     this.#footprints.update(seconds * 1000, this.#wind, walkers);
-    for (const { x, y, strength } of this.#footprints.all) {
+    for (const { x, y, strength, age } of this.#footprints.all) {
       if (!floors.some(({ shape }) => isInShape({ x, y }, shape))) continue;
       this.#floor.fillStyle(colorNumber(SMOKE_BLACK), PRINT_ALPHA * Math.min(1, strength * 1.5));
       this.#floor.fillRect(Math.round(x) - 1, Math.round(y), 3, 2);
+      if (age < STEP_DUST.time) this.#drawStepDust({ x, y }, age / STEP_DUST.time);
     }
+  }
+
+  /** The foot throws a few grains, and the wind takes them. */
+  #drawStepDust({ x, y }: Position, part: number): void {
+    for (let i = 0; i < STEP_DUST.grains; i++) {
+      const own = (n: number) => random(x * 3 + y * 7 + i + n);
+      const side = (own(0) - 0.5) * 7 * (0.4 + part) + part * 6 * this.#wind;
+      const up = Math.sin(part * Math.PI * 0.8) * STEP_DUST.height * (0.3 + own(0.5));
+      this.#floor.fillStyle(colorNumber(LIGHT_DUST), (1 - part) * 0.9);
+      const size = i % 3 === 0 && part < 0.6 ? 2 : 1;
+      this.#floor.fillRect(Math.round(x + side), Math.round(y - up), size, size);
+    }
+  }
+
+  /** Rember hears his own steps, on dust or on the floor of a house (RN139). */
+  #step(seconds: number, { listener }: Surroundings): void {
+    const step = this.#steps.update(seconds * 1000, listener);
+    // The browser only allows sound after the first key.
+    if (step === undefined || this.#scene.sound.locked) return;
+
+    const isSoft = this.#all('soft_floor').some(({ shape }) => isInShape(listener, shape));
+    const floor = isSoft ? 'dust' : 'floor';
+    this.#scene.sound.play(assetKey('sounds', `step_${floor}_${step.sound}`), {
+      volume: STEP_VOLUMES[floor] * step.strength,
+      rate: step.rate,
+    });
   }
 
   /** Goes up, opens and leans with the wind. */

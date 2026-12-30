@@ -148,6 +148,16 @@ describe('life of a room', () => {
     expect(prints.all).toEqual([]);
   });
 
+  it('RF96: a footprint knows its age, for the dust that the foot throws', () => {
+    const prints = new Footprints();
+    const who = {};
+    prints.update(16, 1, [{ who, feet: { x: 0, y: 0 } }]);
+    prints.update(16, 1, [{ who, feet: { x: 10, y: 0 } }]);
+    expect(prints.all.map(({ age }) => age)).toEqual([0]);
+    prints.update(100, 1, []);
+    expect(prints.all.map(({ age }) => age)).toEqual([100]);
+  });
+
   it('RF96: the eyes follow Rember', () => {
     const kipi = { x: 348, y: 386 };
     expect(lookAt(kipi, { x: 563, y: 196 })).toBe('right');

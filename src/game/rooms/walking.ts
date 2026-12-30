@@ -23,6 +23,18 @@ export function stride(direction: Position, seconds: number): Position {
   return { x: direction.x * distance, y: direction.y * distance };
 }
 
+/** How long Rember takes to reach his speed and to stop, in seconds. Too short to feel like a delay. */
+const STARTS_IN = 0.12;
+const STOPS_IN = 0.09;
+/** The first step already moves him, so that the key answers at once. */
+const FIRST_PACE = 0.4;
+
+/** How fast Rember goes now, from 0 to 1, after these seconds with or without a key pressed. */
+export function paceAfter(pace: number, wantsToWalk: boolean, seconds: number): number {
+  if (!wantsToWalk) return Math.max(0, pace - seconds / STOPS_IN);
+  return Math.min(1, Math.max(FIRST_PACE, pace + seconds / STARTS_IN));
+}
+
 /** Moves the feet, stopping at what is solid and sliding along it (RF07). */
 export function walk(from: Position, move: Position, solids: readonly Solid[]): Position {
   const steps = Math.ceil(Math.hypot(move.x, move.y) / MAX_MOVE);

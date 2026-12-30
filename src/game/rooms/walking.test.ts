@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Position, Solid } from './room';
 import {
   FEET_RADIUS,
+  paceAfter,
   personSolid,
   stride,
   touchesSolid,
@@ -25,6 +26,19 @@ function hold(from: Position, direction: Position, seconds: number, solids: Soli
   }
   return position;
 }
+
+describe('pace', () => {
+  it('RF07: answers in the first frame, and reaches the speed in a moment', () => {
+    expect(paceAfter(0, true, 1 / 60)).toBeGreaterThanOrEqual(0.4);
+    expect(paceAfter(0.4, true, 1 / 60)).toBeLessThan(1);
+    expect(paceAfter(0.4, true, 0.12)).toBe(1);
+  });
+
+  it('RF07: stops in a moment, and does not slide', () => {
+    expect(paceAfter(1, false, 1 / 60)).toBeGreaterThan(0);
+    expect(paceAfter(1, false, 0.1)).toBe(0);
+  });
+});
 
 describe('walking', () => {
   it.each([

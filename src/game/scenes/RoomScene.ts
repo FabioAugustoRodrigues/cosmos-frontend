@@ -13,6 +13,7 @@ import { FoundLight } from '../FoundLight';
 import { GoalLight } from '../GoalLight';
 import { Hints } from '../hints';
 import { Person } from '../Person';
+import { lagAfter } from '../rooms/camera';
 import { findPath } from '../rooms/path';
 import { distanceTo, flashAt, type MarkedTarget } from '../rooms/glints';
 import { type Target, targetInReach } from '../rooms/reach';
@@ -28,7 +29,7 @@ import {
   type RoomPoint,
 } from '../rooms/room';
 import { Trail, TRAIL_GAP } from '../rooms/trail';
-import { floorInFront, stride, walk, WALK_SPEED } from '../rooms/walking';
+import { floorInFront, paceAfter, stride, walk, WALK_SPEED } from '../rooms/walking';
 import { drawStar, paintGlint, paintStar, STAR_POINT } from '../star';
 import { boxArea } from '../dialogue/boxArea';
 import type { DialogueSetup } from './DialogueScene';
@@ -153,6 +154,12 @@ export class RoomScene extends Scene implements Stage {
   #life!: RoomLife;
   /** What the camera shows. */
   #followed!: { position: Position };
+  /** Where who the camera follows was in the last frame, and how far behind the camera is. */
+  #seen: Position = { x: 0, y: 0 };
+  #lag: Position = { x: 0, y: 0 };
+  /** How fast Rember goes, from 0 to 1, and the last way that the player chose. */
+  #pace = 0;
+  #heading: Position = { x: 0, y: 1 };
   readonly #hints = new Hints();
   /** Where the feet were when the dialogue box opened, while there is one. */
   #boxFor: number | undefined;
@@ -185,6 +192,7 @@ export class RoomScene extends Scene implements Stage {
     }
     this.#room = found;
     this.#leaving = false;
+    this.#pace = 0;
     this.#rewarding = false;
     this.#awaited = undefined;
     this.#search = undefined;
@@ -255,6 +263,7 @@ export class RoomScene extends Scene implements Stage {
     for (const [person, trail] of this.#companions) this.#accompany(person, trail, seconds);
     for (const [{ figure, position }, light] of this.#shining) light.show(position, figure.alpha);
     this.#life.update(time, seconds, this.#surroundings);
+    this.#moveCameraBehind(seconds);
 
     // Always asked, so that the key that ends a conversation does not start another.
     const interacts = this.#controls.interacts();
@@ -283,7 +292,10 @@ export class RoomScene extends Scene implements Stage {
       this.#playerInControl ? this.#story.objective : undefined,
       milliseconds,
     );
-    if (!this.#playerInControl) return;
+    if (!this.#playerInControl) {
+      this.#pace = 0;
+      return;
+    }
 
     if (opensMenu) {
       this.#hints.done('menu');
@@ -300,10 +312,15 @@ export class RoomScene extends Scene implements Stage {
       return;
     }
 
-    const direction = this.#controls.direction();
+    const pressed = this.#controls.direction();
+    const wantsToWalk = pressed.x !== 0 || pressed.y !== 0;
+    if (wantsToWalk) this.#heading = pressed;
+    this.#pace = paceAfter(this.#pace, wantsToWalk, seconds);
+    // For a moment after the key is released, he still goes the same way.
+    const direction = this.#pace > 0 ? this.#heading : pressed;
     const { position } = this.#rember;
     const solids = this.#solidsFor(this.#rember);
-    const next = walk(position, stride(direction, seconds), solids);
+    const next = walk(position, stride(direction, seconds * this.#pace), solids);
     this.#rember.moveTo(next, direction);
     this.#walked += Math.hypot(next.x - position.x, next.y - position.y);
     if (this.#walked > LEARNED_TO_WALK) this.#hints.done('walk');
@@ -647,7 +664,22 @@ export class RoomScene extends Scene implements Stage {
 
   #follow(person: Person): void {
     this.#followed = person;
+    this.#lag = { x: 0, y: 0 };
+    this.#seen = person.position;
     this.cameras.main.startFollow(person.figure, true, 1, 1, 0, CAMERA_ABOVE);
+  }
+
+  /** The camera starts to walk after Rember and stops after him, so that he has weight (RF07). */
+  #moveCameraBehind(seconds: number): void {
+    const { x, y } = this.#followed.position;
+    const moved = { x: x - this.#seen.x, y: y - this.#seen.y };
+    this.#seen = { x, y };
+    this.#lag = lagAfter(this.#lag, moved, seconds);
+    // Whole pixels, so that he does not shake on the screen (RF90).
+    this.cameras.main.setFollowOffset(
+      Math.round(this.#lag.x),
+      CAMERA_ABOVE + Math.round(this.#lag.y),
+    );
   }
 
   /** Goes with Rember, and moves away when he comes too close (RF59). */
