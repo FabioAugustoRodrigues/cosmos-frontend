@@ -46,10 +46,22 @@ export interface Piece extends Area {
  */
 export type LifePart = { goesWith: string } & (
   | ({
-      type: 'whirl' | 'slit' | 'flame' | 'dust' | 'dial' | 'cloth' | 'passer' | 'hanging' | 'steam';
+      type:
+        | 'whirl'
+        | 'slit'
+        | 'flame'
+        | 'dust'
+        | 'dial'
+        | 'cloth'
+        | 'passer'
+        | 'hanging'
+        | 'screen'
+        | 'steam';
     } & Area)
   /** The corners of an area, or the places of a line in order. */
   | { type: 'wind' | 'soft_floor' | 'current'; shape: Position[] }
+  /** A little creature that lives in the dust and looks at Rember. */
+  | ({ type: 'burrower' } & Position)
   /** The room has no color while its layer shows (RN136). */
   | { type: 'color_loss' }
   /** The image of what is beyond the edge of the ground, in front of the darkness. */

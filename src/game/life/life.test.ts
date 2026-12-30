@@ -16,6 +16,8 @@ import {
   swing,
   twinkle,
   whirlAt,
+  belly,
+  peek,
 } from './motion';
 import { Footprints } from './Footprints';
 import { castersOf, shadowOf } from './shadows';
@@ -118,6 +120,21 @@ describe('life of a room', () => {
   it('RF96: a hanging cloth does not move where it is tied, and always leans to the right', () => {
     expect(times.every((time) => swing(time, 0, 1) === 0)).toBe(true);
     expect(times.every((time) => swing(time, 1, 1) > 0)).toBe(true);
+  });
+
+  it('RF96: a cloth between two posts is still at the posts and never turns against the wind', () => {
+    expect(times.every((time) => Math.abs(belly(time, 0, 1)) < 0.001)).toBe(true);
+    expect(times.every((time) => Math.abs(belly(time, 1, 1)) < 0.001)).toBe(true);
+    expect(times.every((time) => belly(time, 0.5, 1) > 0)).toBe(true);
+  });
+
+  it('RF96: a creature of the dust hides fast when Rember is close, and comes back slowly', () => {
+    expect(peek(1, 40, 0.2)).toBe(0);
+    expect(peek(0, 60, 1)).toBe(0);
+    expect(peek(1, 60, 1)).toBe(1);
+    expect(peek(0, 90, 0.5)).toBeGreaterThan(0);
+    expect(peek(0, 90, 0.5)).toBeLessThan(0.5);
+    expect(peek(0, 90, 3)).toBe(1);
   });
 
   it('RF96: who walks on dust leaves marks, and the wind covers them', () => {

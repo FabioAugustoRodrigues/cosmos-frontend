@@ -123,6 +123,27 @@ export function crossing(time: number, seed: number): number | undefined {
   return random(turn + seed) < 0.5 ? part : 1 - part;
 }
 
+/** How much a cloth tied on both sides is full of wind, at this part of its width. It never turns back. */
+export function belly(time: number, part: number, strength: number): number {
+  const wave = Math.sin((time / 1000) * 3.4 - part * 4) + 0.5 * Math.sin((time / 1000) * 7.9);
+  return Math.sin(part * Math.PI) * strength * (2.4 + wave);
+}
+
+/** Closer than this a creature of the dust hides, and it only comes back when Rember is far. */
+const HIDES_AT = 50;
+const COMES_BACK_AT = 78;
+/** How much of its body it shows or hides in one second. */
+const COMING_OUT = 0.7;
+const HIDING = 6;
+
+/** How much of a creature is out of the dust, from 0 to 1, after these seconds. */
+export function peek(height: number, distance: number, seconds: number): number {
+  if (distance < HIDES_AT) return Math.max(0, height - HIDING * seconds);
+  // In between, whoever was hidden stays hidden.
+  if (distance < COMES_BACK_AT && height === 0) return 0;
+  return Math.min(1, height + COMING_OUT * seconds);
+}
+
 /** A small whirl of dust crosses its place in this time, and then the dust rests. */
 const WHIRL_TIME = 7000;
 const WHIRL_EVERY = 19_000;

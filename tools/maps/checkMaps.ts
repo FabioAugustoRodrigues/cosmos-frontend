@@ -65,6 +65,7 @@ const AREAS_OF_LIFE = [
   'cloth',
   'passer',
   'hanging',
+  'screen',
   'steam',
   'whirl',
 ] as const;
@@ -398,12 +399,12 @@ function readLife(
       if (!files.images.has(image)) report(`${label}: there is no maps/${image}.`);
       if (!(area.width > 0 && area.height > 0)) report(`${label}: must be a rectangle.`);
       life.push({ type, goesWith, image, ...area });
-    } else if (type === 'star') {
+    } else if (type === 'star' || type === 'burrower') {
       if (object.point !== true) report(`${label}: must be a point.`);
       life.push({ type, goesWith, x: area.x, y: area.y });
     } else {
       report(
-        `${label}: the class must be ${AREAS_OF_LIFE.join(', ')}, wind, soft_floor, current, color_loss, sky, star, sound or music.`,
+        `${label}: the class must be ${AREAS_OF_LIFE.join(', ')}, wind, soft_floor, current, color_loss, sky, star, burrower, sound or music.`,
       );
     }
   }

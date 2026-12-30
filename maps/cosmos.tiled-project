@@ -249,6 +249,28 @@
             "useAs": [
                 "object"
             ]
+        },
+        {
+            "color": "#ffc06650",
+            "drawFill": true,
+            "id": 23,
+            "members": [],
+            "name": "screen",
+            "type": "class",
+            "useAs": [
+                "object"
+            ]
+        },
+        {
+            "color": "#ff5698b0",
+            "drawFill": true,
+            "id": 24,
+            "members": [],
+            "name": "burrower",
+            "type": "class",
+            "useAs": [
+                "object"
+            ]
         }
     ]
 }

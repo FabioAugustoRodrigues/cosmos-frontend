@@ -28,12 +28,17 @@ import { FlameGlow } from './FlameGlow';
 import { Footprints } from './Footprints';
 import {
   alongLine,
+  belly,
   brush,
   crossing,
   flap,
   gust,
   heartbeat,
+  isBlinking,
   isInShape,
+  type Look,
+  lookAt,
+  peek,
   random,
   slitsLeft,
   squall,
@@ -78,6 +83,9 @@ const STEAM = { puffs: 18, time: 3600, grains: 34 };
 
 /** A whirl of dust: its height, its turns in a second and its grains. */
 const WHIRL = { height: 34, turns: 1.1, grains: 70 };
+
+/** The dust that a creature throws when it hides: its grains and how long they fly. */
+const PUFF = { grains: 26, time: 700 };
 
 const PRINT_ALPHA = 0.55;
 
@@ -137,6 +145,8 @@ export class RoomLife {
   readonly #flames: { flame: PartOf<'flame'>; glow: FlameGlow }[];
   readonly #cloths: { cloth: PartOf<'cloth'>; drawing: GameObjects.Graphics }[];
   readonly #hangings: { cloth: PartOf<'hanging'>; drawing: GameObjects.Graphics }[];
+  readonly #screens: { cloth: PartOf<'screen'>; drawing: GameObjects.Graphics }[];
+  readonly #burrowers: Burrower[];
   readonly #winds: Wind[];
   readonly #footprints = new Footprints();
   /** The strength of the wind that the scenes chose. */
@@ -180,6 +190,16 @@ export class RoomLife {
     this.#hangings = this.#all('hanging').map((cloth) => ({
       cloth,
       drawing: scene.add.graphics().setDepth(cloth.y + cloth.height),
+    }));
+    this.#screens = this.#all('screen').map((cloth) => ({
+      cloth,
+      drawing: scene.add.graphics().setDepth(cloth.y + cloth.height),
+    }));
+    this.#burrowers = this.#all('burrower').map((place) => ({
+      place,
+      drawing: scene.add.graphics().setDepth(place.y),
+      height: 1,
+      hidSince: Number.NEGATIVE_INFINITY,
     }));
     this.#winds = this.#all('wind').map(({ shape }) => new Wind(shape));
     this.#sounds = this.#all('sound').map(({ goesWith, sound }) => ({
@@ -230,6 +250,15 @@ export class RoomLife {
       drawing.clear();
       if (isOn(cloth))
         drawHanging(drawing, cloth, time + i * 910, this.#clothWind(time, cloth, room), i);
+    });
+    this.#screens.forEach(({ cloth, drawing }, i) => {
+      drawing.clear();
+      if (isOn(cloth))
+        drawScreen(drawing, cloth, time + i * 410, this.#clothWind(time, cloth, room), i);
+    });
+    this.#burrowers.forEach((burrower, i) => {
+      burrower.drawing.clear();
+      if (isOn(burrower.place)) moveBurrower(burrower, room.listener, time, seconds, i);
     });
     this.#all('steam').forEach((part) => isOn(part) && this.#drawSteam(part, time));
     this.#all('whirl').forEach((part, i) => isOn(part) && this.#drawWhirl(part, i, time));
@@ -571,6 +600,134 @@ function drawHanging(
   }
   const side = Math.round(swing(time, 1, strength));
   drawing.fillStyle(colorNumber(SMOKE_BLACK), 1).fillRect(x + side - 1, y + tall, width + 2, 1);
+}
+
+/** A cloth tied to a post on each side, which holds the dust and fills with the wind. */
+function drawScreen(
+  drawing: GameObjects.Graphics,
+  { x, y, width, height }: Area,
+  time: number,
+  strength: number,
+  place: number,
+): void {
+  // The posts of the same line have different cloths, with more rust than the rest.
+  const { cloth, line } = clothColors(place % 3 === 0 ? 0 : place);
+  const tall = Math.round(height * 0.7);
+  for (let i = 0; i < width; i++) {
+    const part = (i + 0.5) / width;
+    const full = belly(time, part, strength);
+    const top = y + Math.round(3 * Math.sin(part * Math.PI));
+    const bottom = y + tall - Math.round(full * 0.6);
+    drawing.fillStyle(colorNumber(cloth), 1).fillRect(x + i, top, 1, bottom - top);
+    // The wind comes from the left, so the light side is there, and the fold goes with it.
+    drawing.fillStyle(colorNumber(SMOKE_BLACK), 0.12 + part * 0.3 - Math.min(0.1, full * 0.02));
+    drawing.fillRect(x + i, top, 1, bottom - top).fillRect(x + i, bottom - 1, 1, 1);
+    const wave = Math.round(Math.sin(i * 0.8 + full * 0.4) * 1.5);
+    drawing.fillStyle(colorNumber(line), 0.8);
+    drawing.fillRect(x + i, top + 6 + wave, 1, 1).fillRect(x + i, top + 10 + wave, 1, 1);
+  }
+}
+
+/** A creature of the dust: how much of it is out, and when it hid. */
+interface Burrower {
+  place: PartOf<'burrower'>;
+  drawing: GameObjects.Graphics;
+  height: number;
+  hidSince: number;
+}
+
+function moveBurrower(
+  burrower: Burrower,
+  rember: Position,
+  time: number,
+  seconds: number,
+  seed: number,
+): void {
+  const { place, drawing, height } = burrower;
+  const distance = Math.hypot(rember.x - place.x, rember.y - place.y);
+  burrower.height = peek(height, distance, seconds);
+  if (height === 1 && burrower.height < 1) burrower.hidSince = time;
+
+  const own = time + seed * 1700;
+  // It goes a little down and up while it looks, as who is not sure.
+  const out = burrower.height * (0.86 + 0.14 * sway(own * 0.6));
+  if (out > 0.05) drawBurrower(drawing, place, out, own, lookAt(place, rember));
+  const since = (time - burrower.hidSince) / PUFF.time;
+  if (since < 1) drawPuff(drawing, place, since);
+}
+
+/** Half the width and half the height of a creature of the dust. */
+const BODY = { x: 9, y: 8 };
+
+/** Round, with a crest that bends with the wind. The dust covers the rest of it. */
+function drawBurrower(
+  drawing: GameObjects.Graphics,
+  { x, y }: Position,
+  out: number,
+  time: number,
+  look: Look,
+): void {
+  const middle = y + 9 - Math.round(out * 18);
+  const row = (left: number, top: number, width: number, color: string, alpha = 1) => {
+    if (top <= y + 1) drawing.fillStyle(colorNumber(color), alpha).fillRect(left, top, width, 1);
+  };
+  const halfAt = (top: number, size: number) =>
+    top > middle
+      ? BODY.x + size
+      : (BODY.x + size) * Math.sqrt(1 - ((top - middle) / (BODY.y + size)) ** 2);
+
+  drawing.fillStyle(colorNumber(SMOKE_BLACK), 0.45).fillEllipse(x + 0.5, y + 1, 26, 7);
+  for (let top = middle - BODY.y - 1; top <= y + 1; top++) {
+    const wide = Math.round(halfAt(top, 1));
+    row(x - wide, top, wide * 2 + 1, SMOKE_BLACK, 0.8);
+    if (top < middle - BODY.y) continue;
+    const half = Math.round(halfAt(top, 0));
+    row(x - half, top, half * 2 + 1, DUST);
+    row(x - half, top, half * 2 + 1, IVORY, 0.16);
+    if (top < middle - 1) row(x - half, top, half + 2, LIGHT_DUST);
+  }
+  const bend = 6 + Math.round(sway(time * 1.4));
+  for (let i = 0; i < bend; i++) {
+    const top = middle - BODY.y - 3 + Math.floor((i * i) / 9);
+    row(x - 1 + i, top, 1, LIGHT_DUST);
+    row(x - 1 + i, top + 1, 1, DUST);
+  }
+
+  const side = look === 'left' ? -1 : look === 'right' ? 1 : 0;
+  for (const eye of [x - 5 + side, x + 3 + side]) {
+    if (isBlinking(time)) {
+      row(eye, middle + 2, 4, SMOKE_BLACK);
+      continue;
+    }
+    for (let i = -1; i < 4; i++)
+      row(
+        i === -1 || i === 3 ? eye + 1 : eye,
+        middle + i,
+        i === -1 || i === 3 ? 2 : 4,
+        SMOKE_BLACK,
+      );
+    row(eye + 1, middle, 2, IVORY);
+    row(eye + 1, middle + 1, 1, IVORY);
+  }
+  row(x + side - 1, middle + 4, 1, SMOKE_BLACK, 0.7);
+  row(x + side + 1, middle + 4, 1, SMOKE_BLACK, 0.7);
+  row(x + side, middle + 5, 1, SMOKE_BLACK, 0.7);
+  row(x - 8 + side, middle + 4, 2, RUST);
+  row(x + 7 + side, middle + 4, 2, RUST);
+  // The dust around its body.
+  for (let i = -13; i <= 13; i++) {
+    if (random(i + x) < 0.75)
+      dot(drawing, x + i, y + 1 + random(i + y) * 2, colorNumber(DUST), 0.6);
+  }
+}
+
+/** The dust goes up, opens to the right and falls. */
+function drawPuff(drawing: GameObjects.Graphics, { x, y }: Position, part: number): void {
+  for (let i = 0; i < PUFF.grains; i++) {
+    const side = (random(i) - 0.4) * 34 * part ** 0.6;
+    const up = Math.sin(part * Math.PI * 0.8) * (4 + random(i + 0.5) * 12);
+    dot(drawing, x + side, y - up, colorNumber(i % 2 ? LIGHT_DUST : DUST), 1 - part);
+  }
 }
 
 /** How strong the light of a flame is, from -1 to 1. */
