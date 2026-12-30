@@ -216,6 +216,17 @@
             "useAs": [
                 "object"
             ]
+        },
+        {
+            "color": "#ff487890",
+            "drawFill": true,
+            "id": 20,
+            "members": [],
+            "name": "music",
+            "type": "class",
+            "useAs": [
+                "object"
+            ]
         }
     ]
 }

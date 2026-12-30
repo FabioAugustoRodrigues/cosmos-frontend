@@ -85,6 +85,9 @@ The **Name** is the layer or the piece of furniture that the object goes with: i
 | `wind`       | Polygon or rectangle | Dust that runs to the right, only inside the shape. To go around a house, the shape goes to the house, around it, and back                                                                                              |
 | `color_loss` | Point                | While its layer shows, the room has no color (RN136). Whoever carries a flame has color around them                                                                                                                     |
 | `sound`      | Point                | A file of `assets/sounds/` that repeats. The name is `layer/sound`, such as `power_on/column_hum`, or only the sound if it never stops                                                                                  |
+| `music`      | Rectangle            | A file of `assets/music/` that repeats, whole inside the rectangle and weaker until 300 pixels from it (RN137). The name is `layer/music`, such as `power_on/house_string`, or only the music                           |
+
+The parts of the same music, such as the string and the flute of the village, are separate files of the same length. They start together, so each one can come in and go out by itself.
 
 To make a new kind of movement, such as snow:
 

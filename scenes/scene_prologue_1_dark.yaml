@@ -98,6 +98,7 @@ steps:
   - wait: 260
   - hide: last_slit
   - wait: 500
+  - sound: slit_note
   - show: last_slit
   - wait: 1500
   - hide: last_slit

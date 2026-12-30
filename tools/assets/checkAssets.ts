@@ -25,6 +25,7 @@ export interface AssetsToCheck {
 
 const FORMATS = [
   /^assets\/fonts\/[a-z0-9_]+\.(png|xml|OFL\.txt)$/,
+  /^assets\/music\/[a-z0-9_]+\.mp3$/,
   /^assets\/sounds\/[a-z0-9_]+\.wav$/,
   /^assets\/songs\/song_[a-z0-9_]+\.wav$/,
   /^assets\/(people|portraits|voices)\/([^/]+)\.(png|wav)$/,
@@ -42,7 +43,7 @@ export function checkAssets({ paths, people, fonts, texts }: AssetsToCheck): Pro
       problems.push({
         path,
         message:
-          'Must be a font, a ".png" in assets/people or assets/portraits, or a ".wav" in assets/voices, assets/songs or assets/sounds.',
+          'Must be a font, a ".png" in assets/people or assets/portraits, a ".wav" in assets/voices, assets/songs or assets/sounds, or a ".mp3" in assets/music.',
       });
     } else if (expected !== undefined) {
       const id =

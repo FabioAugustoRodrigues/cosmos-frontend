@@ -41,6 +41,7 @@ import {
   swing,
   whirlAt,
 } from './motion';
+import { musicAt, towards } from './music';
 import { type Caster, shadowOf } from './shadows';
 import { Wind } from './wind';
 
@@ -59,6 +60,7 @@ const CURRENT_LENGTH = 0.12;
 
 /** The volume of the sounds that never stop, from 0 to 1. */
 const VOLUME = 0.35;
+const MUSIC_VOLUME = 0.5;
 
 /** How much of a window the people behind it take, and how round its corners are. */
 const PASSER = { head: 3, shoulders: 5, corner: 4 };
@@ -100,6 +102,9 @@ export interface Surroundings {
   walkers: readonly { who: object; feet: Position }[];
   /** What can have a shadow. */
   casters: readonly Caster[];
+  /** Where Rember is, who hears the music. */
+  listener: Position;
+  isTalking: boolean;
   /** The flame that someone carries, if there is one (RF59). */
   carried?: CarriedFlame | undefined;
 }
@@ -132,6 +137,7 @@ export class RoomLife {
   /** The strength of the wind that the scenes chose. */
   #wind = 1;
   readonly #sounds: { goesWith: string; sound: Sound.BaseSound }[];
+  readonly #music: { part: PartOf<'music'>; sound: Sound.BaseSound; strength: number }[];
   readonly #colorLoss: ColorLoss;
   readonly #hand: { glow: FlameGlow; darkness: Darkness };
   /** The layers with slits, which beat, and when each one went out. */
@@ -166,9 +172,15 @@ export class RoomLife {
       goesWith,
       sound: scene.sound.add(assetKey('sounds', sound), { loop: true, volume: 0 }),
     }));
-    for (const { sound } of this.#sounds) sound.play();
+    // All of it starts together, so that the parts of the same music stay together.
+    this.#music = this.#all('music').map((part) => ({
+      part,
+      sound: scene.sound.add(assetKey('music', part.music), { loop: true, volume: 0 }),
+      strength: 0,
+    }));
+    for (const { sound } of [...this.#sounds, ...this.#music]) sound.play();
     scene.events.once(Scenes.Events.SHUTDOWN, () => {
-      for (const { sound } of this.#sounds) sound.destroy();
+      for (const { sound } of [...this.#sounds, ...this.#music]) sound.destroy();
     });
     for (const { goesWith } of this.#all('slit')) this.#beating.set(goesWith, undefined);
     this.settle();
@@ -221,6 +233,12 @@ export class RoomLife {
       // What never stops outside is the wind and what it moves.
       const strength = goesWith === '' ? Math.min(2, this.#wind) : 1;
       setVolume(sound, isHeard ? VOLUME * strength : 0);
+    }
+    for (const music of this.#music) {
+      const wanted = musicAt(room.listener, music.part, room.isTalking);
+      music.strength = towards(music.strength, wanted, seconds);
+      // It stops at once with what it goes with, such as the power (RN130).
+      setVolume(music.sound, isOn(music.part) ? MUSIC_VOLUME * music.strength : 0);
     }
   }
 

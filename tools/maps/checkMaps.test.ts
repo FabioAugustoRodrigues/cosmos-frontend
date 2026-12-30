@@ -62,6 +62,7 @@ function check(maps: Record<string, object>, tileset: object = TILESET) {
     ],
     images: ['tiles/a.png', 'tiles/furniture/jar.png'],
     sounds: new Set(['hum']),
+    music: new Set(['string']),
     contentIds: { 'pt-BR': new Set(['character_kipi']) },
   });
 }
@@ -289,6 +290,7 @@ describe('map checker', () => {
         { ...LINE, type: 'current', name: 'light', polyline: corners },
         { ...LINE, type: 'sound', name: 'light/hum' },
         { ...LINE, type: 'sound', name: 'hum' },
+        { ...RECT, type: 'music', name: 'light/string' },
       );
       const { rooms, problems } = check({ house });
 
@@ -306,6 +308,7 @@ describe('map checker', () => {
         { type: 'current', goesWith: 'light', shape: [{ x: 32, y: 32 }, { x: 41 }, { y: 41 }] },
         { type: 'sound', goesWith: 'light', sound: 'hum' },
         { type: 'sound', goesWith: '', sound: 'hum' },
+        { type: 'music', goesWith: 'light', music: 'string', x: 32, height: 32 },
       ]);
     });
 
@@ -324,6 +327,8 @@ describe('map checker', () => {
       [{ ...LINE, type: 'wind', name: '' }, 'must be a rectangle or a polygon'],
       [{ ...LINE, type: 'current', name: 'light' }, 'must be a line'],
       [{ ...LINE, type: 'sound', name: 'light/boom' }, 'no assets/sounds/boom.wav'],
+      [{ ...RECT, type: 'music', name: 'boom' }, 'no assets/music/boom.mp3'],
+      [{ ...LINE, type: 'music', name: 'string' }, 'must be a rectangle'],
       [{ ...RECT, type: 'smoke', name: 'light' }, 'the class must be'],
     ])('RN130: refuses what would not move (%#)', (object, message) => {
       expect(problemsOf({ house: withLife(object) })).toEqual([expect.stringContaining(message)]);

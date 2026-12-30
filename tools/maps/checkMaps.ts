@@ -31,6 +31,8 @@ export interface MapsToCheck {
   images: readonly string[];
   /** The names of the files in assets/sounds. */
   sounds: ReadonlySet<string>;
+  /** The names of the files in assets/music. */
+  music: ReadonlySet<string>;
   /** The IDs that exist in the content of each language. */
   contentIds: Readonly<Record<string, ReadonlySet<string>>>;
 }
@@ -77,6 +79,7 @@ export function checkMaps({
   tilesets,
   images,
   sounds,
+  music,
   contentIds,
 }: MapsToCheck): CheckedMaps {
   const problems: Problem[] = [];
@@ -125,7 +128,7 @@ export function checkMaps({
     const walls = readCollision(objectsOf(layers, 'collision'), report);
     const solids = [...walls, ...feet];
     const names = new Set([...tileLayers, ...pieces].map(({ name }) => String(name)));
-    const life = readLife(objectsOf(layers, 'life'), names, sounds, report);
+    const life = readLife(objectsOf(layers, 'life'), names, { sounds, music }, report);
     checkPlaces(
       points,
       solids,
@@ -344,7 +347,7 @@ function readPoints(
 function readLife(
   objects: Json[],
   names: ReadonlySet<string>,
-  sounds: ReadonlySet<string>,
+  files: Pick<MapsToCheck, 'sounds' | 'music'>,
   report: Report,
 ): LifePart[] {
   const life: LifePart[] = [];
@@ -354,8 +357,10 @@ function readLife(
     const name = String(object.name ?? '');
     const area = areaOf(object);
     const label = labelOf(type || 'life', object);
-    // A sound also has the name of its file, at the end.
-    const goesWith = type === 'sound' ? name.slice(0, Math.max(0, name.lastIndexOf('/'))) : name;
+    // A sound and a music also have the name of their file, at the end.
+    const file = name.slice(name.lastIndexOf('/') + 1);
+    const hasFile = type === 'sound' || type === 'music';
+    const goesWith = hasFile ? name.slice(0, Math.max(0, name.lastIndexOf('/'))) : name;
 
     if (goesWith !== '' && !names.has(goesWith)) {
       report(`${label}: there is no layer or piece of furniture "${goesWith}" (RN130).`);
@@ -380,12 +385,15 @@ function readLife(
     } else if (type === 'color_loss') {
       life.push({ type, goesWith });
     } else if (type === 'sound') {
-      const sound = name.slice(name.lastIndexOf('/') + 1);
-      if (!sounds.has(sound)) report(`${label}: there is no assets/sounds/${sound}.wav.`);
-      life.push({ type, goesWith, sound });
+      if (!files.sounds.has(file)) report(`${label}: there is no assets/sounds/${file}.wav.`);
+      life.push({ type, goesWith, sound: file });
+    } else if (type === 'music') {
+      if (!files.music.has(file)) report(`${label}: there is no assets/music/${file}.mp3.`);
+      if (!(area.width > 0 && area.height > 0)) report(`${label}: must be a rectangle.`);
+      life.push({ type, goesWith, music: file, ...area });
     } else {
       report(
-        `${label}: the class must be ${AREAS_OF_LIFE.join(', ')}, wind, soft_floor, current, color_loss or sound.`,
+        `${label}: the class must be ${AREAS_OF_LIFE.join(', ')}, wind, soft_floor, current, color_loss, sound or music.`,
       );
     }
   }

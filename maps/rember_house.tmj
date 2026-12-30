@@ -1860,6 +1860,18 @@
    "y":310
   },
   {
+   "height":512,
+   "id":98,
+   "name":"power_on/house_string",
+   "opacity":1,
+   "rotation":0,
+   "type":"music",
+   "visible":true,
+   "width":896,
+   "x":0,
+   "y":0
+  },
+  {
    "height":0,
    "id":90,
    "name":"dark",
@@ -1892,7 +1904,7 @@
   "y":0
  }],
  "nextlayerid":15,
- "nextobjectid":98,
+ "nextobjectid":99,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.12.2-2-geb83ddb9",

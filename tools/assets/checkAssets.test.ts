@@ -24,6 +24,7 @@ describe('asset checker', () => {
         'assets/voices/character_kipi.wav',
         'assets/songs/song_a.wav',
         'assets/sounds/power_off.wav',
+        'assets/music/village_string.mp3',
         'assets/fonts/dialogue.png',
         'assets/fonts/dialogue.xml',
         'assets/fonts/dialogue.OFL.txt',
@@ -45,6 +46,7 @@ describe('asset checker', () => {
     'assets/portraits/character_kipi.jpg',
     'assets/portraits/character_kipi.wav',
     'assets/other.png',
+    'assets/music/village_string.wav',
   ])('RF51: refuses %s, which the game would not find', (path) => {
     expect(problemsOf([path])).toEqual([expect.stringContaining('Must be a font')]);
   });

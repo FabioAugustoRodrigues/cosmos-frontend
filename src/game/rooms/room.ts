@@ -54,6 +54,8 @@ export type LifePart = { goesWith: string } & (
   | { type: 'color_loss' }
   /** The name of a file of assets/sounds that repeats. */
   | { type: 'sound'; sound: string }
+  /** The name of a file of assets/music, which repeats, and where it is heard (RN137). */
+  | ({ type: 'music'; music: string } & Area)
 );
 
 /** A room made in Tiled, already checked by tools/maps. */

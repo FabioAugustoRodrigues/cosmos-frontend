@@ -627,6 +627,8 @@ export class RoomScene extends Scene implements Stage {
       walkers: [...this.#people.values()]
         .filter(({ figure }) => !figure.floats)
         .map((person) => ({ who: person, feet: person.position })),
+      listener: this.#rember.position,
+      isTalking: this.#boxFor !== undefined,
       casters: [...pieces.map(({ x, y, width }) => ({ x, y, width })), ...people],
     };
   }
