@@ -11,7 +11,7 @@ const CLOSER = 24;
 /** Who was lost and got this much closer knows the way again. */
 const FOUND_THE_WAY = 64;
 
-/** Decides when the player needs to see the way to the goal (RF146, RN154). */
+/** Decides how much the player needs to see the way to the goal (RF146, RN154). */
 export class Guide {
   #goal: string | undefined;
   /** How long this goal still counts as new. */
@@ -25,7 +25,8 @@ export class Guide {
     return this.#isLost;
   }
 
-  get shows(): boolean {
+  /** The rest of the time, the star is small and weak. */
+  get isStrong(): boolean {
     return this.#new > 0 || this.#isLost;
   }
 

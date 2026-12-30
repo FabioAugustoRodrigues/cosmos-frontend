@@ -318,7 +318,11 @@ export class RoomScene extends Scene implements Stage {
     );
     const goalPlace = spotStar ?? goalStar;
     this.#showHint(target !== undefined, milliseconds);
-    this.#overlay.showWay(this.#findWay(goalPlace, milliseconds), milliseconds);
+    this.#overlay.showWay(
+      this.#findWay(goalPlace, milliseconds),
+      milliseconds,
+      this.#guide.isStrong,
+    );
     this.#overlay.showObjective(
       this.#playerInControl ? this.#story.objective : undefined,
       milliseconds,
@@ -770,7 +774,7 @@ export class RoomScene extends Scene implements Stage {
     return time - this.#search.since < SEARCH_TIME;
   }
 
-  /** The way to the goal, when the player needs it. Never to what they have to search for (RN122). */
+  /** The way to the goal. Never to what they have to search for (RN122). */
   #findWay(goal: Position | undefined, milliseconds: number): Way | undefined {
     const { objective, searching } = this.#story;
     if (!this.#playerInControl || this.#overlay.isCelebrating) return undefined;
@@ -781,7 +785,7 @@ export class RoomScene extends Scene implements Stage {
 
     const { x, y } = this.#rember.position;
     this.#guide.update(objective, Math.hypot(goal.x - x, goal.y - y), milliseconds);
-    return this.#guide.shows ? wayTo(goal, { x, y }, this.cameras.main.worldView) : undefined;
+    return wayTo(goal, { x, y }, this.cameras.main.worldView);
   }
 
   /** At the bottom, or above the dialogue box when it is there. */

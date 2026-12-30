@@ -31,9 +31,16 @@ export function placeAround(
   return undefined;
 }
 
-/** The parts of the map under these feet. */
+/** The parts under these feet that Rember still has to draw. */
 export function areasAt(feet: Position, { areas }: PlaceMap): string[] {
-  return areas.filter((area) => isInside(feet, area)).map(({ name }) => name);
+  return areas
+    .filter((area) => area.isHome !== true && isInside(feet, area))
+    .map(({ name }) => name);
+}
+
+/** The part that is on the paper from the start, because he knows it by heart (RN155). */
+export function homeOf({ areas }: PlaceMap): string[] {
+  return areas.filter(({ isHome }) => isHome === true).map(({ name }) => name);
 }
 
 /** From the room to the drawing, on whole pixels, and never outside the paper. */

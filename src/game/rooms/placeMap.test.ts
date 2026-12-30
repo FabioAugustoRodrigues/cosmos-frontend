@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { areasAt, drawnParts, onPaper, placeAround } from './placeMap';
+import { areasAt, drawnParts, homeOf, onPaper, placeAround } from './placeMap';
 import type { PlaceMap, Room } from './room';
 
 const MAP: PlaceMap = {
@@ -46,6 +46,16 @@ describe('map of a place', () => {
     for (let x = 0; x < SIZE.width; x++) expect(empty(x, 50)).toBe(false);
     for (let x = 0; x < 90; x++) expect(west(x, 50)).toBe(true);
     for (let x = 110; x < SIZE.width; x++) expect(west(x, 50)).toBe(false);
+  });
+
+  it('RN155: the part with the house of Rember is there from the start', () => {
+    const [west, east] = MAP.areas;
+    if (west === undefined || east === undefined) throw new Error('The map needs two areas.');
+    const map: PlaceMap = { ...MAP, areas: [west, { ...east, isHome: true }] };
+
+    expect(homeOf(map)).toEqual(['east']);
+    expect(areasAt({ x: 900, y: 300 }, map)).toEqual([]);
+    expect(homeOf(MAP)).toEqual([]);
   });
 
   it('RN156: what is far away appears only after its scene', () => {

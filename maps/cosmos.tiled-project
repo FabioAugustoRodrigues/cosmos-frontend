@@ -359,6 +359,28 @@
             "useAs": [
                 "object"
             ]
+        },
+        {
+            "color": "#ffc06650",
+            "drawFill": true,
+            "id": 33,
+            "members": [],
+            "name": "home",
+            "type": "class",
+            "useAs": [
+                "object"
+            ]
+        },
+        {
+            "color": "#ff909090",
+            "drawFill": true,
+            "id": 34,
+            "members": [],
+            "name": "flag",
+            "type": "class",
+            "useAs": [
+                "object"
+            ]
         }
     ]
 }

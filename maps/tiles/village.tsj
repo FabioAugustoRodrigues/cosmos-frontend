@@ -8,9 +8,9 @@
  "margin": 0,
  "name": "village",
  "spacing": 0,
- "tilecount": 34,
+ "tilecount": 35,
  "tiledversion": "1.12.2",
- "tileheight": 73,
+ "tileheight": 100,
  "tilewidth": 138,
  "tiles": [
   {
@@ -1024,6 +1024,34 @@
       "x": 0,
       "y": 22,
       "width": 138,
+      "height": 6
+     }
+    ]
+   }
+  },
+  {
+   "id": 34,
+   "image": "village/mast.png",
+   "imagewidth": 9,
+   "imageheight": 100,
+   "objectgroup": {
+    "draworder": "index",
+    "name": "",
+    "opacity": 1,
+    "type": "objectgroup",
+    "visible": true,
+    "x": 0,
+    "y": 0,
+    "objects": [
+     {
+      "id": 1,
+      "name": "",
+      "type": "",
+      "rotation": 0,
+      "visible": true,
+      "x": 1,
+      "y": 93,
+      "width": 7,
       "height": 6
      }
     ]

@@ -64,6 +64,7 @@ export type LifePart = { goesWith: string } & (
         | 'passer'
         | 'hanging'
         | 'screen'
+        | 'flag'
         | 'steam';
     } & Area)
   /** The corners of an area, or the places of a line in order. */
@@ -86,8 +87,8 @@ export type LifePart = { goesWith: string } & (
 export interface PlaceMap {
   /** The part of the room that the whole drawing shows. */
   frame: Area;
-  /** Each one is drawn when Rember walks through it (RN155). */
-  areas: (Area & { name: string })[];
+  /** Each one is drawn when Rember walks through it, except the one he knows by heart (RN155). */
+  areas: (Area & { name: string; isHome?: true })[];
   /** What is far away, drawn after a scene shows it. */
   views: (Area & { scene: string })[];
   /** The middle of the top of each name, and the ID of its text. */

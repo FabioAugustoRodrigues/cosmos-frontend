@@ -15,6 +15,12 @@ steps:
   - { pose: character_neighbor_6, as: sitting }
   - { wander: character_rope_child, to: child_end }
   - { look: character_rember, to: right }
+  # She says which house it is, before the player walks.
+  - wait: 900
+  - { hint: ui_hint_continue, for: continue }
+  - { say: scene_prologue_1_home_1, by: character_kipi }
+  - { say: scene_prologue_1_home_2, by: character_rember }
+  - { say: scene_prologue_1_home_3, by: character_kipi, face: happy }
   - { hint: ui_hint_walk, for: walk }
   - { hint: ui_hint_interact, for: interact }
   - { hint: ui_hint_menu, for: menu }

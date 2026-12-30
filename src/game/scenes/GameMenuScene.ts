@@ -16,7 +16,7 @@ import { drawRow, ROW } from '../ObjectiveSign';
 import { onResize } from '../onResize';
 import { Opening } from '../Opening';
 import { PlaceMapView } from '../PlaceMapView';
-import { placeAround, type PlaceShown } from '../rooms/placeMap';
+import { homeOf, placeAround, type PlaceShown } from '../rooms/placeMap';
 import { centerOf, type Position, type Room } from '../rooms/room';
 import { drawLargeStar, drawStar } from '../star';
 
@@ -221,6 +221,7 @@ export class GameMenuScene extends Scene {
 
     const { room, map } = place;
     const known = new Set([
+      ...homeOf(map),
       ...map.areas.map(({ name }) => name).filter((name) => this.#story.hasVisited(name, room)),
       ...map.views.map(({ scene }) => scene).filter((scene) => this.#story.hasHappened(scene)),
     ]);
@@ -232,7 +233,7 @@ export class GameMenuScene extends Scene {
     );
     // The goal is in a room inside this place, so it is where Rember is on the map.
     const goal = this.#setup.goal && (place.isInside ? place.at : this.#setup.goal);
-    const before = this.#seen.get(room) ?? new Set();
+    const before = this.#seen.get(room) ?? new Set(homeOf(map));
     this.#map = new PlaceMapView(this, this.#content, { place, known, before, found, goal });
     this.#panel.add(this.#map.all.setPosition(MAP_PLACE.x, MAP_PLACE.y));
     if (this.#map.hasNews) this.#play('map_draw', PENCIL_VOLUME);

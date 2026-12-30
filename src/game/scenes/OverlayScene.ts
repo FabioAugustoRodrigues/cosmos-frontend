@@ -61,8 +61,8 @@ export class OverlayScene extends Scene {
   }
 
   /** Runs in every frame. The star at the edge of the screen, or none (RF146). */
-  showWay(way: Way | undefined, milliseconds: number): void {
-    this.#edgeStar.show(way, milliseconds);
+  showWay(way: Way | undefined, milliseconds: number, isStrong: boolean): void {
+    this.#edgeStar.show(way, milliseconds, isStrong);
   }
 
   /** While the last objective is still being completed, the next one waits. */

@@ -99,6 +99,9 @@ const PRINT_ALPHA = 0.55;
 /** How long the rays of a star are when it shines the most. */
 const STAR_RAY = 3;
 
+/** A stronger wind does not tear the large cloth of a mast. */
+const FLAG_WIND = 1.8;
+
 type PartOf<T extends LifePart['type']> = LifePart & { type: T };
 
 /** A flame in the hands of someone. */
@@ -153,6 +156,7 @@ export class RoomLife {
   readonly #cloths: { cloth: PartOf<'cloth'>; drawing: GameObjects.Graphics }[];
   readonly #hangings: { cloth: PartOf<'hanging'>; drawing: GameObjects.Graphics }[];
   readonly #screens: { cloth: PartOf<'screen'>; drawing: GameObjects.Graphics }[];
+  readonly #flags: { cloth: PartOf<'flag'>; drawing: GameObjects.Graphics }[];
   readonly #burrowers: Burrower[];
   readonly #winds: Wind[];
   readonly #footprints = new Footprints();
@@ -202,6 +206,10 @@ export class RoomLife {
       drawing: scene.add.graphics().setDepth(cloth.y + cloth.height),
     }));
     this.#screens = this.#all('screen').map((cloth) => ({
+      cloth,
+      drawing: scene.add.graphics().setDepth(cloth.y + cloth.height),
+    }));
+    this.#flags = this.#all('flag').map((cloth) => ({
       cloth,
       drawing: scene.add.graphics().setDepth(cloth.y + cloth.height),
     }));
@@ -267,6 +275,10 @@ export class RoomLife {
       if (isOn(cloth))
         drawScreen(drawing, cloth, time + i * 410, this.#clothWind(time, cloth, room), i);
     });
+    for (const { cloth, drawing } of this.#flags) {
+      drawing.clear();
+      if (isOn(cloth)) drawFlag(drawing, cloth, time, this.#clothWind(time, cloth, room));
+    }
     this.#burrowers.forEach((burrower, i) => {
       burrower.drawing.clear();
       if (isOn(burrower.place)) moveBurrower(burrower, room.listener, time, seconds, i);
@@ -641,6 +653,50 @@ function drawHanging(
 }
 
 /** A cloth tied to a post on each side, which holds the dust and fills with the wind. */
+/**
+ * A large cloth on a mast, tied by its left side, with a light patch sewn by hand. The rest of the
+ * area is the way from the cloth to the floor.
+ */
+function drawFlag(
+  drawing: GameObjects.Graphics,
+  { x, y, width, height }: Area,
+  time: number,
+  strength: number,
+): void {
+  const tall = Math.round(height * 0.32);
+  const patch = { left: Math.round(width * 0.4), top: Math.round(tall * 0.3), side: 14 };
+  const wind = Math.min(FLAG_WIND, strength);
+  for (let i = 0; i < width; i++) {
+    const part = i / width;
+    const up = Math.round(flap(time * 0.55, part, wind) * 1.6 + part * 2);
+    const next = Math.round(flap(time * 0.55, part + 0.06, wind) * 1.6 + (part + 0.06) * 2);
+    const top = y + up;
+    const isEnd = i === width - 1;
+    // The old tip is a little torn.
+    const bottom = top + tall - (i > width - 6 && i % 3 === 0 ? 3 : 0);
+    drawing.fillStyle(colorNumber(SMOKE_BLACK), 1).fillRect(x + i, top - 1, 1, bottom - top + 2);
+    if (isEnd) continue;
+
+    drawing.fillStyle(colorNumber(RUST), 1).fillRect(x + i, top, 1, bottom - top);
+    const wave = Math.round(Math.sin(i * 0.55) * 2);
+    drawing.fillStyle(colorNumber(CREAM), 0.9);
+    drawing.fillRect(x + i, top + 5 + wave, 1, 1).fillRect(x + i, top + tall - 7 + wave, 1, 1);
+    const inPatch = i - patch.left;
+    if (inPatch >= 0 && inPatch < patch.side) {
+      const isSeam = inPatch === 0 || inPatch === patch.side - 1;
+      drawing.fillStyle(colorNumber(CREAM), 1).fillRect(x + i, top + patch.top, 1, patch.side);
+      drawing.fillStyle(colorNumber(DARK_BROWN), 1);
+      for (let j = 0; j < patch.side; j++) {
+        const isEdge = isSeam || j === 0 || j === patch.side - 1;
+        if (isEdge && (inPatch + j) % 3 !== 0) drawing.fillRect(x + i, top + patch.top + j, 1, 1);
+      }
+    }
+    // Where the cloth goes down, it turns away from the light.
+    const shade = next > up ? 0.28 : next < up ? 0 : 0.12;
+    drawing.fillStyle(colorNumber(SMOKE_BLACK), shade).fillRect(x + i, top, 1, bottom - top);
+  }
+}
+
 function drawScreen(
   drawing: GameObjects.Graphics,
   { x, y, width, height }: Area,

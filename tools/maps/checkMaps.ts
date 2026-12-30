@@ -69,6 +69,7 @@ const AREAS_OF_LIFE = [
   'passer',
   'hanging',
   'screen',
+  'flag',
   'steam',
   'whirl',
 ] as const;
@@ -450,7 +451,7 @@ function readPlaceMap(
     const label = labelOf(type || 'map', object);
 
     const isRectangle = area.width > 0 && area.height > 0;
-    if (['frame', 'area', 'view'].includes(type) && !isRectangle) {
+    if (['frame', 'area', 'home', 'view'].includes(type) && !isRectangle) {
       report(`${label}: must be a rectangle.`);
     }
     if (['label', 'inside'].includes(type) && object.point !== true) {
@@ -462,15 +463,15 @@ function readPlaceMap(
     }
 
     if (type === 'frame') frames.push(area);
-    else if (type === 'area') {
+    else if (type === 'area' || type === 'home') {
       if (!NAME_FORMAT.test(name) || map.areas.some((other) => other.name === name)) {
         report(`${label}: needs its own name, with only lowercase letters, numbers and "_".`);
       }
-      map.areas.push({ name, ...area });
+      map.areas.push({ name, ...area, ...(type === 'home' && { isHome: true }) });
     } else if (type === 'view') map.views.push({ scene: name, ...area });
     else if (type === 'label') map.labels.push({ text: name, x: area.x, y: area.y });
     else if (type === 'inside') map.insides.push({ room: name, x: area.x, y: area.y });
-    else report(`${label}: the class must be frame, area, view, label or inside.`);
+    else report(`${label}: the class must be frame, area, home, view, label or inside.`);
   }
 
   const [frame] = frames;

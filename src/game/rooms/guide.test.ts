@@ -11,26 +11,26 @@ function play(guide: Guide, seconds: number, distanceAt: (second: number) => num
 }
 
 describe('guide', () => {
-  it('RN154: shows the way to a new goal, and then lets the player explore', () => {
+  it('RN154: the way to a new goal is strong, and then gets weaker, so that the player explores', () => {
     const guide = new Guide();
     play(guide, 3, () => 900);
-    expect(guide.shows).toBe(true);
+    expect(guide.isStrong).toBe(true);
     play(guide, 5, () => 900);
-    expect(guide.shows).toBe(false);
+    expect(guide.isStrong).toBe(false);
     play(guide, 1, () => 500, 'b');
-    expect(guide.shows).toBe(true);
+    expect(guide.isStrong).toBe(true);
   });
 
-  it('RN154: comes back when the player does not get closer for some time', () => {
+  it('RN154: is strong again when the player does not get closer for some time', () => {
     const guide = new Guide();
     play(guide, 18, () => 900);
     expect(guide.isLost).toBe(false);
     play(guide, 5, () => 900);
     expect(guide.isLost).toBe(true);
-    expect(guide.shows).toBe(true);
+    expect(guide.isStrong).toBe(true);
   });
 
-  it('RN154: goes away again when the player is on the way', () => {
+  it('RN154: gets weaker again when the player is on the way', () => {
     const guide = new Guide();
     play(guide, 25, () => 900);
     play(guide, 1, () => 860);
@@ -39,7 +39,7 @@ describe('guide', () => {
     expect(guide.isLost).toBe(false);
   });
 
-  it('RN154: never comes back while the player walks to the goal', () => {
+  it('RN154: stays weak while the player walks to the goal', () => {
     const guide = new Guide();
     play(guide, 60, (second) => 3000 - second * 40);
     expect(guide.isLost).toBe(false);
@@ -54,24 +54,24 @@ describe('guide', () => {
     expect(guide.isLost).toBe(false);
   });
 
-  it('RN158: shows the way for a moment after the map closes', () => {
+  it('RN158: the way is strong for a moment after the map closes', () => {
     const guide = new Guide();
     guide.remind();
-    expect(guide.shows).toBe(false);
+    expect(guide.isStrong).toBe(false);
     play(guide, 8, () => 900);
     guide.remind();
-    expect(guide.shows).toBe(true);
+    expect(guide.isStrong).toBe(true);
     play(guide, 5, () => 900);
-    expect(guide.shows).toBe(false);
+    expect(guide.isStrong).toBe(false);
   });
 
   it('RN154: starts again in another room', () => {
     const guide = new Guide();
     play(guide, 25, () => 900);
     guide.forget();
-    expect(guide.shows).toBe(false);
+    expect(guide.isStrong).toBe(false);
     play(guide, 1, () => 900);
-    expect(guide.shows).toBe(true);
+    expect(guide.isStrong).toBe(true);
     expect(guide.isLost).toBe(false);
   });
 });

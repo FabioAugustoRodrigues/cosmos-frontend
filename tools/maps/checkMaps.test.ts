@@ -120,6 +120,9 @@ describe('map checker', () => {
       insides: [{ room: 'house', x: 40, y: 72 }],
     });
 
+    const home = withMap(frame, { ...area, type: 'home' });
+    expect(check({ house: home }).rooms.house?.placeMap?.areas[0]?.isHome).toBe(true);
+
     expect(problemsOf({ house: withMap(area) })[0]).toContain('must have one frame');
     expect(problemsOf({ house: withMap(frame, area, area) })[0]).toContain('needs its own name');
     expect(problemsOf({ house: withMap(frame, { ...inside, name: 'ship' }) })[0]).toContain(
