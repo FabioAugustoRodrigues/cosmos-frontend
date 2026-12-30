@@ -15,11 +15,13 @@ ui_hint_continue: 'Espaço: continuar'
 ui_hint_walk: 'Setas ou WASD: andar'
 ui_hint_interact: 'Espaço: interagir'
 ui_hint_menu: 'Esc: objetivos'
+ui_hint_map: 'M: mapa'
 
 # Game menu (RF142, RF143)
 ui_objectives: Objetivos
 ui_objectives_now: Agora
 ui_objectives_completed: Concluídos
+ui_map: Mapa
 ui_discoveries: Descobertas
 # The first # is how many were found, and the second is how many there are.
 ui_discoveries_count: '# de #'

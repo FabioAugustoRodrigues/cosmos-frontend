@@ -19,6 +19,7 @@ import { findPath } from '../rooms/path';
 import { Guide, type Way, wayTo } from '../rooms/guide';
 import { distanceTo, flashAt, type MarkedTarget } from '../rooms/glints';
 import { type Target, targetInReach } from '../rooms/reach';
+import { areasAt, placeAround } from '../rooms/placeMap';
 import { Reactions } from '../rooms/reactions';
 import {
   type Area,
@@ -36,6 +37,7 @@ import { floorInFront, paceAfter, stride, walk, WALK_SPEED } from '../rooms/walk
 import { drawStar, paintGlint, paintStar, STAR_POINT } from '../star';
 import { boxArea } from '../dialogue/boxArea';
 import type { DialogueScene, DialogueSetup } from './DialogueScene';
+import type { MenuClosed, MenuSetup } from './GameMenuScene';
 import type { OverlayScene } from './OverlayScene';
 
 /** The place where Rember appears. */
@@ -110,6 +112,9 @@ const FOUND_SOUNDS = 8;
 const RECEIVES_AT = 20;
 const TOUCH_VOLUME = 0.22;
 const MENU_VOLUME = 0.22;
+const PENCIL_VOLUME = 0.12;
+/** The pencil never sounds the same twice in a row (RN163). */
+const PENCIL_RATES = [1, 1.12, 0.92, 1.05];
 const POT_VOLUME = 0.2;
 /** A pot this wide has the normal sound. The smaller, the higher. */
 const NORMAL_POT = 27;
@@ -177,6 +182,7 @@ export class RoomScene extends Scene implements Stage {
   #reactions!: Reactions;
   #pieceMotion!: PieceMotion;
   #notes = 0;
+  #scratches = 0;
   readonly #hints = new Hints();
   /** When the player needs to see the way (RF146). */
   readonly #guide = new Guide();
@@ -255,9 +261,9 @@ export class RoomScene extends Scene implements Stage {
     this.#pieceMotion = new PieceMotion(this);
     this.#controls = new Controls(this);
     // A key released while the menu was open would count as still pressed.
-    this.events.on(Scenes.Events.RESUME, this.#releaseKeys, this);
+    this.events.on(Scenes.Events.RESUME, this.#comeBack, this);
     this.events.once(Scenes.Events.SHUTDOWN, () =>
-      this.events.off(Scenes.Events.RESUME, this.#releaseKeys, this),
+      this.events.off(Scenes.Events.RESUME, this.#comeBack, this),
     );
     this.#life = new RoomLife(this, this.#room, {
       floor: BEHIND / 2 - 1,
@@ -290,6 +296,7 @@ export class RoomScene extends Scene implements Stage {
     // Always asked, so that the key that ends a conversation does not start another.
     const interacts = this.#controls.interacts();
     const opensMenu = this.#controls.togglesMenu();
+    const opensMap = this.#controls.togglesMap();
     this.#played += milliseconds;
     const targets = this.#findTargets();
     const { position: feet, facing } = this.#rember;
@@ -309,8 +316,9 @@ export class RoomScene extends Scene implements Stage {
       ],
       time,
     );
+    const goalPlace = spotStar ?? goalStar;
     this.#showHint(target !== undefined, milliseconds);
-    this.#overlay.showWay(this.#findWay(spotStar ?? goalStar, milliseconds), milliseconds);
+    this.#overlay.showWay(this.#findWay(goalPlace, milliseconds), milliseconds);
     this.#overlay.showObjective(
       this.#playerInControl ? this.#story.objective : undefined,
       milliseconds,
@@ -321,10 +329,18 @@ export class RoomScene extends Scene implements Stage {
       return;
     }
 
-    if (opensMenu) {
-      this.#hints.done('menu');
+    this.#drawAround(feet);
+    if (opensMenu || (opensMap && this.#hasMap)) {
+      this.#hints.done(opensMenu ? 'menu' : 'map');
       this.playSound('menu_open', MENU_VOLUME);
-      this.scene.launch('game_menu');
+      const setup: MenuSetup = {
+        opens: opensMenu ? 'ui_objectives' : 'ui_map',
+        room: this.#arrival.room,
+        feet,
+        // The map never tells where to find what has to be searched for (RN122).
+        goal: this.#story.searching === undefined ? goalPlace : undefined,
+      };
+      this.scene.launch('game_menu', setup);
       this.scene.pause();
       return;
     }
@@ -775,11 +791,33 @@ export class RoomScene extends Scene implements Stage {
       walk: this.#playerInControl,
       interact: canInteract,
       menu: this.#playerInControl,
+      map: this.#playerInControl && this.#hasMap,
     };
     const hint = this.#hints.current(canDo, milliseconds);
     const box = this.#boxFor === undefined ? undefined : boxArea(this.#boxFor, this.scale);
     const isBelow = box !== undefined && box.y > this.scale.height / 2;
     this.#overlay.showHint(hint, isBelow ? box.y : undefined);
+  }
+
+  get #hasMap(): boolean {
+    const { room } = this.#arrival;
+    return placeAround(this.#files.rooms, room, this.#rember.position) !== undefined;
+  }
+
+  /** Rember draws each part of the place when he walks there (RN155). */
+  #drawAround(feet: Position): void {
+    const { placeMap } = this.#room;
+    if (placeMap === undefined) return;
+
+    const { room } = this.#arrival;
+    const drawn = areasAt(feet, placeMap).filter((area) => this.#story.visit(area, room));
+    // Where the game starts, nobody has walked yet, and a sound would have no cause (RN165).
+    if (drawn.length === 0 || this.#walked === 0) return;
+    this.playSound(
+      'map_draw',
+      PENCIL_VOLUME,
+      PENCIL_RATES[this.#scratches++ % PENCIL_RATES.length],
+    );
   }
 
   get #playerInControl(): boolean {
@@ -851,8 +889,10 @@ export class RoomScene extends Scene implements Stage {
     }
   }
 
-  #releaseKeys(): void {
+  /** The menu closed. */
+  #comeBack(_scene: unknown, closed?: MenuClosed): void {
     this.input.keyboard?.resetKeys();
+    if (closed?.sawMap === true) this.#guide.remind();
   }
 
   /** Where Rember stands to interact with this. */

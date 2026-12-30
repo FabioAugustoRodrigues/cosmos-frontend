@@ -304,6 +304,61 @@
             "useAs": [
                 "tile"
             ]
+        },
+        {
+            "color": "#ffe6d4b6",
+            "drawFill": true,
+            "id": 28,
+            "members": [],
+            "name": "frame",
+            "type": "class",
+            "useAs": [
+                "object"
+            ]
+        },
+        {
+            "color": "#ffe6d4b6",
+            "drawFill": true,
+            "id": 29,
+            "members": [],
+            "name": "area",
+            "type": "class",
+            "useAs": [
+                "object"
+            ]
+        },
+        {
+            "color": "#ffa07c9a",
+            "drawFill": true,
+            "id": 30,
+            "members": [],
+            "name": "view",
+            "type": "class",
+            "useAs": [
+                "object"
+            ]
+        },
+        {
+            "color": "#ffe6d4b6",
+            "drawFill": true,
+            "id": 31,
+            "members": [],
+            "name": "label",
+            "type": "class",
+            "useAs": [
+                "object"
+            ]
+        },
+        {
+            "color": "#ffb5361f",
+            "drawFill": true,
+            "id": 32,
+            "members": [],
+            "name": "inside",
+            "type": "class",
+            "useAs": [
+                "object"
+            ]
         }
     ]
 }

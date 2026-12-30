@@ -12,7 +12,7 @@ export class LoadingScene extends Scene {
     for (const [name, address] of assetsIn('fonts', '.xml')) {
       this.load.bitmapFont(assetKey('fonts', name), images.get(name), address);
     }
-    for (const folder of ['people', 'portraits'] as const) {
+    for (const folder of ['maps', 'people', 'portraits'] as const) {
       for (const [name, address] of assetsIn(folder, '.png')) {
         this.load.image(assetKey(folder, name), address);
       }

@@ -18,6 +18,7 @@ steps:
   - { hint: ui_hint_walk, for: walk }
   - { hint: ui_hint_interact, for: interact }
   - { hint: ui_hint_menu, for: menu }
+  - { hint: ui_hint_map, for: map }
   - { until: home_door, objective: objective_prologue_1_home }
   - sound: door_close
   - go: rember_house/door

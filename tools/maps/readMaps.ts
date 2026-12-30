@@ -51,7 +51,8 @@ export function readMaps(root: string): CheckedMaps {
     new Set(readdirSync(join(root, assets)).map((file) => file.replace(/\.\w+$/, '')));
   const sounds = namesIn('assets/sounds');
   const music = namesIn('assets/music');
-  const checked = checkMaps({ maps, tilesets, images, sounds, music, contentIds });
+  const drawings = namesIn('assets/maps');
+  const checked = checkMaps({ maps, tilesets, images, sounds, music, drawings, contentIds });
   const problems = [...wrongFiles, ...checked.problems].map((problem) => ({
     ...problem,
     path: `${MAPS_FOLDER}/${problem.path}`,

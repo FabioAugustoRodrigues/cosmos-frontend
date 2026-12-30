@@ -54,6 +54,17 @@ describe('guide', () => {
     expect(guide.isLost).toBe(false);
   });
 
+  it('RN158: shows the way for a moment after the map closes', () => {
+    const guide = new Guide();
+    guide.remind();
+    expect(guide.shows).toBe(false);
+    play(guide, 8, () => 900);
+    guide.remind();
+    expect(guide.shows).toBe(true);
+    play(guide, 5, () => 900);
+    expect(guide.shows).toBe(false);
+  });
+
   it('RN154: starts again in another room', () => {
     const guide = new Guide();
     play(guide, 25, () => 900);

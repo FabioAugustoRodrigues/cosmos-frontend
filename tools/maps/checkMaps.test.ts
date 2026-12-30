@@ -64,6 +64,7 @@ function check(maps: Record<string, object>, tileset: object = TILESET, jarClass
     images: ['tiles/a.png', 'tiles/furniture/jar.png'],
     sounds: new Set(['hum']),
     music: new Set(['string']),
+    drawings: new Set(['house']),
     contentIds: { 'pt-BR': new Set(['character_kipi']) },
   });
 }
@@ -100,6 +101,34 @@ describe('map checker', () => {
     expect(problemsOf({ house: map([START], around('tiles/sand.png')) })).toEqual([
       expect.stringContaining('"tiles/sand.png" does not exist'),
     ]);
+  });
+
+  it('RF144: reads the map that Rember draws of a place', () => {
+    const area = { ...TABLE, type: 'area', name: 'square' };
+    const frame = { ...TABLE, type: 'frame', name: '' };
+    const inside = { ...START, type: 'inside', name: 'house' };
+    const withMap = (...objects: object[]) => {
+      const { layers, ...rest } = map([START]) as { layers: object[] };
+      return { ...rest, layers: [...layers, { type: 'objectgroup', name: 'map', objects }] };
+    };
+
+    const { rooms, problems } = check({ house: withMap(frame, area, inside) });
+    expect(problems).toEqual([]);
+    expect(rooms.house?.placeMap).toMatchObject({
+      frame: { x: 40, y: 160, width: 32, height: 16 },
+      areas: [{ name: 'square' }],
+      insides: [{ room: 'house', x: 40, y: 72 }],
+    });
+
+    expect(problemsOf({ house: withMap(area) })[0]).toContain('must have one frame');
+    expect(problemsOf({ house: withMap(frame, area, area) })[0]).toContain('needs its own name');
+    expect(problemsOf({ house: withMap(frame, { ...inside, name: 'ship' }) })[0]).toContain(
+      'this room does not exist',
+    );
+    expect(problemsOf({ house: withMap(frame, { ...area, type: 'view' }) })[0]).toContain(
+      'this ID does not exist',
+    );
+    expect(problemsOf({ shop: withMap(frame) })[0]).toContain('no drawing assets/maps/shop.png');
   });
 
   it('RN07: refuses a character that does not exist in the content', () => {

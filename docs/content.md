@@ -31,7 +31,7 @@ The name of a character is the text of its ID, in `characters.yaml`. The rest is
 | `assets/portraits/character_<x>.png` | Portrait of 64 × 64 pixels. Another face is another file, such as `character_kipi_shy.png` | The text uses the whole box         |
 | `assets/voices/character_<x>.wav`    | Sound of each letter, of up to 0.05 s                                                      | The lines of the character are mute |
 
-The other sounds of the game are in `assets/sounds/`. The steps of Rember are `step_dust_1` to `4`, on a `soft_floor`, and `step_floor_1` to `4`, on any other floor. The game never plays the same one twice in a row, and changes its speed and volume a little. The the music of each place is in `assets/music/`, in `.mp3` ([maps.md](maps.md#life)). Each music ends with some seconds of silence, so that nobody hears where it repeats.
+The drawings of the maps are in `assets/maps/` ([maps.md](maps.md#the-map-that-rember-draws)). The other sounds of the game are in `assets/sounds/`. The steps of Rember are `step_dust_1` to `4`, on a `soft_floor`, and `step_floor_1` to `4`, on any other floor. The game never plays the same one twice in a row, and changes its speed and volume a little. The the music of each place is in `assets/music/`, in `.mp3` ([maps.md](maps.md#life)). Each music ends with some seconds of silence, so that nobody hears where it repeats.
 
 An image in `assets/people/` has one of these formats. In all of them, the feet are 4 pixels above the bottom, in the middle.
 

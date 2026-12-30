@@ -4,28 +4,28 @@ The general architecture (core, ports and adapters) is in [`../../cosmos-docs/pr
 
 ## Folders
 
-| Path                   | What it has                                                                                       |
-| ---------------------- | ------------------------------------------------------------------------------------------------- |
-| `index.html`           | The page that holds the game                                                                      |
-| `src/main.ts`          | Starting point: creates the game                                                                  |
-| `src/game/`            | Everything that uses Phaser: screen, scenes, controls, sound                                      |
-| `src/game/scenes/`     | Phaser scenes                                                                                     |
-| `src/game/screen.ts`   | Base resolution and scale. It does not depend on Phaser                                           |
-| `src/game/rooms/`      | Rooms, doors, walking and collision. It does not depend on Phaser                                 |
-| `src/game/dialogue/`   | Pages and pace of a conversation. It does not depend on Phaser                                    |
-| `src/core/`            | The rules of the game. It imports only its own files                                              |
-| `src/core/scenes/`     | What happens in the story, and when                                                               |
-| `src/core/progress.ts` | What is saved, and its version                                                                    |
-| `src/core/ports/`      | The ports: what the core asks from the outside                                                    |
-| `src/adapters/`        | Who answers each port, one folder per port                                                        |
-| `content/`             | The texts of the game, one folder per language ([content.md](content.md))                         |
-| `assets/`              | Fonts, people, portraits, music, songs and the other sounds ([content.md](content.md#characters)) |
-| `scenes/`              | The scripts of the scenes ([scenes.md](scenes.md))                                                |
-| `maps/`                | The rooms, made in Tiled ([maps.md](maps.md))                                                     |
-| `tools/content/`       | The content checker and the conversion from YAML to JSON                                          |
-| `tools/assets/`        | The checker of `assets/`                                                                          |
-| `tools/scenes/`        | The checker of the scenes and their preparation for the game                                      |
-| `tools/maps/`          | The map checker and the preparation of the rooms for the game                                     |
+| Path                   | What it has                                                                                             |
+| ---------------------- | ------------------------------------------------------------------------------------------------------- |
+| `index.html`           | The page that holds the game                                                                            |
+| `src/main.ts`          | Starting point: creates the game                                                                        |
+| `src/game/`            | Everything that uses Phaser: screen, scenes, controls, sound                                            |
+| `src/game/scenes/`     | Phaser scenes                                                                                           |
+| `src/game/screen.ts`   | Base resolution and scale. It does not depend on Phaser                                                 |
+| `src/game/rooms/`      | Rooms, doors, walking and collision. It does not depend on Phaser                                       |
+| `src/game/dialogue/`   | Pages and pace of a conversation. It does not depend on Phaser                                          |
+| `src/core/`            | The rules of the game. It imports only its own files                                                    |
+| `src/core/scenes/`     | What happens in the story, and when                                                                     |
+| `src/core/progress.ts` | What is saved, and its version                                                                          |
+| `src/core/ports/`      | The ports: what the core asks from the outside                                                          |
+| `src/adapters/`        | Who answers each port, one folder per port                                                              |
+| `content/`             | The texts of the game, one folder per language ([content.md](content.md))                               |
+| `assets/`              | Fonts, maps, people, portraits, music, songs and the other sounds ([content.md](content.md#characters)) |
+| `scenes/`              | The scripts of the scenes ([scenes.md](scenes.md))                                                      |
+| `maps/`                | The rooms, made in Tiled ([maps.md](maps.md))                                                           |
+| `tools/content/`       | The content checker and the conversion from YAML to JSON                                                |
+| `tools/assets/`        | The checker of `assets/`                                                                                |
+| `tools/scenes/`        | The checker of the scenes and their preparation for the game                                            |
+| `tools/maps/`          | The map checker and the preparation of the rooms for the game                                           |
 
 ## Core, ports and adapters
 
@@ -69,13 +69,13 @@ The calculation uses physical pixels, not CSS pixels. When the system enlarges t
 
 Every text uses the font in `assets/fonts/dialogue`, except the objective on the screen, which uses the small one in `assets/fonts/objective`, drawn for the game. Both are in the BMFont format: an image and a list of letters. To change it, replace both files ([decision 009](decisions.md)).
 
-`OverlayScene` writes over the room: the sign of the objective (`ObjectiveSign.ts`), the tutorials and the text at the end. `hints.ts` decides which tutorial appears.
+`OverlayScene` writes over the room: the sign of the objective (`ObjectiveSign.ts`), the star at the edge that shows the way (`EdgeStar.ts`, and `rooms/guide.ts` decides when), the tutorials and the text at the end. `hints.ts` decides which tutorial appears.
 
 ## Menu
 
 After loading, `MenuScene` reads the progress and shows the menu. `menu.ts` decides which options exist and what each one does (RF61, RN66). A save in a room or an entrance that no longer exists counts as no save.
 
-During the game, Esc opens `GameMenuScene` over the room, which is paused (RF142). It has one tab for the objectives and one for the discoveries, in the list `TABS`. `Story` knows the current objective, the completed ones and the discoveries, and the menu only shows them.
+During the game, Esc opens `GameMenuScene` over the room, which is paused (RF142). It has one tab for the objectives, one for the map and one for the discoveries, in the list `TABS`. The key M opens it on the map, which `PlaceMapView.ts` draws with what `rooms/placeMap.ts` decides. `Story` knows the current objective, the completed ones and the discoveries, and the menu only shows them.
 
 ## Saving
 

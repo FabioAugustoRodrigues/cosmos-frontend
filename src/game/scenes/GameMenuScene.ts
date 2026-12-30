@@ -15,6 +15,9 @@ import { Controls } from '../Controls';
 import { drawRow, ROW } from '../ObjectiveSign';
 import { onResize } from '../onResize';
 import { Opening } from '../Opening';
+import { PlaceMapView } from '../PlaceMapView';
+import { placeAround, type PlaceShown } from '../rooms/placeMap';
+import { centerOf, type Position, type Room } from '../rooms/room';
 import { drawLargeStar, drawStar } from '../star';
 
 /** It fits in the smallest screen of the game (screen.ts). */
@@ -28,25 +31,61 @@ const LINE = 24;
 const MOST_COMPLETED = 4;
 const MOST_ROOMS = 3;
 
-/** Each tab is the ID of its title. The first one is open when the menu opens. */
-const TABS = ['ui_objectives', 'ui_discoveries'] as const;
+/** Each tab is the ID of its title. */
+const TABS = ['ui_objectives', 'ui_map', 'ui_discoveries'] as const;
+type Tab = (typeof TABS)[number];
+const MAP_PLACE = { x: 12, y: 8 };
+/** A discovery is marked above it. For a person, this far above the feet. */
+const HEAD = 40;
 const STAR_SPACE = 14;
 const VOLUME = 0.22;
+const PENCIL_VOLUME = 0.3;
+
+export interface MenuSetup {
+  /** Which tab opens first. */
+  opens: Tab;
+  room: string;
+  /** Where Rember is, and the goal, if the player may see it (RN158). */
+  feet: Position;
+  goal: Position | undefined;
+}
+
+/** What the room knows when the menu closes. */
+export interface MenuClosed {
+  sawMap: boolean;
+}
 
 /** Over the room, which stops: what to do, what was done and what was found (RF142, RF143). */
 export class GameMenuScene extends Scene {
   readonly #content: ContentReader;
   readonly #story: Story;
+  readonly #rooms: Readonly<Record<string, Room>>;
+  #setup!: MenuSetup;
+  /** The map of where Rember is. Without one, there is no tab for it. */
+  #place: PlaceShown | undefined;
+  #map: PlaceMapView | undefined;
+  #sawMap = false;
+  /** What was on each map when the player last saw it, so that only the new part draws itself. */
+  readonly #seen = new Map<string, ReadonlySet<string>>();
+  #tabs: readonly Tab[] = TABS;
   #controls!: Controls;
   #tab = 0;
   /** What changes with the tab. */
   #panel!: GameObjects.Container;
   readonly #opening = new Opening();
 
-  constructor(content: ContentReader, story: Story) {
+  constructor(content: ContentReader, story: Story, rooms: Readonly<Record<string, Room>>) {
     super('game_menu');
     this.#content = content;
     this.#story = story;
+    this.#rooms = rooms;
+  }
+
+  init(setup: MenuSetup): void {
+    this.#setup = setup;
+    this.#place = placeAround(this.#rooms, setup.room, setup.feet);
+    this.#tabs = TABS.filter((tab) => tab !== 'ui_map' || this.#place !== undefined);
+    this.#sawMap = false;
   }
 
   create(): void {
@@ -65,28 +104,37 @@ export class GameMenuScene extends Scene {
     });
 
     this.#panel = this.add.container();
-    this.#open(0);
+    this.#open(Math.max(0, this.#tabs.indexOf(this.#setup.opens)));
     this.#opening.open();
     this.#show();
   }
 
   override update(_time: number, milliseconds: number): void {
     this.#opening.update(milliseconds);
+    this.#map?.update(milliseconds);
     this.#show();
     if (this.#opening.isClosing) {
       if (!this.#opening.isClosed) return;
-      this.scene.resume('room');
+      const closed: MenuClosed = { sawMap: this.#sawMap };
+      this.scene.resume('room', closed);
       this.scene.stop();
       return;
     }
 
     const tab = this.#tab + this.#controls.sideSteps();
-    if (tab !== this.#tab && TABS[tab] !== undefined) {
+    if (tab !== this.#tab && this.#tabs[tab] !== undefined) {
       this.#open(tab);
       this.#play('menu_tab');
     }
 
-    if (!this.#controls.togglesMenu()) return;
+    const map = this.#tabs.indexOf('ui_map');
+    const togglesMap = this.#controls.togglesMap() && map !== -1;
+    if (togglesMap && this.#tab !== map) {
+      this.#open(map);
+      this.#play('menu_tab');
+      return;
+    }
+    if (!this.#controls.togglesMenu() && !togglesMap) return;
     this.#play('menu_close');
     this.#opening.close();
   }
@@ -97,15 +145,17 @@ export class GameMenuScene extends Scene {
     this.cameras.main.setAlpha(this.#opening.alpha);
   }
 
-  #play(sound: string): void {
-    this.sound.play(assetKey('sounds', sound), { volume: VOLUME });
+  #play(sound: string, volume = VOLUME): void {
+    this.sound.play(assetKey('sounds', sound), { volume });
   }
 
   #open(tab: number): void {
     this.#tab = tab;
     this.#panel.removeAll(true);
+    this.#map = undefined;
     this.#showFrame();
-    if (TABS[tab] === 'ui_objectives') this.#showObjectives();
+    if (this.#tabs[tab] === 'ui_objectives') this.#showObjectives();
+    else if (this.#tabs[tab] === 'ui_map') this.#showMap();
     else this.#showDiscoveries();
   }
 
@@ -118,7 +168,7 @@ export class GameMenuScene extends Scene {
       .fillRect(1, 1, WIDTH - 2, HEIGHT - 2);
 
     let x = PADDING;
-    TABS.forEach((id, i) => {
+    this.#tabs.forEach((id, i) => {
       const isOpen = i === this.#tab;
       const title = this.#write(id, x + 10, 3 - TITLE_HEIGHT, isOpen ? IVORY : LIGHT_SILVER);
       const width = title.width + 20;
@@ -162,6 +212,32 @@ export class GameMenuScene extends Scene {
       const star = drawLargeStar(this, IVORY, 6);
       this.#panel.add(star.setPosition(PADDING + ROW.markX, y + ROW.height / 2));
     }
+  }
+
+  /** What Rember drew until now, where he is and the goal (RF144). */
+  #showMap(): void {
+    const place = this.#place;
+    if (place === undefined) return;
+
+    const { room, map } = place;
+    const known = new Set([
+      ...map.areas.map(({ name }) => name).filter((name) => this.#story.hasVisited(name, room)),
+      ...map.views.map(({ scene }) => scene).filter((scene) => this.#story.hasHappened(scene)),
+    ]);
+    const seen = new Set(this.#story.seenIn(room));
+    const found = (this.#rooms[room]?.points ?? []).flatMap((point) =>
+      'contentId' in point && seen.has(point.contentId)
+        ? [{ x: centerOf(point).x, y: point.type === 'character' ? point.y - HEAD : point.y }]
+        : [],
+    );
+    // The goal is in a room inside this place, so it is where Rember is on the map.
+    const goal = this.#setup.goal && (place.isInside ? place.at : this.#setup.goal);
+    const before = this.#seen.get(room) ?? new Set();
+    this.#map = new PlaceMapView(this, this.#content, { place, known, before, found, goal });
+    this.#panel.add(this.#map.all.setPosition(MAP_PLACE.x, MAP_PLACE.y));
+    if (this.#map.hasNews) this.#play('map_draw', PENCIL_VOLUME);
+    this.#seen.set(room, known);
+    this.#sawMap = true;
   }
 
   #showDiscoveries(): void {

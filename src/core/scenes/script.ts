@@ -15,7 +15,7 @@ export const SIDES = ['down', 'up', 'left', 'right'] as const;
 export type Side = (typeof SIDES)[number];
 
 /** What the player learns to do in a tutorial (RF54). */
-export const HINT_ACTIONS = ['continue', 'walk', 'interact', 'menu'] as const;
+export const HINT_ACTIONS = ['continue', 'walk', 'interact', 'menu', 'map'] as const;
 export type HintAction = (typeof HINT_ACTIONS)[number];
 
 /** When something happens. The IDs are of scenes already seen and of facts remembered (RF53). */

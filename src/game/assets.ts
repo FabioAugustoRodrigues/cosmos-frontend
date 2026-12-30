@@ -9,7 +9,7 @@ const files = import.meta.glob<string>('/assets/*/*.{png,xml,wav,mp3}', {
 });
 
 export type AssetFolder =
-  'fonts' | 'music' | 'people' | 'portraits' | 'songs' | 'sounds' | 'voices';
+  'fonts' | 'maps' | 'music' | 'people' | 'portraits' | 'songs' | 'sounds' | 'voices';
 
 /** Every file of a folder: the name, without the ending, and the address. */
 export function assetsIn(folder: AssetFolder, ending: string): [string, string][] {

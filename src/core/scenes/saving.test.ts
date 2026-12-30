@@ -163,6 +163,33 @@ describe('saving and continuing', () => {
     expect(story.discoveries).toEqual([{ room: 'house', seen: 1, total: 1, secrets: 0 }]);
   });
 
+  it('RN155: keeps the parts of the map that Rember drew, also in the middle of a scene', async () => {
+    const store = new MemoryProgressStore();
+    const { story: first } = await open(store);
+    expect(first.visit('square', 'house')).toBe(true);
+    expect(first.visit('square', 'house')).toBe(false);
+    await settle();
+
+    const { story, interact } = await open(store);
+    expect(story.hasVisited('square', 'house')).toBe(true);
+    expect(story.hasVisited('square', 'village')).toBe(false);
+    await interact('item_candle');
+    expect(story.completedObjectives).toEqual(['objective_light']);
+  });
+
+  it('RN157: the map knows what was found, but not the secrets', async () => {
+    const steps = [say('look')];
+    const story = new Story([
+      { id: 'scene_x', room: 'house', with: 'item_x', steps },
+      { id: 'scene_y', room: 'house', with: 'item_y', secret: true, steps },
+      { id: 'scene_z', room: 'house', with: 'item_z', steps },
+    ]);
+    const stage = new MemoryStage();
+    for (const target of ['item_x', 'item_y']) await story.interact(target, 'house', stage);
+
+    expect(story.seenIn('house')).toEqual(['item_x']);
+  });
+
   it('RF61: a scene that changed after the save starts again', async () => {
     const store = new MemoryProgressStore();
     await open(store);

@@ -6,6 +6,7 @@ import {
   MIN_COLUMNS,
   MIN_ROWS,
   type Piece,
+  type PlaceMap,
   type Position,
   type Room,
   type RoomPoint,
@@ -33,6 +34,8 @@ export interface MapsToCheck {
   sounds: ReadonlySet<string>;
   /** The names of the files in assets/music. */
   music: ReadonlySet<string>;
+  /** The names of the files in assets/maps. */
+  drawings: ReadonlySet<string>;
   /** The IDs that exist in the content of each language. */
   contentIds: Readonly<Record<string, ReadonlySet<string>>>;
 }
@@ -81,6 +84,7 @@ export function checkMaps({
   images,
   sounds,
   music,
+  drawings,
   contentIds,
 }: MapsToCheck): CheckedMaps {
   const problems: Problem[] = [];
@@ -144,6 +148,10 @@ export function checkMaps({
     }
     for (const { image } of pieces) usedImages[image] = image;
     for (const part of life) if (part.type === 'sky') usedImages[part.image] = part.image;
+    const placeMap = readPlaceMap(objectsOf(layers, 'map'), contentIds, report);
+    if (placeMap !== undefined && !drawings.has(roomId)) {
+      report(`There is no drawing assets/maps/${roomId}.png (RF144).`);
+    }
     const outside = readOutside(map, path, images, report);
     if (outside !== undefined) usedImages[outside] = outside;
 
@@ -156,6 +164,7 @@ export function checkMaps({
       walls,
       life,
       ...(outside !== undefined && { outside }),
+      ...(placeMap !== undefined && { placeMap }),
       frontLayers: tileLayers
         .filter((layer) => furnitureAt !== -1 && layers.indexOf(layer) > furnitureAt)
         .map((layer) => String(layer.name)),
@@ -172,6 +181,7 @@ export function checkMaps({
   }
 
   checkDoors(rooms, problems);
+  checkInsides(rooms, problems);
   return { rooms, images: usedImages, problems };
 }
 
@@ -229,8 +239,10 @@ function checkLayers(layers: Json[], tileLayers: Json[], report: Report): void {
     names.add(name);
 
     if (layer.type === 'objectgroup') {
-      if (!['furniture', 'collision', 'points', 'life'].includes(name)) {
-        report(`The object layer "${name}" must be called furniture, collision, points or life.`);
+      if (!['furniture', 'collision', 'points', 'life', 'map'].includes(name)) {
+        report(
+          `The object layer "${name}" must be called furniture, collision, points, life or map.`,
+        );
       }
     } else if (layer.type !== 'tilelayer') {
       report(`The layer "${name}" must be a tile layer or an object layer.`);
@@ -419,6 +431,67 @@ function readLife(
   }
 
   return life;
+}
+
+/** The map that Rember draws of this place (RF144), if it has one. */
+function readPlaceMap(
+  objects: Json[],
+  contentIds: MapsToCheck['contentIds'],
+  report: Report,
+): PlaceMap | undefined {
+  if (objects.length === 0) return undefined;
+
+  const frames: Area[] = [];
+  const map: Omit<PlaceMap, 'frame'> = { areas: [], views: [], labels: [], insides: [] };
+  for (const object of objects) {
+    const type = String(object.type ?? '');
+    const name = String(object.name ?? '');
+    const area = areaOf(object);
+    const label = labelOf(type || 'map', object);
+
+    const isRectangle = area.width > 0 && area.height > 0;
+    if (['frame', 'area', 'view'].includes(type) && !isRectangle) {
+      report(`${label}: must be a rectangle.`);
+    }
+    if (['label', 'inside'].includes(type) && object.point !== true) {
+      report(`${label}: must be a point.`);
+    }
+    if (['view', 'label'].includes(type)) {
+      const isMissing = Object.values(contentIds).some((ids) => !hasText(ids, name));
+      if (isMissing) report(`${label}: this ID does not exist in the content.`);
+    }
+
+    if (type === 'frame') frames.push(area);
+    else if (type === 'area') {
+      if (!NAME_FORMAT.test(name) || map.areas.some((other) => other.name === name)) {
+        report(`${label}: needs its own name, with only lowercase letters, numbers and "_".`);
+      }
+      map.areas.push({ name, ...area });
+    } else if (type === 'view') map.views.push({ scene: name, ...area });
+    else if (type === 'label') map.labels.push({ text: name, x: area.x, y: area.y });
+    else if (type === 'inside') map.insides.push({ room: name, x: area.x, y: area.y });
+    else report(`${label}: the class must be frame, area, view, label or inside.`);
+  }
+
+  const [frame] = frames;
+  if (frame !== undefined && frames.length === 1) return { frame, ...map };
+  report('The object layer "map" must have one frame (RF144).');
+  return undefined;
+}
+
+/** The lines of a scene are its ID with a number. */
+function hasText(ids: ReadonlySet<string>, id: string): boolean {
+  return ids.has(id) || ids.has(`${id}_1`);
+}
+
+function checkInsides(rooms: Record<string, Room>, problems: Problem[]): void {
+  for (const [id, { placeMap }] of Object.entries(rooms)) {
+    for (const { room, x, y } of placeMap?.insides ?? []) {
+      if (rooms[room] !== undefined) continue;
+      const label = labelOf('inside', { name: room, x, y });
+      problems.push({ path: `${id}.tmj`, message: `${label}: this room does not exist (RF144).` });
+    }
+  }
 }
 
 function isAreaOfLife(type: string): type is (typeof AREAS_OF_LIFE)[number] {

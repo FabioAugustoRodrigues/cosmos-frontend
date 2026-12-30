@@ -28,7 +28,7 @@ A hidden piece of furniture is also hidden, but its solid part still works. The 
 
 ## Layers
 
-Layers lower in the panel are drawn first. The object layers must have these names, and `life` can be missing:
+Layers lower in the panel are drawn first. The object layers must have these names, and `life` and `map` can be missing:
 
 | Object layer | What it has                                                                                                                              |
 | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
@@ -113,6 +113,20 @@ To make a new kind of movement, such as snow:
 
 A movement never has the name of a room in the code: the map says where it happens, so that any room can use it.
 
+## The map that Rember draws
+
+A place outside has the object layer `map` (RF144), which says what of its drawing Rember already knows. The drawing is `assets/maps/<room>.png`, 516 × 196 pixels, transparent, only with the ink. The paper is the same for every place, `assets/maps/paper.png`. A room without this layer has no map of its own.
+
+| Class    | Shape     | Name and what it does                                                                                                 |
+| -------- | --------- | --------------------------------------------------------------------------------------------------------------------- |
+| `frame`  | Rectangle | No name. The part of the room that the whole drawing shows. It can be larger than the room. Only one                  |
+| `area`   | Rectangle | Its own name, such as `square`. It is drawn when Rember walks through it. The areas cover the room and do not overlap |
+| `view`   | Rectangle | The ID of a scene. What is far away, drawn only after that scene. It wins over the areas                              |
+| `label`  | Point     | The ID of a text. The middle of the top of a name on the paper, shown with the area where it is                       |
+| `inside` | Point     | Another room, such as `rember_house`. Where Rember appears on this map while he is there                              |
+
+For a new place, make the drawing and this layer. The code does not change. The areas are saved with the name of the room, so changing the name of one empties that part of the map of who already played.
+
 ## Make a new room
 
 1. _File > New > New Map_: orthogonal, layer format CSV, fixed size of at least 40 × 23 tiles, tiles of 16 × 16.
@@ -138,6 +152,7 @@ Rember is always in the middle of the screen (RF07), so the player also sees wha
 | No character or entrance on something solid                                               | RF07  |
 | People can walk to the middle of every spot                                               | RF50  |
 | Every object of `life` has the right class and shape, and goes with something that exists | RN130 |
+| Every map has its drawing, one frame, names that are not repeated and IDs that exist      | RF144 |
 | No entrance on a door                                                                     | RF01  |
 
 No check replaces a person looking at the map in Tiled (RN08).

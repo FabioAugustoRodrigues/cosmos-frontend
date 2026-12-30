@@ -130,26 +130,42 @@ export class Story {
 
   /** The rooms where something happened, with the optional things of each one (RF143, RN145). */
   get discoveries(): Discoveries[] {
-    const waits = this.#scenes.flatMap(({ steps }) => steps.map(waitOf));
-    const isOptional = (scene: SceneScript) =>
-      !waits.some((id) => id !== undefined && (id === scene.id || remembers(scene, id)));
     const isKnown = (room: string) =>
       room === this.#place.room ||
       this.#scenes.some((scene) => scene.room === room && this.hasHappened(scene.id));
 
     return [...new Set(this.#scenes.map(({ room }) => room))].filter(isKnown).flatMap((room) => {
-      const byTarget = new Map<string, SceneScript[]>();
-      for (const scene of this.#scenes) {
-        if (scene.room !== room || scene.with === undefined) continue;
-        byTarget.set(scene.with, [...(byTarget.get(scene.with) ?? []), scene]);
-      }
-      const optional = [...byTarget.values()].filter((scenes) => scenes.every(isOptional));
+      const optional = this.#optionalIn(room);
       const seen = optional.filter((scenes) => scenes.some(({ id }) => this.hasHappened(id)));
       const isSecret = (scenes: SceneScript[]) => scenes.some(({ secret }) => secret === true);
       const secrets = seen.filter(isSecret).length;
       const total = optional.filter((scenes) => !isSecret(scenes)).length;
       return total + secrets === 0 ? [] : [{ room, seen: seen.length - secrets, total, secrets }];
     });
+  }
+
+  /** What the player already saw of the optional things of a room, without the secrets (RN157). */
+  seenIn(room: string): string[] {
+    const seen = this.#optionalIn(room).filter(
+      (scenes) =>
+        !scenes.some(({ secret }) => secret === true) &&
+        scenes.some(({ id }) => this.hasHappened(id)),
+    );
+    return seen.flatMap(([scene]) => scene?.with ?? []);
+  }
+
+  /** Whether Rember already drew this part of the map of a room (RN155). */
+  hasVisited(area: string, room: string): boolean {
+    return this.hasHappened(areaId(area, room));
+  }
+
+  /** Rember walks through this part of the room, and draws it. Returns whether it is new. */
+  visit(area: string, room: string): boolean {
+    if (!this.playerInControl || this.hasVisited(area, room)) return false;
+
+    this.#happened.add(areaId(area, room));
+    this.#save();
+    return true;
   }
 
   /** Rember interacts with a person or an object. It can happen again (RF52, RN114). */
@@ -171,6 +187,20 @@ export class Story {
       this.#waiting.happened();
       this.#waiting = undefined;
     }
+  }
+
+  /** The interactions of each person or object that no scene waits for. */
+  #optionalIn(room: string): SceneScript[][] {
+    const waits = this.#scenes.flatMap(({ steps }) => steps.map(waitOf));
+    const isOptional = (scene: SceneScript) =>
+      !waits.some((id) => id !== undefined && (id === scene.id || remembers(scene, id)));
+
+    const byTarget = new Map<string, SceneScript[]>();
+    for (const scene of this.#scenes) {
+      if (scene.room !== room || scene.with === undefined) continue;
+      byTarget.set(scene.with, [...(byTarget.get(scene.with) ?? []), scene]);
+    }
+    return [...byTarget.values()].filter((scenes) => scenes.every(isOptional));
   }
 
   #findInteraction(target: string, room: string): SceneScript | undefined {
@@ -309,6 +339,11 @@ export class Story {
   #applies(condition: Condition): boolean {
     return applies(condition, this.#happened);
   }
+}
+
+/** A part of the map, among what happened. */
+function areaId(area: string, room: string): string {
+  return `area_${room}_${area}`;
 }
 
 async function perform(

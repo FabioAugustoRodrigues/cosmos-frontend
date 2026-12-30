@@ -10,6 +10,7 @@ export class Controls {
   #steps = 0;
   #sideSteps = 0;
   #menu = false;
+  #map = false;
 
   constructor(scene: Scene) {
     const keyboard = scene.input.keyboard;
@@ -31,6 +32,9 @@ export class Controls {
     });
     keyboard.addKey(KeyCodes.ESC).on('down', (_key: unknown, event: KeyboardEvent) => {
       if (!event.repeat) this.#menu = true;
+    });
+    keyboard.addKey(KeyCodes.M).on('down', (_key: unknown, event: KeyboardEvent) => {
+      if (!event.repeat) this.#map = true;
     });
   }
 
@@ -68,5 +72,12 @@ export class Controls {
     const menu = this.#menu;
     this.#menu = false;
     return menu;
+  }
+
+  /** The same, for the key of the map. */
+  togglesMap(): boolean {
+    const map = this.#map;
+    this.#map = false;
+    return map;
   }
 }

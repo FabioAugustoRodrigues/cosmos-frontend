@@ -53,7 +53,7 @@ export function createGame(
       new RoomScene(roomFiles, story),
       new DialogueScene(content),
       overlay,
-      new GameMenuScene(content, story),
+      new GameMenuScene(content, story, roomFiles.rooms),
     ],
   });
 

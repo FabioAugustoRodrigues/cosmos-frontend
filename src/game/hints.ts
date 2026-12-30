@@ -1,14 +1,16 @@
 import type { HintAction } from '../core/scenes/script';
 
-/** This one is only information, so it does not wait for the player to do it. */
-const MENU_HINT_TIME = 6000;
+/** These are only information, so they do not wait for the player to do it. */
+const INFORMATION: readonly HintAction[] = ['menu', 'map'];
+const INFORMATION_TIME = 6000;
 
 /** The tutorials that wait for the player to learn an action, one at a time (RF54). */
 export class Hints {
   readonly #waiting = new Map<HintAction, string>();
 
   readonly #learned = new Set<HintAction>();
-  #menuTime = MENU_HINT_TIME;
+  /** For how long each information was on the screen. */
+  readonly #shown = new Map<HintAction, number>();
 
   add(text: string, action: HintAction): void {
     if (!this.#learned.has(action)) this.#waiting.set(action, text);
@@ -25,8 +27,11 @@ export class Hints {
     for (const [action, text] of this.#waiting) {
       if (!canDo[action]) continue;
 
-      if (action === 'menu') this.#menuTime -= milliseconds;
-      if (this.#menuTime <= 0) this.done('menu');
+      if (INFORMATION.includes(action)) {
+        const shown = (this.#shown.get(action) ?? 0) + milliseconds;
+        this.#shown.set(action, shown);
+        if (shown >= INFORMATION_TIME) this.done(action);
+      }
       return text;
     }
     return undefined;

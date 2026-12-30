@@ -82,6 +82,20 @@ export type LifePart = { goesWith: string } & (
   | ({ type: 'music'; music: string } & Area)
 );
 
+/** The map that Rember draws of a place (RF144). The drawing is assets/maps/<room>.png. */
+export interface PlaceMap {
+  /** The part of the room that the whole drawing shows. */
+  frame: Area;
+  /** Each one is drawn when Rember walks through it (RN155). */
+  areas: (Area & { name: string })[];
+  /** What is far away, drawn after a scene shows it. */
+  views: (Area & { scene: string })[];
+  /** The middle of the top of each name, and the ID of its text. */
+  labels: (Position & { text: string })[];
+  /** Where the map shows Rember while he is in another room, such as his house. */
+  insides: (Position & { room: string })[];
+}
+
 /** A room made in Tiled, already checked by tools/maps. */
 export interface Room {
   columns: number;
@@ -96,6 +110,8 @@ export interface Room {
   frontLayers: string[];
   /** The image that repeats around the room, if there is one. Its corner is on the corner of the room. */
   outside?: string;
+  /** What the map in the menu needs, if this place has one (RF144). */
+  placeMap?: PlaceMap;
   /** The tile layers in the format of Tiled, with their tilesets inside. Only Phaser reads it. */
   map: object;
 }

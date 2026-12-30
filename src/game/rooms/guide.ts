@@ -2,6 +2,8 @@ import type { Area, Position } from './room';
 
 /** A new goal shows the way for this long. */
 const NEW_TIME = 6000;
+/** Who looked at the map sees the way again for this long. */
+const REMINDER_TIME = 4000;
 /** Without getting closer for this long, the player may be lost. */
 const LOST_TIME = 20_000;
 /** Less than this is not getting closer, in pixels. */
@@ -57,6 +59,11 @@ export class Guide {
   /** Who talks or looks at something is exploring, and is not lost. */
   explores(): void {
     this.#waited = 0;
+  }
+
+  /** The player just looked at the map. */
+  remind(): void {
+    if (this.#goal !== undefined) this.#new = Math.max(this.#new, REMINDER_TIME);
   }
 
   /** In another room, or without a goal, everything starts again. */
