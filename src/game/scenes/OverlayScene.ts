@@ -1,13 +1,16 @@
 import { type GameObjects, Scene } from 'phaser';
 import type { ContentReader } from '../../core/ports/ContentReader';
-import { FONT } from '../assets';
+import { assetKey, FONT } from '../assets';
 import { colorNumber, IVORY, SMOKE_BLACK } from '../colors';
+import { EdgeStar } from '../EdgeStar';
 import { ObjectiveSign } from '../ObjectiveSign';
 import { onResize } from '../onResize';
+import type { Way } from '../rooms/guide';
 
 /** From the bottom of the text to the bottom of the screen, or to the dialogue box. */
 const HINT_MARGIN = 8;
 const NOTICE_TIME = 6000;
+const NEW_OBJECTIVE_VOLUME = 0.3;
 
 /** Text over the room: the objective (RF140), the tutorials (RF54), a notice and the end. */
 export class OverlayScene extends Scene {
@@ -16,6 +19,7 @@ export class OverlayScene extends Scene {
   #notice!: GameObjects.BitmapText;
   #end!: GameObjects.BitmapText;
   #sign!: ObjectiveSign;
+  #edgeStar!: EdgeStar;
   readonly #noticed = new Set<string>();
 
   constructor(content: ContentReader) {
@@ -33,7 +37,12 @@ export class OverlayScene extends Scene {
     this.#hint = text();
     this.#notice = text();
     this.#end = text();
-    this.#sign = new ObjectiveSign(this);
+    this.#edgeStar = new EdgeStar(this);
+    this.#sign = new ObjectiveSign(this, () => {
+      // The browser only allows sound after the first key.
+      if (this.sound.locked) return;
+      this.sound.play(assetKey('sounds', 'objective_new'), { volume: NEW_OBJECTIVE_VOLUME });
+    });
     onResize(this, () => {
       this.#place(this.#notice, HINT_MARGIN);
       this.#place(this.#end, (this.scale.height - this.#end.height) / 2);
@@ -47,8 +56,18 @@ export class OverlayScene extends Scene {
   }
 
   /** Runs in every frame. Without an objective, the sign hides (RN142). */
-  showObjective(id: string | undefined, milliseconds: number): void {
-    this.#sign.show(id === undefined ? undefined : this.#content.text(id), milliseconds);
+  showObjective(id: string | undefined, milliseconds: number, isLost: boolean): void {
+    this.#sign.show(id === undefined ? undefined : this.#content.text(id), milliseconds, isLost);
+  }
+
+  /** Runs in every frame. The star at the edge of the screen, or none (RF146). */
+  showWay(way: Way | undefined, milliseconds: number): void {
+    this.#edgeStar.show(way, milliseconds);
+  }
+
+  /** While the last objective is still being completed, the next one waits. */
+  get isCelebrating(): boolean {
+    return this.#sign.isCelebrating;
   }
 
   completeObjective(): void {

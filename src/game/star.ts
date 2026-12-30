@@ -38,6 +38,11 @@ export function paintStar(
 /** A small star with a soft light around it, for what can be seen from afar (RN126). */
 export function paintGlint(star: GameObjects.Graphics, point: number, color: string): void {
   paintStar(star, point, color);
+  paintHalo(star, point, color);
+}
+
+/** The soft light around a star of this size. */
+export function paintHalo(star: GameObjects.Graphics, point: number, color: string): void {
   star.fillStyle(colorNumber(color), 0.16);
   for (let radius = point + 2; radius <= point + 4; radius += 2) {
     for (let y = -radius; y <= radius; y++) {

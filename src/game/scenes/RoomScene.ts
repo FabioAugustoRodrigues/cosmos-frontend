@@ -16,6 +16,7 @@ import { Person } from '../Person';
 import { PieceMotion } from '../PieceMotion';
 import { lagAfter } from '../rooms/camera';
 import { findPath } from '../rooms/path';
+import { Guide, type Way, wayTo } from '../rooms/guide';
 import { distanceTo, flashAt, type MarkedTarget } from '../rooms/glints';
 import { type Target, targetInReach } from '../rooms/reach';
 import { Reactions } from '../rooms/reactions';
@@ -177,6 +178,8 @@ export class RoomScene extends Scene implements Stage {
   #pieceMotion!: PieceMotion;
   #notes = 0;
   readonly #hints = new Hints();
+  /** When the player needs to see the way (RF146). */
+  readonly #guide = new Guide();
   /** Where the feet were when the dialogue box opened, while there is one. */
   #boxFor: number | undefined;
   #walked = 0;
@@ -212,6 +215,7 @@ export class RoomScene extends Scene implements Stage {
     this.#rewarding = false;
     this.#awaited = undefined;
     this.#search = undefined;
+    this.#guide.forget();
     this.#lightBearer = undefined;
     this.#companions.clear();
     this.#shining.clear();
@@ -306,9 +310,11 @@ export class RoomScene extends Scene implements Stage {
       time,
     );
     this.#showHint(target !== undefined, milliseconds);
+    this.#overlay.showWay(this.#findWay(spotStar ?? goalStar, milliseconds), milliseconds);
     this.#overlay.showObjective(
       this.#playerInControl ? this.#story.objective : undefined,
       milliseconds,
+      this.#guide.isLost,
     );
     if (!this.#playerInControl) {
       this.#pace = 0;
@@ -325,6 +331,7 @@ export class RoomScene extends Scene implements Stage {
 
     if (target !== undefined && interacts) {
       this.#showStars([], time);
+      this.#guide.explores();
       this.#hints.done('interact');
       const left = this.#glinting(targets, goal).filter((other) => other !== target);
       void this.#interact(target, target === goal, left.length);
@@ -745,6 +752,20 @@ export class RoomScene extends Scene implements Stage {
       this.playSound(sound, near + (far - near) * part);
     }
     return time - this.#search.since < SEARCH_TIME;
+  }
+
+  /** The way to the goal, when the player needs it. Never to what they have to search for (RN122). */
+  #findWay(goal: Position | undefined, milliseconds: number): Way | undefined {
+    const { objective, searching } = this.#story;
+    if (!this.#playerInControl || this.#overlay.isCelebrating) return undefined;
+    if (goal === undefined || objective === undefined || searching !== undefined) {
+      this.#guide.forget();
+      return undefined;
+    }
+
+    const { x, y } = this.#rember.position;
+    this.#guide.update(objective, Math.hypot(goal.x - x, goal.y - y), milliseconds);
+    return this.#guide.shows ? wayTo(goal, { x, y }, this.cameras.main.worldView) : undefined;
   }
 
   /** At the bottom, or above the dialogue box when it is there. */
